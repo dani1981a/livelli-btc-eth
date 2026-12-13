@@ -239,5 +239,145 @@ async function liqmap(sym) {
   return { sym, price, step: +step.toFixed(2), longs: out(longs), shorts: out(shorts) };
 }
 
-window.Analisi = { analizza, liqmap, TFMS, TFLIST, PROF };
+
+/* ---------- lettura del mercato: indicatori e flussi sul timeframe scelto (descrizione tecnica, non consiglio) ---------- */
+const avg = a => a.reduce((x, y) => x + y, 0) / (a.length || 1);
+const emaArr = (v, p) => { const k = 2 / (p + 1), o = []; let e = v[0]; for (const x of v) { e = x * k + e * (1 - k); o.push(e); } return o; };
+function rsiLast(c, p = 14) {
+  if (c.length < p + 2) return null; let g = 0, l = 0;
+  for (let i = 1; i <= p; i++) { const d = c[i] - c[i - 1]; if (d >= 0) g += d; else l -= d; } g /= p; l /= p;
+  for (let i = p + 1; i < c.length; i++) { const d = c[i] - c[i - 1]; g = (g * (p - 1) + Math.max(d, 0)) / p; l = (l * (p - 1) + Math.max(-d, 0)) / p; }
+  return l === 0 ? 100 : 100 - 100 / (1 + g / l);
+}
+function atrLast(ks, p = 14) {
+  if (ks.length < p + 2) return null; const tr = [];
+  for (let i = 1; i < ks.length; i++) tr.push(Math.max(ks[i].h - ks[i].l, Math.abs(ks[i].h - ks[i - 1].c), Math.abs(ks[i].l - ks[i - 1].c)));
+  let a = avg(tr.slice(0, p)); for (let i = p; i < tr.length; i++) a = (a * (p - 1) + tr[i]) / p; return a;
+}
+function macdLast(c) {
+  if (c.length < 40) return null; const e12 = emaArr(c, 12), e26 = emaArr(c, 26), m = e12.map((x, i) => x - e26[i]), sg = emaArr(m, 9);
+  const h = m.map((x, i) => x - sg[i]); return { macd: m.at(-1), signal: sg.at(-1), hist: h.at(-1), prev: h.at(-2) };
+}
+const pc = (a, b) => (a / b - 1) * 100;
+const f0 = (x, d = 0) => Number(x).toLocaleString('it-IT', { maximumFractionDigits: d, minimumFractionDigits: d });
+const sg = (x, d = 1) => (x > 0 ? '+' : '') + f0(x, d);
+const fp = (x, base) => f0(x, x < 100 ? 2 : 0);
+
+function lettura(c) {
+  const { base, tf, spot, fut, oiMap, oiNow, levels = [], vwaps = [], context = {}, lm = null } = c;
+  const S = [], bull = [], bear = [];
+  const sec = (titolo, righe) => S.push({ titolo, righe });
+  const R = (t, k, w) => { if (w > 0) bull.push(t); if (w < 0) bear.push(t); return { t, k: w > 0 ? 'up' : w < 0 ? 'dn' : 'ne' }; };
+  const cl = spot.map(k => k.c), price = cl.at(-1), nl = cl.length;
+  const closedS = spot.slice(0, -1), closedF = fut.slice(0, -1);
+  const ago = n => nl > n ? pc(price, cl[nl - 1 - n]) : null;
+  const tn = { '15m': '15 minuti', '1h': '1 ora', '4h': '4 ore', '1d': 'giorno', '1w': 'settimana' }[tf];
+
+  // ---- trend
+  const tr = [];
+  const sma = p => nl >= p ? avg(cl.slice(-p)) : null;
+  const m200 = (vwaps.find(v => v.label.startsWith('SMA 200')) || {}).value || sma(200);
+  [[20, sma(20)], [50, sma(50)], [200, m200]].forEach(([p, v]) => {
+    if (v == null) { tr.push({ t: `SMA ${p}: non disponibile con le candele caricate`, k: 'ne' }); return; }
+    const d = pc(price, v); tr.push(R(`Prezzo ${d >= 0 ? 'sopra' : 'sotto'} la SMA ${p} (${fp(v)}), ${sg(d, 2)}%`, '', d >= 0 ? 1 : -1));
+  });
+  const pv = (() => { const hi = [], lo = [], n = 3; for (let i = n; i < spot.length - n; i++) { let mh = -1e18, ml = 1e18; for (let j = i - n; j <= i + n; j++) { mh = Math.max(mh, spot[j].h); ml = Math.min(ml, spot[j].l); } if (spot[i].h === mh) hi.push(spot[i].h); if (spot[i].l === ml) lo.push(spot[i].l); } return { hi, lo }; })();
+  if (pv.hi.length >= 2 && pv.lo.length >= 2) {
+    const h1 = pv.hi.at(-2), h2 = pv.hi.at(-1), l1 = pv.lo.at(-2), l2 = pv.lo.at(-1), hh = h2 > h1, hl = l2 > l1;
+    const txt = `Ultimi massimi ${fp(h1)} → ${fp(h2)} (${hh ? 'più alto' : 'più basso'}), ultimi minimi ${fp(l1)} → ${fp(l2)} (${hl ? 'più alto' : 'più basso'})`;
+    tr.push(R('Struttura: ' + txt + (hh && hl ? ' → massimi e minimi crescenti' : !hh && !hl ? ' → massimi e minimi decrescenti' : ' → struttura mista'), '', hh && hl ? 1 : !hh && !hl ? -1 : 0));
+  }
+  const v1 = ago(1), v5 = ago(5), v20 = ago(20);
+  tr.push({ t: `Variazione: ${v1 != null ? sg(v1, 2) + '% su 1 candela' : ''}${v5 != null ? ' · ' + sg(v5, 2) + '% su 5' : ''}${v20 != null ? ' · ' + sg(v20, 2) + '% su 20' : ''} (candele da ${tn})`, k: 'ne' });
+  sec('Trend', tr);
+
+  // ---- momentum
+  const mo = [], rs = rsiLast(cl), md = macdLast(cl);
+  if (rs != null) { const w = rs >= 70 ? 0 : rs >= 55 ? 1 : rs <= 30 ? 0 : rs <= 45 ? -1 : 0;
+    mo.push(R(`RSI(14) ${f0(rs, 1)}: ${rs >= 70 ? 'ipercomprato (spinta forte ma esposta a rientri)' : rs >= 55 ? 'momentum positivo' : rs <= 30 ? 'ipervenduto (spinta ribassista forte ma esposta a rimbalzi)' : rs <= 45 ? 'momentum negativo' : 'zona neutra'}`, '', w)); }
+  if (md) mo.push(R(`MACD ${md.hist >= 0 ? 'sopra' : 'sotto'} la linea di segnale, istogramma ${md.hist >= md.prev ? 'in crescita' : 'in calo'} (${f0(md.hist, 2)})`, '', md.hist >= 0 ? 1 : -1));
+  if (md && ((md.hist >= 0) !== (md.hist >= md.prev))) mo.push({ t: md.hist >= 0 ? 'La spinta rialzista si sta attenuando (istogramma positivo ma in calo)' : 'La spinta ribassista si sta attenuando (istogramma negativo ma in recupero)', k: 'ne' });
+  sec('Momentum', mo);
+
+  // ---- volatilità e volumi
+  const vo = [], at = atrLast(spot), last = spot.at(-1);
+  if (at) vo.push({ t: `ATR(14) ${fp(at)} = ${f0(at / price * 100, 2)}% del prezzo; candela in corso: range ${fp(last.h - last.l)} (${f0((last.h - last.l) / at, 1)} × ATR)`, k: 'ne' });
+  if (nl >= 20) { const w = cl.slice(-20), m = avg(w), sd = Math.sqrt(avg(w.map(x => (x - m) ** 2))), up = m + 2 * sd, lo = m - 2 * sd, b = (price - lo) / (up - lo);
+    vo.push({ t: `Bande di Bollinger (20, 2): ${fp(lo)} – ${fp(up)}, larghezza ${f0((up - lo) / m * 100, 1)}%, prezzo al ${f0(b * 100, 0)}% della banda${b > 1 ? ' (fuori sopra)' : b < 0 ? ' (fuori sotto)' : ''}`, k: 'ne' }); }
+  if (closedS.length > 21) { const vs = closedS.at(-1).v / avg(closedS.slice(-21, -1).map(k => k.v)), vf = closedF.at(-1).v / avg(closedF.slice(-21, -1).map(k => k.v));
+    vo.push({ t: `Volume dell'ultima candela chiusa rispetto alla media di 20: spot ${f0(vs, 2)}×, futures ${f0(vf, 2)}× · volume futures/spot ${f0(closedF.at(-1).v / closedS.at(-1).v, 1)}×`, k: 'ne' }); }
+  sec('Volatilità e volumi', vo);
+
+  // ---- flussi
+  const fl = [], dl = k => 2 * k.tb - k.v, N = Math.min(10, closedS.length, closedF.length);
+  const cvdLine = (name, arr) => {
+    if (arr.length < 6) return;
+    const n = Math.min(20, arr.length - 1), w = arr.slice(-n - 1), d1 = dl(arr.at(-1)), dN = w.slice(1).reduce((a, k) => a + dl(k), 0), pch = pc(w.at(-1).c, w[0].c);
+    const dir = Math.sign(dN) === Math.sign(pch) || Math.abs(pch) < 0.3;
+    const txt = `${name}: delta ultima candela chiusa ${sg(d1, 0)} ${base}; somma delle ultime ${n} ${sg(dN, 0)} ${base} con prezzo ${sg(pch, 2)}%` +
+      (dir ? ' → flusso concorde col prezzo' : dN > 0 ? ' → DIVERGENZA rialzista: più acquisti aggressivi ma prezzo in calo' : ' → DIVERGENZA ribassista: più vendite aggressive ma prezzo in salita');
+    fl.push(R(txt, '', dN > 0 ? 1 : -1));
+  };
+  cvdLine('Spot', closedS); cvdLine('Futures', closedF);
+  if (N >= 5) { const sS = closedS.slice(-N).reduce((a, k) => a + dl(k), 0), sF = closedF.slice(-N).reduce((a, k) => a + dl(k), 0);
+    fl.push({ t: `Ultime ${N} candele: delta spot ${sg(sS, 0)} · delta futures ${sg(sF, 0)} ${base}${Math.sign(sS) !== Math.sign(sF) ? ' → spot e futures discordi' : ''}`, k: 'ne' }); }
+  sec('Flussi (delta e CVD)', fl);
+
+  // ---- derivati
+  const de = [];
+  const keys = fut.map(k => k.t), nOI = Math.min(20, keys.length - 1);
+  const oiA = oiMap[keys[keys.length - 1 - nOI]], oiB = oiNow != null ? oiNow : oiMap[keys.at(-1)];
+  if (oiA && oiB) { const od = pc(oiB, oiA), pd = pc(price, cl[nl - 1 - nOI]);
+    let t, w = 0;
+    if (od > 0.5 && pd > 0) { t = 'open interest in aumento con prezzo in salita → nuove posizioni long (rialzo sostenuto da leva)'; w = 1; }
+    else if (od > 0.5 && pd < 0) { t = 'open interest in aumento con prezzo in calo → nuove posizioni short (ribasso sostenuto da leva)'; w = -1; }
+    else if (od < -0.5 && pd > 0) { t = 'open interest in calo con prezzo in salita → rialzo da chiusura di short, meno convinto'; }
+    else if (od < -0.5 && pd < 0) { t = 'open interest in calo con prezzo in calo → chiusura di long, la pressione si sta scaricando'; }
+    else t = 'open interest sostanzialmente invariato';
+    de.push(R(`OI ${sg(od, 1)}% su ${nOI} candele, prezzo ${sg(pd, 1)}%: ${t}`, '', w)); }
+  if (context.funding_pct != null) { const f = context.funding_pct;
+    de.push(R(`Funding ${f0(f, 4)}%: ${f > 0.03 ? 'molto positivo, long affollati (rischio di scarico dei long)' : f > 0.005 ? 'positivo, leggero sbilanciamento sui long' : f < -0.01 ? 'negativo, short affollati (rischio di squeeze)' : 'vicino allo zero, posizionamento equilibrato'}`, '', 0)); }
+  if (context.basis_pct != null) de.push({ t: `Basis futures/spot ${sg(context.basis_pct, 3)}%${context.basis_pct > 0.1 ? ' (premio: domanda di leva long)' : context.basis_pct < -0.05 ? ' (sconto: pressione short)' : ''}`, k: 'ne' });
+  if (context.long_short_account != null) de.push({ t: `Rapporto long/short degli account ${f0(context.long_short_account, 2)}${context.long_short_account > 1.8 ? ' (molti long retail: contrarian prudente)' : context.long_short_account < 0.8 ? ' (molti short retail)' : ''} · top trader (posizioni) ${f0(context.top_trader_long_short, 2)}`, k: 'ne' });
+  if (context.taker_buy_sell_ratio != null) { const x = context.taker_buy_sell_ratio;
+    de.push(R(`Rapporto taker acquisti/vendite (futures) ${f0(x, 3)}: ${x > 1.03 ? 'prevalgono gli acquisti aggressivi' : x < 0.97 ? 'prevalgono le vendite aggressive' : 'equilibrato'}`, '', x > 1.03 ? 1 : x < 0.97 ? -1 : 0)); }
+  sec('Derivati', de);
+
+  // ---- livelli
+  const lv = [], ups = levels.filter(l => l.price > price).sort((a, b) => a.price - b.price), dns = levels.filter(l => l.price <= price).sort((a, b) => b.price - a.price);
+  const why = l => (l.reasons || []).slice(0, 3).map(r => r.name + (r.n > 1 ? ' ×' + r.n : '')).join(', ');
+  if (ups[0]) lv.push({ t: `Resistenza più vicina ${fp(ups[0].price)} ${'★'.repeat(ups[0].strength)} a ${sg(pc(ups[0].price, price), 2)}% (${why(ups[0])})`, k: 'dn' });
+  if (dns[0]) lv.push({ t: `Supporto più vicino ${fp(dns[0].price)} ${'★'.repeat(dns[0].strength)} a ${sg(pc(dns[0].price, price), 2)}% (${why(dns[0])})`, k: 'up' });
+  const fortiU = ups.filter(l => l.strength >= 2)[0], fortiD = dns.filter(l => l.strength >= 2)[0];
+  if (fortiU && fortiU !== ups[0]) lv.push({ t: `Prima resistenza forte (★★+) ${fp(fortiU.price)} a ${sg(pc(fortiU.price, price), 2)}%`, k: 'ne' });
+  if (fortiD && fortiD !== dns[0]) lv.push({ t: `Primo supporto forte (★★+) ${fp(fortiD.price)} a ${sg(pc(fortiD.price, price), 2)}%`, k: 'ne' });
+  if (ups[0] && dns[0]) lv.push({ t: `Il prezzo è nel canale ${fp(dns[0].price)} – ${fp(ups[0].price)}: ${f0((price - dns[0].price) / (ups[0].price - dns[0].price) * 100, 0)}% verso l'alto`, k: 'ne' });
+  const vv = vwaps.filter(v => v.kind === 'V'), sotto = vv.filter(v => v.value < price).length;
+  if (vv.length) lv.push(R(`VWAP ancorati: ${sotto} sotto il prezzo e ${vv.length - sotto} sopra` + (sotto === vv.length ? ' → il prezzo è sopra tutti' : sotto === 0 ? ' → il prezzo è sotto tutti' : ''), '', sotto >= vv.length * 0.7 ? 1 : sotto <= vv.length * 0.3 ? -1 : 0));
+  if (c.abc) { const { inizio: L, A, B } = c.abc, pr = [0.618, 1, 1.23].map(f => [f, B + (A - L) * f]);
+    const below = pr.filter(x => x[1] <= price).at(-1), above = pr.find(x => x[1] > price);
+    lv.push({ t: `Schema ABC (minimo ${fp(L)}, A ${fp(A)}, B ${fp(B)}): ${below ? 'superata la proiezione ' + below[0] + ' (' + fp(below[1]) + ')' : 'sotto la prima proiezione'}${above ? ', prossima ' + above[0] + ' a ' + fp(above[1]) : ''}`, k: 'ne' }); }
+  sec('Livelli e confluenze', lv);
+
+  // ---- liquidazioni (modello)
+  if (lm) { const li = [], within = p => Math.abs(p / price - 1) <= 0.10;
+    const bigL = lm.longs.filter(x => x[0] < price && within(x[0])).sort((a, b) => b[1] - a[1])[0], bigS = lm.shorts.filter(x => x[0] > price && within(x[0])).sort((a, b) => b[1] - a[1])[0];
+    const m$ = x => x >= 1e9 ? (x / 1e9).toFixed(2) + ' mld $' : (x / 1e6).toFixed(0) + ' mln $';
+    if (bigL) li.push({ t: `Cluster stimato di long da liquidare sotto: ${fp(bigL[0])} (${sg(pc(bigL[0], price), 1)}%), circa ${m$(bigL[1])}`, k: 'dn' });
+    if (bigS) li.push({ t: `Cluster stimato di short da liquidare sopra: ${fp(bigS[0])} (${sg(pc(bigS[0], price), 1)}%), circa ${m$(bigS[1])}`, k: 'up' });
+    if (bigL && bigS) li.push({ t: `Il cluster ${bigL[1] > bigS[1] ? 'sotto' : 'sopra'} è più grande: ${bigL[1] > bigS[1] ? 'il prezzo può essere attratto verso il basso' : 'il prezzo può essere attratto verso l\'alto'} (stima da modello, non posizioni reali)`, k: 'ne' });
+    if (li.length) sec('Liquidazioni (modello)', li); }
+
+  // ---- sintesi
+  const diff = bull.length - bear.length, tot = bull.length + bear.length;
+  const verdetto = diff >= 4 ? 'prevalentemente rialzista' : diff >= 2 ? 'moderatamente rialzista' : diff <= -4 ? 'prevalentemente ribassista' : diff <= -2 ? 'moderatamente ribassista' : 'misto / neutro';
+  const k = diff >= 2 ? 'up' : diff <= -2 ? 'dn' : 'ne', righe = [];
+  righe.push({ t: `Quadro ${verdetto}: ${bull.length} ${bull.length === 1 ? 'segnale rialzista' : 'segnali rialzisti'} contro ${bear.length} ${bear.length === 1 ? 'ribassista' : 'ribassisti'} su ${tot} valutati (timeframe ${tf}).`, k });
+  if (ups[0] && dns[0]) righe.push({ t: `Lo scenario cambierebbe di segno con una chiusura ${{ '15m': 'a 15 minuti', '1h': 'a 1 ora', '4h': 'a 4 ore', '1d': 'giornaliera', '1w': 'settimanale' }[tf]} sopra ${fp((fortiU || ups[0]).price)} ${(() => { const u2 = ups.find(l => l.price > (fortiU || ups[0]).price), d2 = dns.find(l => l.price < (fortiD || dns[0]).price); return (u2 ? '(verso ' + fp(u2.price) + ')' : '') + ' o sotto ' + fp((fortiD || dns[0]).price) + (d2 ? ' (verso ' + fp(d2.price) + ')' : '') + '.'; })()}`, k: 'ne' });
+  righe.push({ t: 'Lettura tecnica degli indicatori, non un consiglio di investimento: le decisioni restano tue.', k: 'ne' });
+  S.unshift({ titolo: 'Sintesi', righe, sintesi: true, segnali: { bull, bear } });
+  return { price, tf, base, sezioni: S, verdetto, bull: bull.length, bear: bear.length };
+}
+
+window.Analisi = { analizza, liqmap, lettura, contesto, TFMS, TFLIST, PROF };
 })();

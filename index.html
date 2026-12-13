@@ -49,8 +49,20 @@
   #tf button.on{background:var(--blue);color:#fff}
   #tf button:not(.on):hover{color:var(--txt)}
   .hide{display:none!important}
-  @media(max-width:700px){header{padding:8px 10px;gap:6px 14px}#wrap{padding:6px 56px 16px 6px}#extra{padding:0 56px 0 6px}#lvTip{width:min(300px,92vw)}#note{padding:0 56px 16px 10px}
-  body::after{content:'';position:fixed;top:0;right:0;bottom:0;width:48px;background:linear-gradient(90deg,transparent,rgba(76,141,255,.10));border-left:1px solid var(--line);pointer-events:none;z-index:1}}
+  #report{margin:8px 16px 0;background:var(--panel);border:1px solid var(--line);border-radius:6px}
+  #report>summary{cursor:pointer;padding:9px 12px;font-weight:600;font-size:14px}
+  #repBody{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:8px;padding:2px 12px 12px}
+  .rc{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+  .rc h3{margin:0 0 4px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+  .rc.sint{grid-column:1/-1;border-color:#3a4454}
+  .rc ul{margin:0;padding:0;list-style:none}.rc li{padding:3px 0 3px 12px;position:relative;line-height:1.4}
+  .rc li::before{content:'';position:absolute;left:0;top:.75em;width:6px;height:6px;border-radius:50%;background:var(--mut)}
+  .rc li.up::before{background:var(--up)}.rc li.dn::before{background:var(--dn)}
+  .rc.sint li:first-child{font-size:14px;font-weight:600}
+  #repAgg{color:var(--mut);font-weight:400;font-size:12px}
+  @media(max-width:700px){#report{margin:6px 28px 0 6px}}
+  @media(max-width:700px){header{padding:8px 10px;gap:6px 14px}#wrap{padding:6px 28px 16px 6px}#extra{padding:0 28px 0 6px}#lvTip{width:min(300px,92vw)}#note{padding:0 28px 16px 10px}
+  body::after{content:'';position:fixed;top:0;right:0;bottom:0;width:24px;background:linear-gradient(90deg,transparent,rgba(76,141,255,.10));border-left:1px solid var(--line);pointer-events:none;z-index:1}}
 </style>
 </head>
 <body>
@@ -71,6 +83,7 @@
   <span class="k" id="colInfo"></span>
   <span><span class="dot" id="sSpot"></span>spot <span class="dot" id="sFut"></span>futures <span class="dot" id="sLiq"></span>liquidazioni</span>
 </header>
+<details id="report" open><summary>Lettura del mercato <span id="repAgg"></span></summary><div id="repBody"><div class="rc">calcolo in corso…</div></div></details>
 <div id="wrap"></div>
 <div id="extra">
   <section class="panel xp"><div class="xh"><b>Mappa stimata delle liquidazioni</b> <span class="k">modello da open interest e leve tipiche, ultimi ~30 giorni: non sono posizioni reali</span></div>
@@ -304,7 +317,7 @@ async function drawLevels(){
       s.setData(pts); vwSeries.push(s);
     });
     const c=d.context||{};
-    $('lvInfo').textContent='livelli: '+d.levels.length+' · calcolati '+d.generated.replace('T',' ').slice(0,16)+' UTC'+(c.funding_pct!=null?` · funding ${c.funding_pct}% · OI ${c.oi_var_pct>=0?'+':''}${c.oi_var_pct}% (${c.oi_finestra}) · L/S ${c.long_short_account}`:'');
+    setTimeout(renderReport,0); $('lvInfo').textContent='livelli: '+d.levels.length+' · calcolati '+d.generated.replace('T',' ').slice(0,16)+' UTC'+(c.funding_pct!=null?` · funding ${c.funding_pct}% · OI ${c.oi_var_pct>=0?'+':''}${c.oi_var_pct}% (${c.oi_finestra}) · L/S ${c.long_short_account}`:'');
   }catch(e){ $('lvInfo').textContent='errore livelli: '+e.message; }
 }
 // ---------- dettaglio al passaggio del mouse sulle etichette dei livelli ----------
@@ -364,6 +377,25 @@ panels.price.timeScale().subscribeVisibleLogicalRangeChange(()=>placeVL());
 window.addEventListener('resize',()=>setTimeout(placeVL,150));
 setInterval(drawLevels,60000);
 
+
+// ---------- lettura del mercato ----------
+let LM=null, ctxFresh=null, ctxAt=0, repBusy=false;
+async function renderReport(){
+  if(repBusy||!spot.length||!fut.length) return; repBusy=true;
+  try{
+    if(Date.now()-ctxAt>60000){ try{ctxFresh=await Analisi.contesto(SYM,TF,spot.at(-1).c);}catch(e){} ctxAt=Date.now(); }
+    const d=lvSets.find(x=>x.generated===lvFile)||lvSets.at(-1)||{};
+    const latest=lvSets.at(-1)||{};
+    const r=Analisi.lettura({base:BASE,tf:TF,spot,fut,oiMap,oiNow,levels:curLevels,vwaps:(latest.vwaps||[]),context:ctxFresh||d.context||{},lm:LM,abc:d.abc});
+    const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+    $('repBody').innerHTML=r.sezioni.map(s=>`<div class="rc${s.sintesi?' sint':''}"><h3>${s.titolo}</h3><ul>${s.righe.map(x=>`<li class="${x.k==='ne'?'':x.k}">${esc(x.t)}</li>`).join('')}</ul></div>`).join('');
+    $('repAgg').textContent=`· ${SYM} ${TF}: ${r.verdetto} (${r.bull} rialzisti / ${r.bear} ribassisti) · aggiornata ${new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}`;
+  }catch(e){ $('repBody').innerHTML='<div class="rc">Lettura non disponibile: '+e.message+'</div>'; }
+  repBusy=false;
+}
+setInterval(renderReport,30000);
+setTimeout(renderReport,4000); setTimeout(renderReport,12000);
+
 // ---------- raccoglitore: liquidazioni, mappa stimata, footprint, heatmap del book ----------
 let useDb=false, fpMkt='F';
 const dpr=window.devicePixelRatio||1;
@@ -388,7 +420,7 @@ async function pullLiq(){
 
 async function drawLM(){
   const{g,w,h}=cv('cLM',380);let d;
-  try{d=await Analisi.liqmap(SYM);}catch(e){return note(g,w,h,'mappa non disponibile: '+e.message);}
+  try{d=await Analisi.liqmap(SYM);LM=d;renderReport();}catch(e){return note(g,w,h,'mappa non disponibile: '+e.message);}
   if(d.error)return note(g,w,h,d.error);
   const px=spot.length?spot.at(-1).c:d.price,lo=px*0.78,hi=px*1.22;
   const L=64,R=130,T=8,B=8,W=w-L-R,H=h-T-B,y=p=>T+(hi-p)/(hi-lo)*H;
