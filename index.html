@@ -49,7 +49,8 @@
   #tf button.on{background:var(--blue);color:#fff}
   #tf button:not(.on):hover{color:var(--txt)}
   .hide{display:none!important}
-  @media(max-width:700px){header{padding:8px 10px;gap:6px 14px}#wrap{padding:6px 6px 16px}#extra{padding:0 6px}#lvTip{width:min(300px,92vw)}#note{padding:0 10px 16px}}
+  @media(max-width:700px){header{padding:8px 10px;gap:6px 14px}#wrap{padding:6px 56px 16px 6px}#extra{padding:0 56px 0 6px}#lvTip{width:min(300px,92vw)}#note{padding:0 56px 16px 10px}
+  body::after{content:'';position:fixed;top:0;right:0;bottom:0;width:48px;background:linear-gradient(90deg,transparent,rgba(76,141,255,.10));border-left:1px solid var(--line);pointer-events:none;z-index:1}}
 </style>
 </head>
 <body>
@@ -133,7 +134,9 @@ defs.forEach(([id,title,h],i)=>{
     grid:{vertLines:{color:'#1c222c'},horzLines:{color:'#1c222c'}},
     rightPriceScale:{borderColor:'#242b36',minimumWidth:80},
     timeScale:{borderColor:'#242b36',visible:last,timeVisible:true,secondsVisible:false,rightOffset:4},
-    crosshair:{mode:0}, autoSize:true
+    crosshair:{mode:0}, autoSize:true,
+    handleScroll:{vertTouchDrag:false,pressedMouseMove:true,horzTouchDrag:true,mouseWheel:false},
+    handleScale:{mouseWheel:false,pinch:true,axisPressedMouseMove:true}
   });
   panels[id]=ch; charts.push(ch);
 });
