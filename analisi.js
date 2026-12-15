@@ -130,7 +130,7 @@ async function analizza(sym, tf) {
   // 3) Fibonacci di due swing (grande e recente)
   const fibs = (cfg, label) => {
     const ks = S[cfg.tf].slice(-cfg.win), s = swing(ks), r = s.hi - s.lo, kind = s.up ? 'salita' : 'discesa';
-    [0.382, 0.5, 0.618, 0.786].forEach(f => add(s.up ? s.hi - r * f : s.lo + r * f, 2, `fib ${f} ${kind} ${label}`));
+    [0.382, 0.5, 0.618, 0.786, 0.886].forEach(f => add(s.up ? s.hi - r * f : s.lo + r * f, 2, `fib ${f} ${kind} ${label}`));
     return { s, ks };
   };
   const big = fibs(P.fibBig, 'grande'), rec = fibs(P.fibRec, 'recente');
