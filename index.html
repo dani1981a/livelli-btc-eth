@@ -2,7 +2,15 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0e1116">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Livelli">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
 <title>Livelli e flussi</title>
 <style>
   :root{--bg:#0e1116;--panel:#151a22;--line:#242b36;--txt:#d7dde6;--mut:#8591a3;--up:#26a69a;--dn:#ef5350;--blue:#4c8dff;--org:#f0a23b}
@@ -49,6 +57,12 @@
   #tf button.on{background:var(--blue);color:#fff}
   #tf button:not(.on):hover{color:var(--txt)}
   .hide{display:none!important}
+  #gutter{display:none}
+  .fsb{position:absolute;right:84px;top:3px;z-index:7;background:rgba(21,26,34,.9);color:var(--txt);border:1px solid var(--line);border-radius:5px;width:28px;height:24px;font-size:15px;line-height:1;cursor:pointer;padding:0}
+  .panel.fs{position:fixed;inset:0;z-index:60;border-radius:0;background:var(--bg)}
+  .panel.fs .chart{height:100vh!important;height:100dvh!important}
+  .panel.fs .fsb{right:auto;left:auto;right:84px}
+  body.nofs{overflow:hidden}
   #report{margin:8px 16px 0;background:var(--panel);border:1px solid var(--line);border-radius:6px}
   #report>summary{cursor:pointer;padding:9px 12px;font-weight:600;font-size:14px}
   #repBody{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:8px;padding:2px 12px 12px}
@@ -62,7 +76,7 @@
   #repAgg{color:var(--mut);font-weight:400;font-size:12px}
   @media(max-width:700px){#report{margin:6px 28px 0 6px}}
   @media(max-width:700px){header{padding:8px 10px;gap:6px 14px}#wrap{padding:6px 28px 16px 6px}#extra{padding:0 28px 0 6px}#lvTip{width:min(300px,92vw)}#note{padding:0 28px 16px 10px}
-  body::after{content:'';position:fixed;top:0;right:0;bottom:0;width:24px;background:linear-gradient(90deg,transparent,rgba(76,141,255,.10));border-left:1px solid var(--line);pointer-events:none;z-index:1}}
+  #gutter{display:block;position:fixed;top:0;right:0;bottom:0;width:26px;z-index:2;touch-action:pan-y;background:linear-gradient(90deg,transparent,rgba(76,141,255,.14));border-left:1px solid var(--line)}}
 </style>
 </head>
 <body>
@@ -84,6 +98,7 @@
   <span><span class="dot" id="sSpot"></span>spot <span class="dot" id="sFut"></span>futures <span class="dot" id="sLiq"></span>liquidazioni</span>
 </header>
 <details id="report" open><summary>Lettura del mercato <span id="repAgg"></span></summary><div id="repBody"><div class="rc">calcolo in corso…</div></div></details>
+<div id="gutter" title="Fascia di scorrimento"></div>
 <div id="wrap"></div>
 <div id="extra">
   <section class="panel xp"><div class="xh"><b>Mappa stimata delle liquidazioni</b> <span class="k">modello da open interest e leve tipiche, ultimi ~30 giorni: non sono posizioni reali</span></div>
@@ -141,15 +156,14 @@ defs.forEach(([id,title,h],i)=>{
   const box=document.createElement('div'); box.className='panel';
   box.innerHTML=`<div class="ttl">${title} <b id="t_${id}"></b></div><div class="chart" id="c_${id}" style="height:${h}px"></div>`;
   $('wrap').appendChild(box);
+  const fb=document.createElement('button'); fb.className='fsb'; fb.textContent='⛶'; fb.title='Schermo intero'; fb.onclick=()=>toggleFS(box,fb); box.appendChild(fb);
   const last=i===defs.length-1;
   const ch=LightweightCharts.createChart($('c_'+id),{
     layout:{background:{color:'transparent'},textColor:'#8591a3'},
     grid:{vertLines:{color:'#1c222c'},horzLines:{color:'#1c222c'}},
     rightPriceScale:{borderColor:'#242b36',minimumWidth:80},
     timeScale:{borderColor:'#242b36',visible:last,timeVisible:true,secondsVisible:false,rightOffset:4},
-    crosshair:{mode:0}, autoSize:true,
-    handleScroll:{vertTouchDrag:false,pressedMouseMove:true,horzTouchDrag:true,mouseWheel:false},
-    handleScale:{mouseWheel:false,pinch:true,axisPressedMouseMove:true}
+    crosshair:{mode:0}, autoSize:true
   });
   panels[id]=ch; charts.push(ch);
 });
@@ -221,8 +235,8 @@ async function load(){
   spot.push(...s.map(parse)); fut.push(...f.map(parse));
   oi.forEach(x=>{ const b=Math.floor(x.timestamp/H4)*H4; oiMap[b]=+x.sumOpenInterest; });
   render();
-  const nShow=Math.min(spot.length,{'15m':200,'1h':200,'4h':180,'1d':200,'1w':200}[TF]);
-  panels.price.timeScale().setVisibleLogicalRange({from:spot.length-nShow,to:spot.length+4});
+  panels.price.timeScale().fitContent();
+  autoFit();
 }
 async function pollOI(){
   try{
@@ -313,7 +327,7 @@ async function drawLevels(){
       const pts=v.points.filter(p=>p[0]>=t0).map(p=>({time:p[0],value:p[1]}));
       if(!pts.length) return;
       const s=panels.price.addLineSeries({color:cols[i%cols.length],lineWidth:1,lineStyle:v.kind==='M'?0:3,
-        title:v.label.replace('VWAP ','V ').replace(/ \(.*\)/,''),priceLineVisible:false,lastValueVisible:true,crosshairMarkerVisible:false});
+        title:v.label.replace('VWAP ','V ').replace(/ \(.*\)/,''),priceLineVisible:false,lastValueVisible:true,crosshairMarkerVisible:false,autoscaleInfoProvider:()=>null});
       s.setData(pts); vwSeries.push(s);
     });
     const c=d.context||{};
@@ -377,6 +391,30 @@ panels.price.timeScale().subscribeVisibleLogicalRangeChange(()=>placeVL());
 window.addEventListener('resize',()=>setTimeout(placeVL,150));
 setInterval(drawLevels,60000);
 
+
+
+
+// ---------- adattamento automatico dell'ampiezza finché non si tocca il grafico ----------
+let userMoved=false;
+function autoFit(){
+  const el=$('c_price'); if(el.dataset.af) return; el.dataset.af='1';
+  ['pointerdown','wheel','touchstart'].forEach(ev=>el.addEventListener(ev,()=>{userMoved=true;},{passive:true}));
+  new ResizeObserver(()=>{ if(userMoved&&!fsBox) return; clearTimeout(autoFit.t); clearTimeout(autoFit.t2); const f=()=>{ panels.price.timeScale().fitContent(); placeVL(); }; autoFit.t=setTimeout(f,350); autoFit.t2=setTimeout(f,1100); }).observe(el);
+}
+
+// ---------- schermo intero di un pannello ----------
+let fsBox=null;
+function toggleFS(box,btn){
+  const on=fsBox!==box;
+  if(fsBox){ fsBox.classList.remove('fs'); fsBox.querySelector('.fsb').textContent='⛶'; fsBox=null; document.body.classList.remove('nofs');
+    try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){} }
+  if(on){ box.classList.add('fs'); btn.textContent='✕'; fsBox=box; document.body.classList.add('nofs'); window.scrollTo(0,0);
+    try{ box.requestFullscreen&&box.requestFullscreen({navigationUI:'hide'}).catch(()=>{}); }catch(e){} }
+  const fit=()=>{ panels.price.timeScale().fitContent(); placeVL(); };
+  [200,600,1200].forEach(t=>setTimeout(fit,t));
+}
+document.addEventListener('fullscreenchange',()=>{ if(!document.fullscreenElement&&fsBox){ fsBox.classList.remove('fs'); fsBox.querySelector('.fsb').textContent='⛶'; fsBox=null; document.body.classList.remove('nofs'); setTimeout(placeVL,250); } });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&fsBox) toggleFS(fsBox,fsBox.querySelector('.fsb')); });
 
 // ---------- lettura del mercato ----------
 let LM=null, ctxFresh=null, ctxAt=0, repBusy=false;
@@ -499,6 +537,7 @@ async function startExtra(){
   let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{drawLM();if(HAS_API.v){drawFP();drawHM();}},250);});
 }
 load().then(()=>{startLive();drawLevels();startExtra();}).catch(e=>{document.body.insertAdjacentHTML('afterbegin','<p style="color:#ef5350;padding:16px">Errore di caricamento: '+e.message+'</p>');});
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
 </html>

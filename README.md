@@ -6,4 +6,6 @@ Solo analisi: non invia ordini. Le decisioni di trading restano all'utente.
 
 - Pulsante "Ricalcola livelli": ricalcolo solo manuale. Ogni calcolo resta salvato sul dispositivo (localStorage) e si può riselezionare.
 - Passando il mouse (o toccando) un'etichetta si vedono confluenze, punti e motivo delle stelle.
+- Installabile come app (PWA): da Chrome "Installa app", da Safari "Aggiungi alla schermata Home".
+- Pulsante ⛶ su ogni grafico per lo schermo intero.
 - Footprint e heatmap del book richiedono il raccoglitore locale e compaiono solo nella versione locale.
