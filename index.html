@@ -65,6 +65,10 @@
   #dtb.open .grp{display:flex}
   #dhint{position:absolute;left:46px;top:28px;z-index:8;background:rgba(14,17,22,.92);border:1px solid var(--blue);border-radius:5px;padding:3px 8px;font-size:12px;display:none;pointer-events:none}
   .hide{display:none!important}
+  #addWrap{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}
+  #addWrap button{background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:5px 10px;font:12px system-ui,sans-serif;cursor:pointer}
+  #addWrap button:hover{border-color:#f6c453;color:#f6c453}
+  #addWrap input{background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:5px 8px;font:13px system-ui,sans-serif;width:110px;text-transform:uppercase}
   #gutter{display:none}
   .fsb{position:absolute;right:84px;top:3px;z-index:7;background:rgba(21,26,34,.9);color:var(--txt);border:1px solid var(--line);border-radius:5px;width:28px;height:24px;font-size:15px;line-height:1;cursor:pointer;padding:0}
   .panel.fs{position:fixed;inset:0;z-index:60;border-radius:0;background:var(--bg)}
@@ -89,7 +93,10 @@
 </head>
 <body>
 <header>
-  <div id="sw"><button data-s="BTC">BTC</button><button data-s="ETH">ETH</button></div>
+  <div id="sw"></div>
+  <span id="addWrap"><button id="btnAdd" title="Aggiungi un altro mercato (qualsiasi coppia USDT di Binance)">＋ Aggiungi</button>
+    <span id="addForm" class="hide"><input id="addIn" list="symList" placeholder="es. SOL" maxlength="12" autocomplete="off" autocapitalize="characters"><datalist id="symList"></datalist> <button id="addGo">Aggiungi</button> <span class="k" id="addMsg"></span></span>
+    <button id="btnRem" class="hide" title="Toglie questo mercato dall'elenco">✕ Rimuovi</button></span>
   <div id="tf"></div>
   <h1 id="hTitle"></h1>
   <span><span class="k">Prezzo spot</span> <span class="v" id="hPrice">–</span></span>
@@ -132,10 +139,32 @@ const BASE=(QS.get('s')||saved||'BTC').toUpperCase(), SYM=BASE+'USDT', sym=SYM.t
 const TF=(Analisi.TFLIST.includes(QS.get('tf'))?QS.get('tf'):(()=>{try{const x=localStorage.getItem('mercatoTF');return Analisi.TFLIST.includes(x)?x:'4h';}catch(e){return '4h';}})());
 try{localStorage.setItem('mercatoTF',TF);}catch(e){}
 try{localStorage.setItem('mercato4h',BASE);}catch(e){}
-document.querySelectorAll('#sw button').forEach(b=>{
-  b.classList.toggle('on',b.dataset.s===BASE);
-  b.onclick=()=>{ if(b.dataset.s===BASE) return; const u=new URL(location.href); u.searchParams.set('s',b.dataset.s); location.href=u; };
-});
+const DEF=['BTC','ETH'];
+const getList=()=>{let x=[];try{x=JSON.parse(localStorage.getItem('simboli')||'[]');}catch(e){} return [...DEF,...x.filter(s=>!DEF.includes(s))];};
+const setCustom=a=>{try{localStorage.setItem('simboli',JSON.stringify(a.filter(s=>!DEF.includes(s))));}catch(e){}};
+const goSym=s=>{const u=new URL(location.href); u.searchParams.set('s',s); location.href=u;};
+(function buildSw(){
+  const sw=document.getElementById('sw'); sw.innerHTML='';
+  getList().forEach(s=>{ const b=document.createElement('button'); b.dataset.s=s; b.textContent=s; b.classList.toggle('on',s===BASE); b.onclick=()=>{ if(s!==BASE) goSym(s); }; sw.appendChild(b); });
+  if(!getList().includes(BASE)){ const b=document.createElement('button'); b.dataset.s=BASE; b.textContent=BASE; b.className='on'; sw.appendChild(b); }
+  if(!DEF.includes(BASE)){ const r=document.getElementById('btnRem'); r.classList.remove('hide'); r.textContent='✕ Rimuovi '+BASE;
+    r.onclick=()=>{ if(confirm('Togliere '+BASE+' dall\'elenco? I livelli e i disegni salvati restano sul dispositivo.')){ setCustom(getList().filter(x=>x!==BASE)); goSym('BTC'); } }; }
+  const form=document.getElementById('addForm'), inp=document.getElementById('addIn'), msg=document.getElementById('addMsg'); let loaded=false;
+  document.getElementById('btnAdd').onclick=async()=>{ form.classList.toggle('hide'); if(!form.classList.contains('hide')){ inp.focus();
+    if(!loaded){ loaded=true; try{ const l=await fetch('https://fapi.binance.com/fapi/v1/ticker/price').then(r=>r.json());
+      document.getElementById('symList').innerHTML=l.map(x=>x.symbol).filter(s=>/USDT$/.test(s)&&!/_/.test(s)).map(s=>s.replace(/USDT$/,'')).sort().map(s=>`<option value="${s}">`).join(''); }catch(e){} } } };
+  const go=async()=>{
+    const b=inp.value.trim().toUpperCase().replace(/USDT$/,'').replace(/[^A-Z0-9]/g,''); if(!b){msg.textContent='scrivi il simbolo (es. SOL)';return;}
+    msg.textContent='controllo '+b+'USDT su spot e futures…';
+    try{
+      const [s,f]=await Promise.all([fetch(`https://api.binance.com/api/v3/ticker/price?symbol=${b}USDT`).then(r=>r.ok?r.json():null), fetch(`https://fapi.binance.com/fapi/v1/ticker/price?symbol=${b}USDT`).then(r=>r.ok?r.json():null)]);
+      if(!s||!f){ msg.textContent=b+'USDT non è disponibile sia su spot che su futures Binance'; return; }
+      setCustom([...getList(),b]); goSym(b);
+    }catch(e){ msg.textContent='errore di rete: '+e.message; }
+  };
+  document.getElementById('addGo').onclick=go; inp.addEventListener('keydown',e=>{ if(e.key==='Enter') go(); });
+})();
+
 const H4 = Analisi.TFMS[TF], N = {'15m':400,'1h':300,'4h':180,'1d':260,'1w':200}[TF];
 const TFTXT = {'15m':'15 minuti','1h':'1 ora','4h':'4 ore','1d':'1 giorno','1w':'1 settimana'}[TF];
 const HAS_API = {v:false};
@@ -143,6 +172,7 @@ $tfInit();
 function $tfInit(){ const el=document.getElementById('tf'); el.innerHTML=Analisi.TFLIST.map(t=>`<button data-t="${t}" class="${t===TF?'on':''}">${t}</button>`).join('');
   el.querySelectorAll('button').forEach(b=>b.onclick=()=>{ if(b.dataset.t===TF)return; const u=new URL(location.href); u.searchParams.set('tf',b.dataset.t); location.href=u; }); }
 document.title=SYM+' '+TF; document.getElementById('hTitle').textContent=SYM+' · '+TFTXT+' · live';
+const pdec=x=>{x=Math.abs(x);return x>=1000?0:x>=100?1:x>=10?2:x>=1?3:x>=0.1?4:5;};
 const fmt = (x,d=0)=> (x==null||isNaN(x))?'–':Number(x).toLocaleString('it-IT',{maximumFractionDigits:d,minimumFractionDigits:d});
 const sgn = (x,d=0)=> (x>0?'+':'')+fmt(x,d);
 const $ = id=>document.getElementById(id);
@@ -216,13 +246,13 @@ function draw(){
   S.lL.setData(fut.map(k=>({time:ts(k),value:-((liqMap[k.t]?.long)||0)})));
   // etichette
   const ls=spot.at(-1), lf=fut.at(-1), lt=fut.at(-1).t;
-  $('hPrice').textContent=fmt(ls.c,2);
+  $('hPrice').textContent=fmt(ls.c,ls.c>=1000?2:pdec(ls.c));
   const chg=(ls.c-ls.o)/ls.o*100; const e=$('hChg'); e.textContent=sgn(chg,2)+'%'; e.className='v '+(chg>=0?'up':'dn');
   const dS=delta(ls), dF=delta(lf);
   $('hDS').textContent=sgn(dS,1)+' '+BASE; $('hDS').className='v '+(dS>=0?'up':'dn');
   $('hDF').textContent=sgn(dF,1)+' '+BASE; $('hDF').className='v '+(dF>=0?'up':'dn');
   $('hOI').textContent=oiNow!=null?fmt(oiNow,0)+' '+BASE:'–';
-  $('t_price').textContent=fmt(ls.c,2);
+  $('t_price').textContent=fmt(ls.c,ls.c>=1000?2:pdec(ls.c));
   $('t_vol').textContent=`spot ${fmt(ls.v,0)} · fut ${fmt(lf.v,0)}`;
   $('t_dS').textContent=sgn(dS,1); $('t_dF').textContent=sgn(dF,1);
   $('t_cS').textContent=sgn(cvdS,0); $('t_cF').textContent=sgn(cvdF,0);
@@ -243,6 +273,7 @@ async function load(){
   spot.push(...s.map(parse)); fut.push(...f.map(parse));
   oi.forEach(x=>{ const b=Math.floor(x.timestamp/H4)*H4; oiMap[b]=+x.sumOpenInterest; });
   render();
+  if(!getList().includes(BASE)) setCustom([...getList(),BASE]);
   panels.price.timeScale().fitContent();
   autoFit();
 }
@@ -295,7 +326,7 @@ function saveStore(arr){ // massimo 8 serie; i VWAP/medie si tengono solo nelle 
 }
 function fillSel(){
   const sel=$('lvSel');
-  sel.innerHTML=lvSets.map((s,i)=>`<option value="${s.generated}">${dtf(Date.parse(s.generated))} · ${s.levels.length} livelli · prezzo ${fmt(s.price,s.price<100?2:0)}${i===0?' · primi':''}</option>`).join('');
+  sel.innerHTML=lvSets.map((s,i)=>`<option value="${s.generated}">${dtf(Date.parse(s.generated))} · ${s.levels.length} livelli · prezzo ${fmt(s.price,pdec(s.price))}${i===0?' · primi':''}</option>`).join('');
   if(!lvSets.some(s=>s.generated===lvFile)) lvFile=lvSets.length?lvSets[0].generated:null;
   if(lvFile) sel.value=lvFile;
 }
@@ -350,8 +381,8 @@ async function drawLevels(){
     const px=spot.length?spot.at(-1).c:L.price,res=L.price>px,dist=(L.price-px)/px*100;
     const rows=(L.reasons||[]).map(r=>`<tr><td>${esc(r.name)}${r.n>1?' × '+r.n:''}</td><td>${r.pts} pt</td></tr>`).join('');
     const ST=Analisi.PROF[TF].st,lim=L.strength>=3?ST[1]+' punti o più':L.strength===2?'da '+ST[0]+' a '+(ST[1]-1)+' punti':'da 3 a '+(ST[0]-1)+' punti';
-    tip.innerHTML=`<h4>${res?'Resistenza':'Supporto'} ${fmt(L.price,L.price<100?2:0)} · ${'★'.repeat(L.strength)}</h4>
-      <div class="m">${sgn(dist,2)}% dal prezzo ora (${fmt(px,0)})</div>
+    tip.innerHTML=`<h4>${res?'Resistenza':'Supporto'} ${fmt(L.price,pdec(L.price))} · ${'★'.repeat(L.strength)}</h4>
+      <div class="m">${sgn(dist,2)}% dal prezzo ora (${fmt(px,pdec(px))})</div>
       ${rows?`<table>${rows}</table><div>Totale <b>${L.score!=null?L.score:'?'} punti</b> → ${'★'.repeat(L.strength)} (${lim})</div>`
             :'<div class="m">Dettaglio delle fonti non disponibile per questa serie.</div>'}
       <div class="m" style="margin-top:4px">Fonti: pivot (massimi e minimi) di più timeframe, il più alto pesa di più (1-3 pt); POC volume 3, nodi di volume 2; Fibonacci 2 (0.618 dell'ultimo leg 3); proiezioni ABC 3, punti A e B 2; minimo del ciclo 3; VWAP ancorati 3; medie mobili 1-3; numeri tondi 1-2. Si sommano le fonti nella stessa zona (±${(Analisi.PROF[TF].tol*100).toFixed(1)}% per questo timeframe). Per questo timeframe: ★ 3-${Analisi.PROF[TF].st[0]-1} pt · ★★ ${Analisi.PROF[TF].st[0]}-${Analisi.PROF[TF].st[1]-1} pt · ★★★ ${Analisi.PROF[TF].st[1]}+ pt.</div>`;
@@ -491,7 +522,7 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&fsBox) toggleFS(fs
 
   // --- disegno
   const dur=ms=>{const m=Math.abs(ms)/6e4; return m<90?Math.round(m)+' min':m<2880?(m/60).toFixed(1)+' h':(m/1440).toFixed(1)+' giorni';};
-  const pf=p=>fmt(p,p<100?2:p<1000?1:0);
+  const pf=p=>fmt(p,pdec(p));
   function redraw(){
     const W=host.clientWidth,Hh=host.clientHeight,dpr=window.devicePixelRatio||1;
     if(cvs.width!==Math.floor(W*dpr)||cvs.height!==Math.floor(Hh*dpr)){cvs.width=Math.floor(W*dpr);cvs.height=Math.floor(Hh*dpr);}

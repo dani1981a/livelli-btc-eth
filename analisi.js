@@ -80,7 +80,7 @@ function swing(ks) {
 
 function smaSeries(ks, p) {
   const out = []; let s = 0;
-  for (let i = 0; i < ks.length; i++) { s += ks[i].c; if (i >= p) s -= ks[i - p].c; if (i >= p - 1) out.push([Math.floor(ks[i].t / 1000), +(s / p).toFixed(2)]); }
+  for (let i = 0; i < ks.length; i++) { s += ks[i].c; if (i >= p) s -= ks[i - p].c; if (i >= p - 1) out.push([Math.floor(ks[i].t / 1000), +(s / p).toPrecision(7)]); }
   return out;
 }
 
@@ -163,7 +163,7 @@ async function analizza(sym, tf) {
   for (const a of anchors) {
     const i0 = anchorIdx(vw, a.t, TFMS[a.src], vwMs, a.kind); if (i0 < 0) continue;
     let cv = 0, cp = 0; const pts = [];
-    for (let i = i0; i < vw.length; i++) { const k = vw[i]; cp += (k.h + k.l + k.c) / 3 * k.v; cv += k.v; pts.push([Math.floor(k.t / 1000), +(cp / cv).toFixed(2)]); }
+    for (let i = i0; i < vw.length; i++) { const k = vw[i]; cp += (k.h + k.l + k.c) / 3 * k.v; cv += k.v; pts.push([Math.floor(k.t / 1000), +(cp / cv).toPrecision(7)]); }
     const label = `VWAP ${a.label} (${dstr(vw[i0].t, withH)})`;
     vwaps.push({ label, kind: 'V', value: pts[pts.length - 1][1], points: pts });
     add(pts[pts.length - 1][1], 3, label);
@@ -191,7 +191,7 @@ async function analizza(sym, tf) {
   }
   function add2(z, c) { const r = z.why.get(c.name) || { name: c.name, n: 0, pts: 0 }; r.n++; r.pts += c.w; z.why.set(c.name, r); }
   let levels = zones.filter(z => z.score >= 3 && Math.abs(z.m - price) / price <= P.range).map(z => ({
-    price: +z.m.toFixed(2), score: z.score, strength: z.score >= P.st[1] ? 3 : z.score >= P.st[0] ? 2 : 1,
+    price: +z.m.toPrecision(7), score: z.score, strength: z.score >= P.st[1] ? 3 : z.score >= P.st[0] ? 2 : 1,
     reasons: [...z.why.values()].sort((a, b) => b.pts - a.pts)
   }));
   const up = levels.filter(l => l.price > price).sort((a, b) => b.score - a.score).slice(0, 8);
@@ -235,8 +235,8 @@ async function liqmap(sym) {
     prev = cur;
   }
   const lo = price * .75, hi = price * 1.25;
-  const out = bk => [...bk].map(([b, v]) => [+(b * step).toFixed(2), Math.round(v)]).filter(x => x[0] >= lo && x[0] <= hi).sort((a, b) => a[0] - b[0]);
-  return { sym, price, step: +step.toFixed(2), longs: out(longs), shorts: out(shorts) };
+  const out = bk => [...bk].map(([b, v]) => [+(b * step).toPrecision(7), Math.round(v)]).filter(x => x[0] >= lo && x[0] <= hi).sort((a, b) => a[0] - b[0]);
+  return { sym, price, step: +step.toPrecision(7), longs: out(longs), shorts: out(shorts) };
 }
 
 
@@ -261,7 +261,8 @@ function macdLast(c) {
 const pc = (a, b) => (a / b - 1) * 100;
 const f0 = (x, d = 0) => Number(x).toLocaleString('it-IT', { maximumFractionDigits: d, minimumFractionDigits: d });
 const sg = (x, d = 1) => (x > 0 ? '+' : '') + f0(x, d);
-const fp = (x, base) => f0(x, x < 100 ? 2 : 0);
+const dec = x => { x = Math.abs(x); return x >= 1000 ? 0 : x >= 100 ? 1 : x >= 10 ? 2 : x >= 1 ? 3 : x >= 0.1 ? 4 : 5; };
+const fp = (x, base) => f0(x, dec(x));
 
 function lettura(c) {
   const { base, tf, spot, fut, oiMap, oiNow, levels = [], vwaps = [], context = {}, lm = null } = c;
