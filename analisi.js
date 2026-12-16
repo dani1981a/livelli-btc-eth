@@ -35,7 +35,7 @@ const PROF = {
 };
 
 const jget = async u => { const r = await fetch(u); if (!r.ok) throw new Error(r.status + ' ' + u.split('?')[0]); return r.json(); };
-const kl = async (sym, tf, limit) => (await jget(`${SPOT}/klines?symbol=${sym}&interval=${tf}&limit=${limit}`))
+const kl = async (sym, tf, limit, endTime) => (await jget(`${SPOT}/klines?symbol=${sym}&interval=${tf}&limit=${limit}` + (endTime ? `&endTime=${endTime}` : '')))
   .map(k => ({ t: k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] }));
 const pad = n => String(n).padStart(2, '0');
 const dstr = (t, withH) => { const d = new Date(t); return pad(d.getUTCDate()) + '/' + pad(d.getUTCMonth() + 1) + (withH ? ' ' + pad(d.getUTCHours()) + 'h' : ''); };
@@ -112,13 +112,27 @@ async function contesto(sym, tf, price) {
   return c;
 }
 
-async function analizza(sym, tf) {
+/* quante candele servono per ogni timeframe (dipende dal profilo del timeframe di lavoro) */
+function richieste(tf) {
   const P = PROF[tf]; if (!P) throw new Error('timeframe non supportato: ' + tf);
   const need = {}, want = (t, l) => { need[t] = Math.max(need[t] || 0, l); };
   P.layers.forEach(L => want(L.tf, L.lim)); P.vp.forEach(v => want(v.tf, v.lim));
   want(P.fibBig.tf, P.fibBig.win); want(P.fibRec.tf, P.fibRec.win); want(P.main.tf, P.main.lim); want(P.vwap.tf, P.vwap.lim);
-  const S = {};
-  await Promise.all(Object.entries(need).map(async ([t, l]) => { S[t] = await kl(sym, t, Math.min(1000, l)); }));
+  return need;
+}
+async function serie(sym, tf, endTime) {
+  const need = richieste(tf), S = {};
+  await Promise.all(Object.entries(need).map(async ([t, l]) => { S[t] = await kl(sym, t, Math.min(1000, l), endTime); }));
+  return S;
+}
+async function analizza(sym, tf) {
+  const S = await serie(sym, tf), R = calcola(S, sym, tf);
+  R.generated = new Date().toISOString(); R.context = await contesto(sym, tf, R.price);
+  return R;
+}
+/* calcolo puro dei livelli su serie già scaricate (usabile anche sul passato, senza guardare il futuro) */
+function calcola(S, sym, tf) {
+  const P = PROF[tf]; if (!P) throw new Error('timeframe non supportato: ' + tf);
   const main = S[P.main.tf], price = main[main.length - 1].c;
   const cands = [], anchors = [], vwaps = [];
   const add = (p, w, name) => cands.push({ p, w, name });
@@ -198,9 +212,8 @@ async function analizza(sym, tf) {
   const dn = levels.filter(l => l.price <= price).sort((a, b) => b.score - a.score).slice(0, 8);
   levels = [...up, ...dn].sort((a, b) => a.price - b.price);
 
-  const context = await contesto(sym, tf, price);
-  return { symbol: sym, base: sym.replace('USDT', ''), tf, price, generated: new Date().toISOString(),
-           swing_grande: { massimo: big.s.hi, minimo: big.s.lo }, abc, context, levels, vwaps };
+  return { symbol: sym, base: sym.replace('USDT', ''), tf, price,
+           swing_grande: { massimo: big.s.hi, minimo: big.s.lo }, abc, levels, vwaps };
 }
 
 /* stima delle zone di liquidazione da variazioni di open interest e leve tipiche (modello, non dati reali) */
@@ -380,5 +393,5 @@ function lettura(c) {
   return { price, tf, base, sezioni: S, verdetto, bull: bull.length, bear: bear.length };
 }
 
-window.Analisi = { analizza, liqmap, lettura, contesto, TFMS, TFLIST, PROF };
+window.Analisi = { analizza, serie, calcola, richieste, liqmap, lettura, contesto, TFMS, TFLIST, PROF };
 })();
