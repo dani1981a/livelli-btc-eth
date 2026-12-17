@@ -69,7 +69,7 @@ details{background:var(--panel);border:1px solid var(--line);border-radius:6px;m
  <details open><summary>4 · Regole della strategia</summary><div class="sec">
   <div class="row"><label>Stop <input type="number" id="sl" value="0.5" step="0.1" min="0.05"> %</label><label>Target <input type="number" id="tp" value="1" step="0.1" min="0.05"> %</label></div>
   <div class="row"><label>Chiudi al target <input type="number" id="quota" value="85" min="1" max="100"> %</label><label>Runner: stop al pareggio</label></div>
-  <div class="row"><label>Runner chiude <select id="runner"><option value="nextLevel">sul livello opposto</option><option value="none">solo pareggio/tempo</option></select></label><label>max <input type="number" id="rh" value="72" min="1"> ore</label></div>
+  <div class="row"><label>Runner chiude <select id="runner"><option value="nextLevel">al livello opposto (o al pareggio)</option><option value="none">solo al pareggio (entry)</option></select></label><label>max <input type="number" id="rh" value="0" min="0"> ore (0 = senza limite)</label></div>
   <div class="row"><label>Margine per operazione <input type="number" id="margin" value="1000" min="1" style="width:84px"> USDT</label><label>Leva <input type="number" id="lev" value="10" min="1" max="125" style="width:56px">×</label></div>
   <div class="row"><label>Capitale iniziale <input type="number" id="cap" value="10000" style="width:90px"> USDT</label><span id="levInfo" class="k"></span></div>
   <div class="row"><label><input type="checkbox" id="one" checked> Un livello vale solo al primo tocco</label></div>
@@ -178,31 +178,32 @@ const drawLv=()=>{ try{ return dsg.levels().filter(x=>x.p>0&&!man.some(m=>m.on&&
 const levelsFor=(s,c)=>{ const L=[]; if(c.useDraw) drawLv().forEach(x=>L.push({price:x.p,strength:3,src:'man',name:'disegno '+x.n})); if(c.useAuto) s.auto.forEach(l=>{ if(l.strength>=c.minStars&&!isEx(l.price)) L.push(l); }); if(c.useInd) indAll(s).forEach(l=>L.push(l));
   if(c.useMan) man.filter(m=>m.on).forEach(m=>L.push({price:m.price,strength:m.strength||3,src:'man',name:(m.name||'livello')+(m.tf?' '+m.tf:'')})); return L; };
 /* ---------- simulazione ---------- */
-function simula(P,ex,sets){ const trades=[],consumed=[]; let eq=P.capitale,pos=null,si=0,used=[];
-  const fm=P.feeMakerPct/100,ft=P.feeTakerPct/100,sl_=P.slipStopPct/100,tol=P.usataTolPct/100,exp=P.usataScadenzaGiorni*DAY;
+function simula(P,ex,sets){ const trades=[],consumed=[]; let eq=P.capitale,ps=[],si=0,used=[];
+  const tol=P.usataTolPct/100,exp=P.usataScadenzaGiorni*DAY;
   const isUsed=(p,t)=>P.oneTouch&&used.some(u=>Math.abs(u.p/p-1)<=tol&&t-u.t<=exp);
-  const fin=(p,k)=>{ const lev=P.lev, net=Math.max(p.net,-1/lev), liq=p.net<-1/lev-1e-12, pnl=P.margin*lev*net; eq+=pnl;
-    trades.push({t0:p.t0,tx:k.t,side:p.side,str:p.str,src:p.src,name:p.name,level:p.level,entry:p.entry,exit:p.exit,why:liq?'liquidata':p.why,tp1:p.phase===2,t1:p.t1||null,net,pnl,eq,margin:P.margin,lev}); pos=null; };
-  const endRunner=(p,k,why,px)=>{ const long=p.side==='L',g=(long?px-p.entry:p.entry-px)/p.entry,tk=why==='livello'?fm:ft+sl_; p.net=p.part+p.runner*(g-fm-tk); p.exit=px; p.why=why; fin(p,k); };
+  const fin=(p,k)=>{ const lev=P.lev, net=Math.max(p.net,-1/lev), liq=p.net<-1/lev-1e-12, pnl=P.margin*lev*net; eq+=pnl; ps=ps.filter(x=>x!==p);
+    trades.push({t0:p.t0,tx:k.t,side:p.side,str:p.str,src:p.src,name:p.name,level:p.level,entry:p.entry,exit:p.exit,why:liq?'liquidata':p.why,tp1:p.phase===2,t1:p.t1||null,net,pnl,eq,margin:P.margin,lev}); };
+  const endRunner=(p,k,why,px)=>{ const long=p.side==='L',g=(long?px-p.entry:p.entry-px)/p.entry; p.net=p.part+p.runner*g; p.exit=px; p.why=why; fin(p,k); };
+  // più posizioni insieme (come una copertura): ogni livello toccato apre la sua, anche se un runner è ancora aperto
   for(let e=1;e<ex.length;e++){ const k=ex[e],prev=ex[e-1]; while(si+1<sets.length&&sets[si+1].T<=k.t) si++;
     const lv=sets[si]&&sets[si].T<=k.t?sets[si].levels:null;
-    if(pos){ const long=pos.side==='L',en=pos.entry,first=e===pos.e0;
+    for(const pos of ps.slice()){ const long=pos.side==='L',en=pos.entry,first=e===pos.e0;
       if(pos.phase===1){ const slHit=long?k.l<=pos.sl:k.h>=pos.sl,tpHit=!first&&(long?k.h>=pos.tp:k.l<=pos.tp);
-        if(slHit){ pos.net=-P.slPct/100-(fm+ft+sl_); pos.exit=pos.sl; pos.why='stop'; fin(pos,k); }
-        else if(tpHit){ pos.part=P.quotaTp*(P.tpPct/100-2*fm); pos.phase=2; pos.t1=k.t; pos.runner=1-P.quotaTp;
+        if(slHit){ pos.net=-P.slPct/100; pos.exit=pos.sl; pos.why='stop'; fin(pos,k); }
+        else if(tpHit){ pos.part=P.quotaTp*(P.tpPct/100); pos.phase=2; pos.t1=k.t; pos.runner=1-P.quotaTp;
           if(P.runnerTarget==='nextLevel'){ const o=lv&&lv.filter(l=>long?l.price>pos.tp:l.price<pos.tp).sort((a,b)=>long?a.price-b.price:b.price-a.price)[0]; pos.rt=o?o.price:null; }
           if(pos.runner<=1e-9) endRunner(pos,k,'tp',pos.tp); else if(long?k.l<=en:k.h>=en) endRunner(pos,k,'pareggio',en); }
       } else { const be=long?k.l<=en:k.h>=en,rt=pos.rt!=null&&(long?k.h>=pos.rt:k.l<=pos.rt);
-        if(be) endRunner(pos,k,'pareggio',en); else if(rt) endRunner(pos,k,'livello',pos.rt); else if(k.t-pos.t1>=P.runnerMaxHours*36e5) endRunner(pos,k,'tempo',k.c); } }
+        if(be) endRunner(pos,k,'pareggio',en); else if(rt) endRunner(pos,k,'livello',pos.rt); else if(P.runnerMaxHours>0&&k.t-pos.t1>=P.runnerMaxHours*36e5) endRunner(pos,k,'tempo',k.c); } }
     if(lv){ const touched=[]; for(const L of lv){ if(isUsed(L.price,k.t)) continue;
         if(L.price<prev.c&&k.l<=L.price) touched.push({side:'L',L,fill:Math.min(L.price,k.o)}); else if(L.price>prev.c&&k.h>=L.price) touched.push({side:'S',L,fill:Math.max(L.price,k.o)}); }
       touched.sort((a,b)=>Math.abs(a.L.price-prev.c)-Math.abs(b.L.price-prev.c));
       touched.forEach(c=>{ used.push({p:c.L.price,t:k.t}); consumed.push({p:c.L.price,t:k.t}); });
-      if(!pos&&touched.length){ const c=touched[0],long=c.side==='L',en=c.fill;
-        pos={side:c.side,str:c.L.strength,src:c.L.src,name:c.L.name||('★'.repeat(c.L.strength)),level:c.L.price,entry:en,e0:e,t0:k.t,phase:1,part:0,runner:0,tp:en*(1+(long?1:-1)*P.tpPct/100),sl:en*(1-(long?1:-1)*P.slPct/100)};
-        if(long?k.l<=pos.sl:k.h>=pos.sl){ pos.net=-P.slPct/100-(fm+ft+sl_); pos.exit=pos.sl; pos.why='stop'; fin(pos,k); } } } }
-  if(pos){ const k=ex[ex.length-1],long=pos.side==='L',g=(long?k.c-pos.entry:pos.entry-k.c)/pos.entry; trades.push({t0:pos.t0,tx:null,side:pos.side,str:pos.str,src:pos.src,name:pos.name,level:pos.level,entry:pos.entry,why:'aperta',tp1:pos.phase===2,t1:pos.t1||null,net:null,pnl:null,eq,margin:P.margin,lev:P.lev,apertaPct:+(g*100).toFixed(2)}); }
-  return {trades,consumed}; }
+      touched.forEach(c=>{ const long=c.side==='L',en=c.fill;
+        const pos={side:c.side,str:c.L.strength,src:c.L.src,name:c.L.name||('★'.repeat(c.L.strength)),level:c.L.price,entry:en,e0:e,t0:k.t,phase:1,part:0,runner:0,tp:en*(1+(long?1:-1)*P.tpPct/100),sl:en*(1-(long?1:-1)*P.slPct/100)};
+        ps.push(pos); if(long?k.l<=pos.sl:k.h>=pos.sl){ pos.net=-P.slPct/100; pos.exit=pos.sl; pos.why='stop'; fin(pos,k); } }); } }
+  ps.forEach(pos=>{ const k=ex[ex.length-1],long=pos.side==='L',g=(long?k.c-pos.entry:pos.entry-k.c)/pos.entry; trades.push({t0:pos.t0,tx:null,side:pos.side,str:pos.str,src:pos.src,name:pos.name,level:pos.level,entry:pos.entry,why:'aperta',tp1:pos.phase===2,t1:pos.t1||null,net:null,pnl:null,eq,margin:P.margin,lev:P.lev,apertaPct:+(g*100).toFixed(2)}); });
+  trades.sort((a,b)=>a.t0-b.t0); return {trades,consumed}; }
 function runSim(){ const c=readCfg(), s2=sets.map(s=>({T:s.T,levels:levelsFor(s,c)})), i0=ex5.findIndex(k=>k.t>=cutT), ex=ex5.slice(Math.max(0,i0-1)); sim=simula(c.p,ex,s2); sim.P=c.p; }
 function stat(tr,eq0){ tr=tr.filter(t=>t.net!=null); if(!tr.length) return {n:0,eq:eq0,pnl:0}; const w=tr.filter(t=>t.pnl>0),l=tr.filter(t=>t.pnl<=0),sw=w.reduce((a,t)=>a+t.pnl,0),sl=-l.reduce((a,t)=>a+t.pnl,0);
   let pk=eq0,dd=0; tr.forEach(t=>{ pk=Math.max(pk,t.eq); dd=Math.max(dd,pk-t.eq); });
@@ -248,8 +249,12 @@ function drawResults(t){ const R=$('res'); if(!sim){ R.innerHTML=''; $('eqc').st
   R.innerHTML=`<div class="stat"><span>Capitale <b class="${now>=P.capitale?'up':'dn'}">${Math.round(now).toLocaleString('it-IT')}</b> USDT</span><span>P&amp;L chiuso <b class="${(s.pnl||0)>=0?'up':'dn'}">${usd(s.pnl||0)}</b></span>${op.length?`<span>Aperte <b>${op.length}</b> (flottante <b class="${flT>=0?'up':'dn'}">${usd(flT)}</b>)</span>`:''}</div>`+
    `<div class="stat"><span>Chiuse <b>${s.n}</b></span><span>In profitto <b>${s.w||0}</b></span><span>Incasso al target <b>${s.tp1||0}</b></span><span>Stop <b>${s.stop||0}</b></span>${s.liq?`<span>Liquidate <b class="dn">${s.liq}</b></span>`:''}`+
    (s.n?`<span>PF <b>${s.pf==null?'–':s.pf.toFixed(2)}</b></span><span>Miglior <b class="up">${usd(s.best)}</b></span><span>Peggior <b class="dn">${usd(s.worst)}</b></span><span>Calo max <b>${Math.round(s.dd).toLocaleString('it-IT')}</b> USDT</span>`:'')+`</div>`+
-   (tr.length?'<table><tr><th>Ingresso (UTC)</th><th>Lato</th><th>Livello</th><th>Posizione</th><th>Esito</th><th>Uscita (UTC)</th><th>P&amp;L USDT</th><th>su margine</th><th>Capitale</th></tr>'+tr.slice().reverse().map(r=>{ const open=!(r.tx&&r.tx<=t), f=open?floating(r,t):null, pnl=open?f.pnl:r.pnl;
-    return `<tr><td>${dts(r.t0)}</td><td class="${r.side==='L'?'up':'dn'}">${r.side==='L'?'LONG':'SHORT'}</td><td>${fp(r.level)} <span class="k">${esc(r.name)}</span></td><td>${Math.round(r.margin*r.lev).toLocaleString('it-IT')} (${r.margin}×${r.lev})</td><td>${open?'aperta'+(r.tp1?' · target ok':''):r.why+(r.tp1&&r.why!=='tp'?' · target ok':'')}</td><td>${open?'–':dts(r.tx)}</td><td class="${pnl>=0?'up':'dn'}">${usd(pnl)}${open?' <span class="k">flott.</span>':''}</td><td class="${pnl>=0?'up':'dn'}">${(pnl/r.margin*100).toFixed(1)}%</td><td>${open?'–':Math.round(r.eq).toLocaleString('it-IT')}</td></tr>`; }).join('')+'</table>':'<div class="k">Nessun livello ancora toccato.</div>'); drawEq(cl,P.capitale,t); }
+   (tr.length?'<table><tr><th>Ingresso (UTC)</th><th>Lato</th><th>Livello</th><th>Posizione attiva</th><th>TP/SL realizzato</th><th>TP/SL in corso</th><th>Stato</th><th>Uscita (UTC)</th><th>P&amp;L totale</th><th>Capitale</th></tr>'+tr.slice().reverse().map(r=>{ const open=!(r.tx&&r.tx<=t), full=r.margin*r.lev; let att,real,cur,tot;
+    if(open){ const px=shownArr.length?shownArr[shownArr.length-1].c:r.entry, dir=r.side==='L'?1:-1, g=Math.max((px-r.entry)/r.entry*dir,-1/r.lev), tp=r.t1&&r.t1<=t, q=tp?1-P.quotaTp:1;
+      att=Math.round(full*q).toLocaleString('it-IT')+' ('+Math.round(q*100)+'%)'; real=tp?P.quotaTp*P.tpPct/100*full:0; cur=q*g*full; tot=real+cur; }
+    else { att='chiusa'; real=r.pnl; cur=null; tot=r.pnl; }
+    const c=x=>x==null?'–':`<span class="${x>=0?'up':'dn'}">${usd(x)}</span>`;
+    return `<tr><td>${dts(r.t0)}</td><td class="${r.side==='L'?'up':'dn'}">${r.side==='L'?'LONG':'SHORT'}</td><td>${fp(r.level)} <span class="k">${esc(r.name)}</span></td><td>${att}</td><td>${open&&!real?'–':c(real)}${open&&real?' <span class="k">TP</span>':''}</td><td>${c(cur)}${open?' <span class="k">flott.</span>':''}</td><td>${open?'aperta'+(r.t1&&r.t1<=t?' · runner a BE':''):r.why}</td><td>${open?'–':dts(r.tx)}</td><td>${c(tot)}</td><td>${open?'–':Math.round(r.eq).toLocaleString('it-IT')}</td></tr>`; }).join('')+'</table>':'<div class="k">Nessun livello ancora toccato.</div>'); drawEq(cl,P.capitale,t); }
 const vpc=$('vpc'), vctx=vpc.getContext('2d');
 function drawVP(){ const w=vpc.clientWidth,h=vpc.clientHeight,d=devicePixelRatio||1; if(vpc.width!==Math.round(w*d)){ vpc.width=Math.round(w*d); vpc.height=Math.round(h*d); } vctx.setTransform(d,0,0,d,0,0); vctx.clearRect(0,0,w,h);
   const c=readCfg(); if(!c.vp||!c.vpBars||!sets.length) return; let si=0; for(let i=0;i<sets.length;i++) if(sets[i].T<=revealT) si=i; const p=sets[si].vp; if(!p) return;
