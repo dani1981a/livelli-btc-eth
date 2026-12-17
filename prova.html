@@ -119,6 +119,8 @@ const closedCount=(arr,tfms,T)=>{ let lo=0,hi=arr.length; while(lo<hi){ const m=
 let shownArr=[],needBy={},excl=[],cutT,endT,hist=null,d1=[],vp1h=[],ex5=[],need={},sets=[],autoCache=new Map(),sim=null,mode='prep',revealT=0,ver=0,man=[],tool=null,pts=[],cutPick=false;
 let cs,ch,plines=[],vwSeries=[],lastKey='',prevLen=0,prevT=0,playing=false,markKey='';
 try{ man=JSON.parse(localStorage.getItem('prova_man_'+SYM)||'[]'); }catch(e){}
+try{ excl=JSON.parse(localStorage.getItem('prova_excl_'+SYM)||'[]'); }catch(e){}
+const saveExcl=()=>localStorage.setItem('prova_excl_'+SYM,JSON.stringify(excl));
 const saveMan=()=>localStorage.setItem('prova_man_'+SYM,JSON.stringify(man));
 const status=(t,err)=>{ $('status').textContent=t||''; $('status').style.color=err?'#ef5350':''; };
 /* ---------- grafico ---------- */
@@ -230,7 +232,7 @@ async function reload(){ const my=++ver; status('Scarico i dati…'); playing=fa
   const c=readCfg(), m=MS[TF], now=Date.now(); cutT=Math.floor(Math.min(cutT,now-m*2)/m)*m; endT=Math.min(now,cutT+num('days')*DAY); $('cutDt').value=toLocal(cutT);
   needBy={}; [...new Set([TF,...c.ltf])].forEach(t=>needBy[t]=A.richieste(t)); need={}; Object.values(needBy).forEach(n=>Object.entries(n).forEach(([t,l])=>{ need[t]=Math.max(need[t]||0,l); })); const h={}; await Promise.all(Object.entries(need).map(async([t,lim])=>{ h[t]=await fr(SYM,t,cutT-Math.min(1000,lim)*MS[t]-2*MS[t],endT); }));
   const b0=Math.floor(cutT/m)*m; const [e5,dd,v1]=await Promise.all([fr(SYM,'5m',b0,endT),fr(SYM,'1d',cutT-130*DAY,endT),fr(SYM,'1h',cutT-num('vpDays')*DAY-DAY,endT)]);
-  if(my!==ver) return; hist=h; ex5=e5; d1=dd; vp1h=v1; autoCache=new Map(); excl=[]; revealT=cutT; prevLen=0; prevT=0; lastKey=''; markKey='';
+  if(my!==ver) return; hist=h; ex5=e5; d1=dd; vp1h=v1; autoCache=new Map(); revealT=cutT; prevLen=0; prevT=0; lastKey=''; markKey='';
   $('slider').min=cutT; $('slider').max=(ex5.length?ex5[ex5.length-1].t+3e5:endT); $('play').style.display='none'; $('run').disabled=false; $('back2').disabled=true; setTools(true);
   await recompute(); renderAt(cutT,true); fit(); status(`${SYM.replace('USDT','')} ${TF} · livelli calcolati al ${dts(cutT)} UTC · test fino al ${dts(endT)}`); }catch(e){ status(e.message||String(e),true); } }
 let fitPend=false,fitTm=0;
@@ -241,7 +243,7 @@ new ResizeObserver(()=>{ if(fitPend) applyFit(); }).observe($('chart'));
 function drawAutoList(){ setTimeout(renderEd,0); const el=$('autoList'); if(!sets.length){ el.innerHTML=''; return; } const c=readCfg(), px=hist&&hist[TF].length?hist[TF][hist[TF].length-1].c:0;
   const L=sets[0].auto.filter(l=>l.strength>=c.minStars&&l.kind!=='V'&&l.kind!=='M').sort((a,b)=>b.price-a.price);
   el.innerHTML=L.length?'<table>'+L.map(l=>`<tr style="${isEx(l.price)?'opacity:.35;text-decoration:line-through':''}"><td>${'★'.repeat(l.strength)} <span class="k">${l.tf||''}</span></td><td>${fp(l.price)}</td><td><button data-ax="${l.price}">${isEx(l.price)?'↺':'✕'}</button></td></tr>`).join('')+'</table>':'<div class="note">Nessun livello automatico con queste stelle.</div>'; }
-function exChanged(){ lastKey=''; if(mode==='run') runSim(); drawAutoList(); redraw(true); }
+function exChanged(){ saveExcl(); lastKey=''; if(mode==='run') runSim(); drawAutoList(); redraw(true); }
 
 function setTools(on){ document.querySelectorAll('[data-tool],#manAdd,#manClr,#cutClick,#cutM,#cutP,#cutDt').forEach(b=>b.disabled=!on); if(!on){ tool=null; cutPick=false; } syncBar(); }
 function syncBar(){ document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===tool)); $('cutClick').classList.toggle('on',cutPick);
@@ -295,7 +297,7 @@ function renderEd(){ if(ed.style.display!=='block') return; const c=readCfg(), s
   ed.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b>✎ Zone alla data scelta</b><button id="edX">✕</button></div>
    <div class="k" style="margin:4px 0">${run?'Test in corso: torna alla preparazione per modificare.':'Togli le zone che non vuoi, aggiungi le tue: ognuna porta l\'etichetta del suo timeframe.'}</div>
    <div class="row" style="margin:6px 0"><input id="edP" type="number" step="any" placeholder="prezzo tuo" style="width:100px"><button id="edA">+ Aggiungi (${TF})</button><button id="edC" class="${clickAdd?'on':''}">${clickAdd?'Tocca il grafico…':'+ clic sul grafico'}</button></div>
-   <div class="row" style="margin:6px 0"><button id="edOff">Togli tutte le calcolate</button><button id="edClr">Cancella le mie</button><button id="autoReset">Ripristina</button></div>
+   <div class="row" style="margin:6px 0"><button id="edOff">Spegni le calcolate</button><button id="edClr">Cancella le mie</button><button id="autoReset">Ripristina</button></div>
    <table>${A2.sort((a,b)=>b.price-a.price).map(l=>`<tr style="${isEx(l.price)?'opacity:.35;text-decoration:line-through':''}"><td>${'★'.repeat(l.strength)} <span class="k">${l.tf}</span></td><td>${fp(l.price)}</td><td><button data-ax="${l.price}">${isEx(l.price)?'↺':'✕'}</button></td></tr>`).join('')}
    ${man.map((m,i)=>`<tr><td><input type="checkbox" data-mi="${i}" ${m.on?'checked':''}> ✎ <span class="k">${m.tf||''}</span></td><td><input type="number" step="any" value="${m.price}" data-mp="${i}" style="width:96px"></td><td><button data-md="${i}">✕</button></td></tr>`).join('')}</table>
    ${IND.length?`<div class="note" style="margin-top:6px">Indicatori attivi (${IND.length} livelli): si gestiscono dalla sezione 3.</div>`:''}`; }
@@ -304,7 +306,7 @@ ed.addEventListener('click',e=>{ const t=e.target; if(t.id==='edX'){ ed.style.di
   if(t.id==='edA'){ const v=+$('edP').value; if(v>0){ addMan(v,'manuale'); } return; }
   if(t.id==='edC'){ clickAdd=!clickAdd; tool=null; renderEd(); return; }
   if(mode==='run') return;
-  if(t.id==='edOff'){ sets[0].auto.forEach(l=>{ if(!isEx(l.price)) excl.push(l.price); }); exChanged(); return; }
+  if(t.id==='edOff'){ $('useAuto').checked=false; saveCfg(); recompute(); return; }
   if(t.id==='edClr'){ man=[]; saveMan(); drawMan(); lastKey=''; redraw(true); return; }
   panelClick(e); });
 ed.addEventListener('change',e=>panelChange(e));

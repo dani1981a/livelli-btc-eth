@@ -318,51 +318,57 @@ function startLive(){
 }
 // ---------- livelli supporto/resistenza (da analisi_livelli.py -> levels_'+BASE+'.json) ----------
 let lvLines=[], vwSeries=[];
-let lvSets=[], lvFile=null, curLevels=[], allLv=[];
-const TFS=Analisi.TFLIST, KEY='livelli_'+SYM+'_'+TF, keyOf=t=>'livelli_'+SYM+'_'+t;   // serie salvate su questo dispositivo, una per timeframe
+let lvSets=[], curLevels=[], allLv=[], Z=null;
+const TFS=Analisi.TFLIST, KEY='livelli_'+SYM+'_'+TF, keyOf=t=>'livelli_'+SYM+'_'+t, ZKEY='zone_'+SYM;
+// Come su TradingView: UN solo insieme di zone per mercato, sul grafico a qualsiasi timeframe. Cambiando TF cambiano solo le candele.
+// Le analisi per timeframe (VWAP, contesto, ABC) restano a parte; le zone che vedi e modifichi sono in Z.
 const loadTf=t=>{try{return JSON.parse(localStorage.getItem(keyOf(t))||'[]');}catch(e){return [];}};
 const loadStore=()=>loadTf(TF);
-function saveTf(t,arr){ // massimo 8 serie; i VWAP/medie si tengono solo nelle ultime 3 (per spazio)
+function saveTf(t,arr){ // massimo 8 analisi per TF; i VWAP/medie si tengono solo nelle ultime 3 (per spazio)
   arr=arr.slice(-8).map((d,i,a)=>i<a.length-3?{...d,vwaps:[]}:d);
   for(let tries=0;tries<8;tries++){ try{localStorage.setItem(keyOf(t),JSON.stringify(arr));return arr;}catch(e){arr=arr.slice(1);} }
   return arr;
 }
 const saveStore=arr=>saveTf(TF,arr);
+const saveZ=()=>{ try{localStorage.setItem(ZKEY,JSON.stringify(Z));}catch(e){} };
 const tfShow=()=>{try{return JSON.parse(localStorage.getItem('tfshow_'+SYM)||'{}');}catch(e){return {};}};
-// tutte le zone di tutti i timeframe (la serie scelta per questo TF, l'ultima per gli altri), ognuna con la sua etichetta di TF
-function buildAll(){ const sh=tfShow(), out=[], has={};
-  TFS.forEach(t=>{ let arr,set; if(t===TF){ arr=lvSets; set=arr.find(x=>x.generated===lvFile)||arr[0]; } else { arr=loadTf(t); let f=null; try{f=localStorage.getItem('lvfile_'+keyOf(t));}catch(e){} set=arr.find(x=>x.generated===f)||arr[arr.length-1]; }
-    has[t]=set?set.levels.length:null; if(!set||sh[t]===false) return;
-    set.levels.forEach(L=>out.push({L,tf:t,set,arr,price:L.price,strength:L.strength,manual:L.manual,score:L.score,reasons:L.reasons})); });
+function loadZ(){ try{ const z=JSON.parse(localStorage.getItem(ZKEY)||'null'); if(z&&Array.isArray(z.levels)) return z; }catch(e){}
+  // prima volta: riunisco le zone già salvate nei vari timeframe (una volta sola)
+  const levels=[]; let at=null, price=null;
+  TFS.forEach(t=>{ const arr=loadTf(t); let f=null; try{f=localStorage.getItem('lvfile_'+keyOf(t));}catch(e){} const set=arr.find(x=>x.generated===f)||arr[arr.length-1]; if(!set) return;
+    set.levels.forEach(L=>levels.push({...L,tf:L.tf||t})); if(!at||set.generated>at){ at=set.generated; price=set.price; } });
+  if(!levels.length) return null; const z={levels,at,price}; try{localStorage.setItem(ZKEY,JSON.stringify(z));}catch(e){} return z; }
+function mergeCalc(d,tf){ if(!Z) Z={levels:[],at:null,price:null};
+  Z.levels=Z.levels.filter(L=>L.manual||L.tf!==tf).concat(d.levels.filter(L=>!L.manual).map(L=>({...L,tf}))); Z.at=d.generated; Z.price=d.price; saveZ(); }
+function buildAll(){ const sh=tfShow(), out=[], has={}; TFS.forEach(t=>{ has[t]=null; });
+  (Z?Z.levels:[]).forEach(L=>{ const t=L.tf||TF; has[t]=(has[t]||0)+1; if(sh[t]===false) return; out.push({L,tf:t,price:L.price,strength:L.strength,manual:L.manual,score:L.score,reasons:L.reasons}); });
   return {out,has}; }
-function addUserLevel(price,name){ const d=lvSets.find(x=>x.generated===lvFile)||lvSets[0]; if(!d||!(price>0)) return;
-  d.levels.push({price:+(+price).toPrecision(7),score:null,strength:3,manual:true,reasons:[{name:name||'livello tuo',n:1,pts:0}]}); lvSets=saveStore(lvSets); drawLevels(); }
-function fillSel(){
-  const sel=$('lvSel');
-  sel.innerHTML=lvSets.map((s,i)=>`<option value="${s.generated}">${dtf(Date.parse(s.generated))} · ${s.levels.length} livelli · prezzo ${fmt(s.price,pdec(s.price))}${i===0?' · primi':''}</option>`).join('');
-  if(!lvSets.some(s=>s.generated===lvFile)) lvFile=lvSets.length?lvSets[0].generated:null;
-  if(lvFile) sel.value=lvFile;
-}
-$('lvSel').onchange=()=>{lvFile=$('lvSel').value;try{localStorage.setItem('lvfile_'+KEY,lvFile);}catch(e){} drawLevels();};
+function addUserLevel(price,name){ if(!(price>0)) return; if(!Z) Z={levels:[],at:null,price:null};
+  Z.levels.push({price:+(+price).toPrecision(7),score:null,strength:3,manual:true,tf:TF,reasons:[{name:name||'livello tuo',n:1,pts:0}]}); saveZ(); drawLevels(); }
+$('lvSel').style.display='none';
 $('btnRefresh').onclick=()=>location.reload();
 async function calcola(){
   const b=$('btnRecalc'),st=$('recStat'); b.disabled=true; st.textContent='calcolo in corso… (5-15 s)';
   try{
     const d=await Analisi.analizza(SYM,TF);
-    lvSets=saveStore([...loadStore(),d]); lvFile=d.generated; try{localStorage.setItem('lvfile_'+KEY,lvFile);}catch(e){}
-    fillSel(); await drawLevels(); st.textContent='ricalcolati '+dtf(Date.parse(d.generated));
+    lvSets=saveStore([...loadStore(),d]); mergeCalc(d,TF);
+    await drawLevels(); st.textContent='ricalcolate le zone del '+TF+' · '+dtf(Date.parse(d.generated));
   }catch(e){st.textContent='errore: '+e.message;}
   b.disabled=false;
 }
+$('btnRecalc').title='Ricalcola le zone di questo timeframe e le aggiunge alle tue (quelle già sul grafico restano). Per toglierne usa «✎ Modifica livelli»';
 $('btnRecalc').onclick=calcola;
 async function drawLevels(){
   try{
-    if(!lvSets.length){ lvSets=loadStore(); try{lvFile=localStorage.getItem('lvfile_'+KEY);}catch(e){} fillSel(); }
-    if(!lvSets.length){ $('lvInfo').textContent='nessun livello salvato su questo dispositivo: calcolo iniziale…'; return calcola(); }
-    const latest=lvSets.at(-1), d=lvSets.find(x=>x.generated===lvFile)||lvSets[0];
-    curLevels=d.levels;
+    if(!Z) Z=loadZ();
+    if(!Z){ $('lvInfo').textContent='nessuna zona salvata su questo dispositivo: calcolo iniziale…'; return calcola(); }
+    lvSets=loadStore();
+    if(!lvSets.length){ // analisi di questo TF (VWAP, contesto) senza toccare le tue zone
+      $('lvInfo').textContent='analisi del '+TF+' in corso…'; try{ const d0=await Analisi.analizza(SYM,TF); lvSets=saveStore([d0]); }catch(e){} }
+    const d=lvSets.at(-1)||{levels:[],generated:Z.at||new Date().toISOString(),price:Z.price};
+    curLevels=Z.levels;
     lvLines.forEach(l=>S.candle.removePriceLine(l)); lvLines=[];
-    genMs=Date.parse(d.generated); genPrice=d.price; setTimeout(placeVL,0);
+    genMs=Date.parse(Z.at||d.generated); genPrice=Z.price||d.price; setTimeout(placeVL,0);
     const px=spot.length?spot.at(-1).c:d.price;
     allLv=buildAll().out;
     allLv.forEach(L=>{
@@ -375,7 +381,7 @@ async function drawLevels(){
     });
     vwSeries.forEach(s=>panels.price.removeSeries(s)); vwSeries=[];
     const t0=spot.length?ts(spot[0]):0, cols=['#f6c453','#c58af9','#5ad1e6','#ff9f6b','#9be37a','#ff7ab6','#b3b3ff','#ffd2a6'];
-    const vws=(d.vwaps&&d.vwaps.length)?d.vwaps:latest.vwaps||[];
+    const vws=(d.vwaps&&d.vwaps.length)?d.vwaps:[];
     vws.forEach((v,i)=>{
       const pts=v.points.filter(p=>p[0]>=t0).map(p=>({time:p[0],value:p[1]}));
       if(!pts.length) return;
@@ -384,7 +390,7 @@ async function drawLevels(){
       s.setData(pts); vwSeries.push(s);
     });
     const c=d.context||{};
-    setTimeout(renderReport,0); $('lvInfo').textContent='livelli: '+allLv.length+' (tutti i TF) · calcolati '+d.generated.replace('T',' ').slice(0,16)+' UTC'+(c.funding_pct!=null?` · funding ${c.funding_pct}% · OI ${c.oi_var_pct>=0?'+':''}${c.oi_var_pct}% (${c.oi_finestra}) · L/S ${c.long_short_account}`:'');
+    setTimeout(renderReport,0); $('lvInfo').textContent='le tue zone: '+allLv.length+' · valgono su tutti i timeframe · ultimo calcolo '+(Z.at||d.generated).replace('T',' ').slice(0,16)+' UTC'+(c.funding_pct!=null?` · funding ${c.funding_pct}% · OI ${c.oi_var_pct>=0?'+':''}${c.oi_var_pct}% (${c.oi_finestra}) · L/S ${c.long_short_account}`:'');
   }catch(e){ $('lvInfo').textContent='errore livelli: '+e.message; }
 }
 // ---------- dettaglio al passaggio del mouse sulle etichette dei livelli ----------
@@ -421,30 +427,28 @@ async function drawLevels(){
   const ed=document.createElement('div'); ed.id='lvEd';
   ed.style.cssText='display:none;position:fixed;right:10px;top:64px;width:330px;max-height:78vh;overflow:auto;z-index:60;background:#151a22;border:1px solid #2a3340;border-radius:8px;padding:10px;font-size:12px;box-shadow:0 6px 24px #000a;color:#d7dde6';
   document.body.appendChild(ed); let clickAdd=false, busy='';
-  const cur=()=>lvSets.find(x=>x.generated===lvFile)||lvSets[0];
-  const persistW=w=>{ if(w.tf===TF) lvSets=saveStore(lvSets); else try{ localStorage.setItem(keyOf(w.tf),JSON.stringify(w.arr)); }catch(e){} };
-  const sameSets=()=>{ const m=new Map(); allLv.forEach(w=>m.set(w.set,w)); return [...m.values()]; };
+  const shown=()=>{ const sh=tfShow(); return L=>sh[L.tf||TF]!==false; };
   const redo=()=>drawLevels().then(open);
-  function open(){ const d=cur(); if(!d) return; ed.style.display='block'; const px=spot.length?spot.at(-1).c:d.price, B=buildAll(), sh=tfShow();
+  function open(){ if(!Z) return; ed.style.display='block'; const px=spot.length?spot.at(-1).c:(Z.price||1), B=buildAll(), sh=tfShow();
     const ix=allLv.map((L,i)=>[L,i]).sort((a,b)=>b[0].price-a[0].price);
-    ed.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b>✎ Zone di tutti i timeframe</b><button id="lvEdX">✕</button></div>
+    ed.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b>✎ Le tue zone (valgono su ogni timeframe)</b><button id="lvEdX">✕</button></div>
       <div style="margin:6px 0;display:flex;gap:8px;flex-wrap:wrap">${TFS.map(t=>`<label style="white-space:nowrap"><input type="checkbox" data-tf="${t}" ${sh[t]!==false?'checked':''}> ${t}${B.has[t]==null?` <button data-calc="${t}" title="Calcola le zone di questo timeframe">${busy===t?'…':'calcola'}</button>`:` <span class="k">(${B.has[t]})</span>`}</label>`).join('')}</div>
-      <div class="k" style="margin:4px 0">Le zone di ogni timeframe restano sul grafico, con l'etichetta del TF vicino alle stelle. Le modifiche restano salvate su questo dispositivo.</div>
+      <div class="k" style="margin:4px 0">Come su TradingView: le zone sono del mercato, non del timeframe. Cambiando TF cambiano solo le candele. L'etichetta dice da quale TF è stata calcolata o messa. Le modifiche restano salvate su questo dispositivo.</div>
       <div style="display:flex;gap:4px;flex-wrap:wrap;margin:6px 0"><input id="lvEdP" type="number" step="any" placeholder="prezzo tuo" style="width:100px"><button id="lvEdA">+ Aggiungi (${TF})</button><button id="lvEdC" class="${clickAdd?'on':''}">${clickAdd?'Tocca il grafico…':'+ con un clic sul grafico'}</button></div>
       <div style="display:flex;gap:4px;flex-wrap:wrap;margin:6px 0"><button id="lvEdKeep">Elimina i calcolati</button><button id="lvEdAll">Cancella tutto</button></div>
       <table style="width:100%;border-collapse:collapse">${ix.map(([L,i])=>`<tr><td style="padding:2px 4px;color:${L.manual?'#f2f2f2':L.price>px?'#ef5350':'#26a69a'};white-space:nowrap">${L.manual?'✎':'★'.repeat(L.strength)} <span class="k">${L.tf}</span></td><td><input type="number" step="any" data-p="${i}" value="${L.price}" style="width:98px"></td><td class="k">${((L.price-px)/px*100).toFixed(2)}%</td><td><button data-x="${i}" title="Elimina questa zona">✕</button></td></tr>`).join('')}</table>`; }
-  function add(pr){ if(!(pr>0)) return; addUserLevel(pr,'livello tuo'); setTimeout(open,50); }
+  function add(pr){ if(!(pr>0)) return; addUserLevel(pr,'livello tuo'); setTimeout(open,80); }
   ed.addEventListener('click',e=>{ const t=e.target;
     if(t.id==='lvEdX'){ ed.style.display='none'; clickAdd=false; return; }
     if(t.id==='lvEdA'){ add(+$('lvEdP').value); return; }
     if(t.id==='lvEdC'){ clickAdd=!clickAdd; open(); return; }
-    if(t.id==='lvEdKeep'){ if(confirm('Eliminare tutte le zone calcolate (dei timeframe mostrati) e tenere solo le tue?')){ sameSets().forEach(w=>{ w.set.levels=w.set.levels.filter(L=>L.manual); persistW(w); }); redo(); } return; }
-    if(t.id==='lvEdAll'){ if(confirm('Cancellare tutte le zone dei timeframe mostrati?')){ sameSets().forEach(w=>{ w.set.levels=[]; persistW(w); }); redo(); } return; }
-    if(t.dataset.calc){ const tf=t.dataset.calc; busy=tf; open(); Analisi.analizza(SYM,tf).then(d=>{ const arr=loadTf(tf); arr.push(d); saveTf(tf,arr); try{localStorage.setItem('lvfile_'+keyOf(tf),d.generated);}catch(e){} busy=''; redo(); }).catch(err=>{ busy=''; alert('Calcolo non riuscito: '+err.message); open(); }); return; }
-    if(t.dataset.x!=null){ const w=allLv[+t.dataset.x]; if(w){ const k=w.set.levels.indexOf(w.L); if(k>=0) w.set.levels.splice(k,1); persistW(w); redo(); } } });
+    if(t.id==='lvEdKeep'){ if(confirm('Eliminare tutte le zone calcolate (dei timeframe mostrati) e tenere solo le tue?')){ const f=shown(); Z.levels=Z.levels.filter(L=>L.manual||!f(L)); saveZ(); redo(); } return; }
+    if(t.id==='lvEdAll'){ if(confirm('Cancellare tutte le zone dei timeframe mostrati?')){ const f=shown(); Z.levels=Z.levels.filter(L=>!f(L)); saveZ(); redo(); } return; }
+    if(t.dataset.calc){ const tf=t.dataset.calc; busy=tf; open(); Analisi.analizza(SYM,tf).then(d=>{ const arr=loadTf(tf); arr.push(d); saveTf(tf,arr); mergeCalc(d,tf); busy=''; redo(); }).catch(err=>{ busy=''; alert('Calcolo non riuscito: '+err.message); open(); }); return; }
+    if(t.dataset.x!=null){ const w=allLv[+t.dataset.x]; if(w){ const k=Z.levels.indexOf(w.L); if(k>=0) Z.levels.splice(k,1); saveZ(); redo(); } } });
   ed.addEventListener('change',e=>{ const t=e.target;
     if(t.dataset.tf){ const sh=tfShow(); sh[t.dataset.tf]=t.checked; try{localStorage.setItem('tfshow_'+SYM,JSON.stringify(sh));}catch(err){} redo(); return; }
-    if(t.dataset.p!=null){ const w=allLv[+t.dataset.p], v=+t.value; if(w&&v>0){ w.L.price=+v.toPrecision(7); w.L.manual=true; w.L.strength=w.L.strength||3; w.L.reasons=[{name:'livello tuo',n:1,pts:0}]; persistW(w); redo(); } } });
+    if(t.dataset.p!=null){ const w=allLv[+t.dataset.p], v=+t.value; if(w&&v>0){ w.L.price=+v.toPrecision(7); w.L.manual=true; w.L.strength=w.L.strength||3; w.L.reasons=[{name:'livello tuo',n:1,pts:0}]; saveZ(); redo(); } } });
   panels.price.subscribeClick(p=>{ if(!clickAdd||!p.point) return; const pr=S.candle.coordinateToPrice(p.point.y); clickAdd=false; if(pr!=null) add(pr); });
   const b=document.createElement('button'); b.id='btnEdLv'; b.textContent='✎ Modifica livelli'; b.title='Zone di tutti i timeframe: elimina quelle calcolate o aggiungi le tue (prezzo scritto o clic sul grafico)'; b.onclick=()=>{ ed.style.display==='block'?(ed.style.display='none'):open(); };
   $('btnProva').after(b);
@@ -514,7 +518,7 @@ async function renderReport(){
   if(repBusy||!spot.length||!fut.length) return; repBusy=true;
   try{
     if(Date.now()-ctxAt>60000){ try{ctxFresh=await Analisi.contesto(SYM,TF,spot.at(-1).c);}catch(e){} ctxAt=Date.now(); }
-    const d=lvSets.find(x=>x.generated===lvFile)||lvSets.at(-1)||{};
+    const d=lvSets.at(-1)||{};
     const latest=lvSets.at(-1)||{};
     const r=Analisi.lettura({base:BASE,tf:TF,spot,fut,oiMap,oiNow,levels:curLevels,vwaps:(latest.vwaps||[]),context:ctxFresh||d.context||{},lm:LM,abc:d.abc});
     const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
