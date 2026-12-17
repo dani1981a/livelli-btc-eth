@@ -41,6 +41,8 @@ details{background:var(--panel);border:1px solid var(--line);border-radius:6px;m
  <details open><summary>2 · Livelli</summary><div class="sec">
   <div class="row"><label><input type="checkbox" id="useAuto" checked> Livelli automatici</label><label>stelle da <select id="minStars"><option>1</option><option selected>2</option><option>3</option></select></label></div>
   <div class="row"><label><input type="checkbox" id="daily"> Ricalcolo ogni giorno (00:00 UTC)</label></div>
+  <details><summary class="k">Livelli automatici alla data scelta: togli quelli che non vuoi</summary><div class="sec"><div id="autoList"></div>
+    <div class="row"><button id="autoCopy" title="Li trasforma in livelli tuoi, che poi puoi modificare uno a uno">Copia nei miei e spegni gli automatici</button><button id="autoReset">Ripristina</button></div></div></details>
   <div class="row"><label><input type="checkbox" id="useMan" checked> Livelli manuali</label></div>
   <div class="row"><button data-tool="lvl">Livello</button><button data-tool="fib">Fib retr.</button><button data-tool="ext">Fib ext.</button><button data-tool="mis">Misura</button></div>
   <div class="note">Scegli lo strumento e tocca il grafico (prima di avviare). Fib retr.: 2 punti (inizio, fine gamba) → livelli .382 .5 .618 .786 .886. Fib ext.: 3 punti A, B, C → C + (B−A)×0,618 / 1 / 1,272 / 1,618.</div>
@@ -110,7 +112,7 @@ async function fr(sym,tf,from,to){ const out=[]; let s=from; for(;;){ const r=aw
   for(const k of j) out.push({t:k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5],tb:+k[9]}); s=j[j.length-1][0]+1; if(j.length<1000) break; } return out; }
 const closedCount=(arr,tfms,T)=>{ let lo=0,hi=arr.length; while(lo<hi){ const m=(lo+hi)>>1; if(arr[m].t+tfms<=T) lo=m+1; else hi=m; } return lo; };
 /* ---------- stato ---------- */
-let cutT,endT,hist=null,d1=[],vp1h=[],ex5=[],need={},sets=[],autoCache=new Map(),sim=null,mode='prep',revealT=0,ver=0,man=[],tool=null,pts=[],cutPick=false;
+let excl=[],cutT,endT,hist=null,d1=[],vp1h=[],ex5=[],need={},sets=[],autoCache=new Map(),sim=null,mode='prep',revealT=0,ver=0,man=[],tool=null,pts=[],cutPick=false;
 let cs,ch,plines=[],vwSeries=[],lastKey='',prevLen=0,prevT=0,playing=false,markKey='';
 try{ man=JSON.parse(localStorage.getItem('prova_man_'+SYM)||'[]'); }catch(e){}
 const saveMan=()=>localStorage.setItem('prova_man_'+SYM,JSON.stringify(man));
@@ -148,8 +150,9 @@ async function recompute(){ if(!hist) return; const my=++ver, c=readCfg(), Ts=[c
     if(!auto){ const S={}; for(const [t,lim] of Object.entries(need)){ const n=closedCount(hist[t],MS[t],T); S[t]=hist[t].slice(Math.max(0,n-Math.min(1000,lim)),n); }
       try{ auto=A.calcola(S,SYM,TF).levels.map(l=>({price:l.price,strength:l.strength,score:l.score,src:'auto',kind:l.kind})); }catch(e){ auto=[]; } autoCache.set(T,auto); if(i%3===2){ await tick(); if(my!==ver) return; } }
     out.push({T,auto,ind:indLevels(T,c),vp:c.vp?volProfile(T,c.vpDays):null}); }
-  if(my!==ver) return; sets=out; status(''); if(mode==='run') runSim(); redraw(true); }
-const levelsFor=(s,c)=>{ const L=[]; if(c.useAuto) s.auto.forEach(l=>{ if(l.strength>=c.minStars) L.push(l); }); if(c.useInd) indAll(s).forEach(l=>L.push(l));
+  if(my!==ver) return; sets=out; status(''); if(mode==='run') runSim(); drawAutoList(); redraw(true); }
+const isEx=p=>excl.some(x=>Math.abs(x/p-1)<=0.002);
+const levelsFor=(s,c)=>{ const L=[]; if(c.useAuto) s.auto.forEach(l=>{ if(l.strength>=c.minStars&&!isEx(l.price)) L.push(l); }); if(c.useInd) indAll(s).forEach(l=>L.push(l));
   if(c.useMan) man.filter(m=>m.on).forEach(m=>L.push({price:m.price,strength:3,src:'man',name:m.name})); return L; };
 /* ---------- simulazione ---------- */
 function simula(P,ex,sets){ const trades=[],consumed=[]; let eq=P.capitale,pos=null,si=0,used=[];
@@ -191,10 +194,10 @@ function renderAt(t,full){ revealT=t; const c=readCfg(), arr=candlesAt(t); if(!a
   // livelli (linee)
   let si=0; for(let i=0;i<sets.length;i++) if(sets[i].T<=t) si=i; const s=sets[si]; if(!s) return; const last=arr[arr.length-1].c;
   const cons=sim?sim.consumed.filter(x=>x.t<=t):[]; const tol=0.002;
-  const key=[si,cons.length,JSON.stringify(c.p.oneTouch),man.map(m=>m.price+m.on).join(),c.useAuto,c.minStars,c.useMan,Math.round(last/last*1)].join('|')+'|'+indAll(s).length+'|'+JSON.stringify(c.piv)+JSON.stringify(c.oc)+JSON.stringify(c.op)+c.vp;
+  const key=[si,excl.length,cons.length,JSON.stringify(c.p.oneTouch),man.map(m=>m.price+m.on).join(),c.useAuto,c.minStars,c.useMan,Math.round(last/last*1)].join('|')+'|'+indAll(s).length+'|'+JSON.stringify(c.piv)+JSON.stringify(c.oc)+JSON.stringify(c.op)+c.vp;
   if(full||key!==lastKey){ lastKey=key; plines.forEach(l=>cs.removePriceLine(l)); plines=[];
     const dead=p=>c.p.oneTouch&&cons.some(x=>x.t>=s.T&&Math.abs(x.p/p-1)<=tol), add=(p,col,title,w,st)=>{ plines.push(cs.createPriceLine({price:p,color:col,lineWidth:w,lineStyle:st,axisLabelVisible:true,title})); };
-    if(c.useAuto) s.auto.forEach(l=>{ if(l.strength>=c.minStars&&!dead(l.price)&&l.kind!=='V'&&l.kind!=='M') add(l.price,l.price>last?'#ef5350':'#26a69a','★'.repeat(l.strength),l.strength>=3?2:1,2); });
+    if(c.useAuto) s.auto.forEach(l=>{ if(l.strength>=c.minStars&&!isEx(l.price)&&!dead(l.price)&&l.kind!=='V'&&l.kind!=='M') add(l.price,l.price>last?'#ef5350':'#26a69a','★'.repeat(l.strength),l.strength>=3?2:1,2); });
     indAll(s).forEach(l=>{ if(!dead(l.price)) add(l.price,l.col,l.name,1,1); });
     if(c.useMan) man.filter(m=>m.on).forEach(m=>{ if(!dead(m.price)) add(m.price,'#ffffff',m.name,1,0); }); }
   drawMarkers(t); drawResults(t); drawVP(); $('slider').value=t; $('tnow').textContent=dts(t)+' UTC'; }
@@ -219,14 +222,19 @@ async function reload(){ const my=++ver; status('Scarico i dati…'); playing=fa
   const c=readCfg(), m=MS[TF], now=Date.now(); cutT=Math.floor(Math.min(cutT,now-m*2)/m)*m; endT=Math.min(now,cutT+num('days')*DAY); $('cutDt').value=toLocal(cutT);
   need=A.richieste(TF); const h={}; await Promise.all(Object.entries(need).map(async([t,lim])=>{ h[t]=await fr(SYM,t,cutT-Math.min(1000,lim)*MS[t]-2*MS[t],endT); }));
   const b0=Math.floor(cutT/m)*m; const [e5,dd,v1]=await Promise.all([fr(SYM,'5m',b0,endT),fr(SYM,'1d',cutT-130*DAY,endT),fr(SYM,'1h',cutT-num('vpDays')*DAY-DAY,endT)]);
-  if(my!==ver) return; hist=h; ex5=e5; d1=dd; vp1h=v1; autoCache=new Map(); revealT=cutT; prevLen=0; prevT=0; lastKey=''; markKey='';
+  if(my!==ver) return; hist=h; ex5=e5; d1=dd; vp1h=v1; autoCache=new Map(); excl=[]; revealT=cutT; prevLen=0; prevT=0; lastKey=''; markKey='';
   $('slider').min=cutT; $('slider').max=(ex5.length?ex5[ex5.length-1].t+3e5:endT); $('play').style.display='none'; $('run').disabled=false; $('back2').disabled=true; setTools(true);
   await recompute(); renderAt(cutT,true); fit(); status(`${SYM.replace('USDT','')} ${TF} · livelli calcolati al ${dts(cutT)} UTC · test fino al ${dts(endT)}`); }catch(e){ status(e.message||String(e),true); } }
 let fitPend=false,fitTm=0;
 function applyFit(){ if(!$('chart').clientWidth) return; const a=candlesAt(revealT||cutT), n=a.length; if(!n) return; try{ ch.timeScale().setVisibleRange({from:a[Math.max(0,n-140)].t/1000,to:a[n-1].t/1000+MS[TF]*8/1000}); }catch(e){} }
 function fit(once){ fitPend=true; clearTimeout(fitTm); fitTm=setTimeout(()=>{ fitPend=false; },2500); setTimeout(applyFit,30); if(!once) setTimeout(applyFit,400); }
 new ResizeObserver(()=>{ if(fitPend) applyFit(); }).observe($('chart'));
-/* ---------- strumenti e livelli manuali ---------- */
+/* ---------- elenco dei livelli automatici (elimina / copia) ---------- */
+function drawAutoList(){ const el=$('autoList'); if(!sets.length){ el.innerHTML=''; return; } const c=readCfg(), px=hist&&hist[TF].length?hist[TF][hist[TF].length-1].c:0;
+  const L=sets[0].auto.filter(l=>l.strength>=c.minStars&&l.kind!=='V'&&l.kind!=='M').sort((a,b)=>b.price-a.price);
+  el.innerHTML=L.length?'<table>'+L.map(l=>`<tr style="${isEx(l.price)?'opacity:.35;text-decoration:line-through':''}"><td>${'★'.repeat(l.strength)}</td><td>${fp(l.price)}</td><td><button data-ax="${l.price}">${isEx(l.price)?'↺':'✕'}</button></td></tr>`).join('')+'</table>':'<div class="note">Nessun livello automatico con queste stelle.</div>'; }
+function exChanged(){ lastKey=''; if(mode==='run') runSim(); drawAutoList(); redraw(true); }
+
 function setTools(on){ document.querySelectorAll('[data-tool],#manAdd,#manClr,#cutClick,#cutM,#cutP,#cutDt').forEach(b=>b.disabled=!on); if(!on){ tool=null; cutPick=false; } syncBar(); }
 function syncBar(){ document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===tool)); $('cutClick').classList.toggle('on',cutPick);
   const need={lvl:1,fib:2,ext:3,mis:2}; const h=cutPick?'Tocca la candela dopo cui tagliare':tool?`${{lvl:'Livello',fib:'Fib retracement',ext:'Fib extension',mis:'Misura'}[tool]}: punto ${pts.length+1} di ${need[tool]} (Esc annulla)`:''; $('hint').style.display=h?'':'none'; $('hint').textContent=h; }
@@ -249,7 +257,10 @@ $('panel').addEventListener('change',e=>{ const t=e.target; if(t.dataset.mi!=nul
   saveCfg(); if(t.dataset.reload){ reload(); return; }
   const lvl=['useAuto','minStars','daily','useMan','useInd','vp','pvD','pvW','pvM','ocD','ocW','ocM','opD','opW','opM'].includes(t.id);
   if(lvl){ recompute(); return; } if(mode==='run') runSim(); lastKey=''; redraw(true); });
-$('panel').addEventListener('click',e=>{ const t=e.target; if(t.dataset.md!=null){ man.splice(+t.dataset.md,1); saveMan(); drawMan(); lastKey=''; if(mode==='run') runSim(); redraw(true); return; }
+$('panel').addEventListener('click',e=>{ const t=e.target;
+  if(t.dataset.ax!=null&&mode==='prep'){ const p=+t.dataset.ax; if(isEx(p)) excl=excl.filter(x=>Math.abs(x/p-1)>0.002); else excl.push(p); exChanged(); return; }
+  if(t.id==='autoReset'){ excl=[]; exChanged(); return; }
+  if(t.id==='autoCopy'&&mode==='prep'){ const c=readCfg(); sets[0].auto.filter(l=>l.strength>=c.minStars&&!isEx(l.price)&&l.kind!=='V'&&l.kind!=='M').forEach(l=>man.push({price:l.price,name:'★'.repeat(l.strength),on:true})); saveMan(); drawMan(); $('useAuto').checked=false; saveCfg(); $('useMan').checked=true; recompute(); return; } if(t.dataset.md!=null){ man.splice(+t.dataset.md,1); saveMan(); drawMan(); lastKey=''; if(mode==='run') runSim(); redraw(true); return; }
   if(t.dataset.tool){ tool=tool===t.dataset.tool?null:t.dataset.tool; cutPick=false; pts=[]; syncBar(); } });
 $('manAdd').onclick=()=>{ const v=+$('manPrice').value; if(v>0){ addMan(v,'manuale'); $('manPrice').value=''; } };
 $('manClr').onclick=()=>{ man=[]; saveMan(); drawMan(); lastKey=''; redraw(true); };

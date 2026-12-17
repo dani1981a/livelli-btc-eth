@@ -353,11 +353,11 @@ async function drawLevels(){
     genMs=Date.parse(d.generated); genPrice=d.price; setTimeout(placeVL,0);
     const px=spot.length?spot.at(-1).c:d.price;
     d.levels.forEach(L=>{
-      const res=L.price>px, col=res?'#ef5350':'#26a69a';
+      const res=L.price>px, col=L.manual?'#f2f2f2':res?'#ef5350':'#26a69a';
       lvLines.push(S.candle.createPriceLine({
-        price:L.price,color:col,lineWidth:L.strength>=3?3:L.strength===2?2:1,
-        lineStyle:L.strength>=3?0:2,axisLabelVisible:true,
-        title:(res?'R ':'S ')+'★'.repeat(L.strength)
+        price:L.price,color:col,lineWidth:L.manual?2:L.strength>=3?3:L.strength===2?2:1,
+        lineStyle:L.manual?1:L.strength>=3?0:2,axisLabelVisible:true,
+        title:L.manual?'✎ tuo':(res?'R ':'S ')+'★'.repeat(L.strength)
       }));
     });
     vwSeries.forEach(s=>panels.price.removeSeries(s)); vwSeries=[];
@@ -382,6 +382,8 @@ async function drawLevels(){
     const px=spot.length?spot.at(-1).c:L.price,res=L.price>px,dist=(L.price-px)/px*100;
     const rows=(L.reasons||[]).map(r=>`<tr><td>${esc(r.name)}${r.n>1?' × '+r.n:''}</td><td>${r.pts} pt</td></tr>`).join('');
     const ST=Analisi.PROF[TF].st,lim=L.strength>=3?ST[1]+' punti o più':L.strength===2?'da '+ST[0]+' a '+(ST[1]-1)+' punti':'da 3 a '+(ST[0]-1)+' punti';
+    if(L.manual){ tip.innerHTML=`<h4>Livello tuo ${fmt(L.price,pdec(L.price))}</h4><div class="m">${sgn(dist,2)}% dal prezzo ora (${fmt(px,pdec(px))}). Lo hai messo tu: modificalo o eliminalo da «✎ Modifica livelli».</div>`; tip.style.display='block';
+      const tw=tip.offsetWidth,th=tip.offsetHeight; tip.style.left=Math.max(4,Math.min(axisW?x-tw-10:x+14,r.width-tw-4))+'px'; tip.style.top=Math.max(4,Math.min(y-th/2,r.height-th-4))+'px'; return; }
     tip.innerHTML=`<h4>${res?'Resistenza':'Supporto'} ${fmt(L.price,pdec(L.price))} · ${'★'.repeat(L.strength)}</h4>
       <div class="m">${sgn(dist,2)}% dal prezzo ora (${fmt(px,pdec(px))})</div>
       ${rows?`<table>${rows}</table><div>Totale <b>${L.score!=null?L.score:'?'} punti</b> → ${'★'.repeat(L.strength)} (${lim})</div>`
@@ -402,6 +404,34 @@ async function drawLevels(){
     curLevels.forEach(L=>{const yy=S.candle.priceToCoordinate(L.price);if(yy==null)return;const d=Math.abs(yy-y);if(d<bd){bd=d;best=L;}});
     if(best&&bd<=(onAxis?9:5)) show(best,onAxis?r.width-axisW:x,y,onAxis?axisW:0,r); else hide();
   });
+})();
+// ---------- modifica a mano dei livelli: elimina quelli calcolati, aggiungi i tuoi ----------
+(function(){
+  const ed=document.createElement('div'); ed.id='lvEd';
+  ed.style.cssText='display:none;position:fixed;right:10px;top:64px;width:310px;max-height:78vh;overflow:auto;z-index:60;background:#151a22;border:1px solid #2a3340;border-radius:8px;padding:10px;font-size:12px;box-shadow:0 6px 24px #000a;color:#d7dde6';
+  document.body.appendChild(ed); let clickAdd=false;
+  const cur=()=>lvSets.find(x=>x.generated===lvFile)||lvSets[0];
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const persist=()=>{ lvSets=saveStore(lvSets); drawLevels(); open(); };
+  function open(){ const d=cur(); if(!d){ return; } ed.style.display='block'; const px=spot.length?spot.at(-1).c:d.price;
+    const ix=d.levels.map((L,i)=>[L,i]).sort((a,b)=>b[0].price-a[0].price);
+    ed.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b>✎ Modifica livelli</b><button id="lvEdX">✕</button></div>
+      <div class="k" style="margin:4px 0">Serie del ${esc(d.generated.replace('T',' ').slice(0,16))} UTC · ${d.levels.length} livelli. Le modifiche restano salvate su questo dispositivo.</div>
+      <div style="display:flex;gap:4px;flex-wrap:wrap;margin:6px 0"><input id="lvEdP" type="number" step="any" placeholder="prezzo tuo" style="width:100px"><button id="lvEdA">+ Aggiungi</button><button id="lvEdC" class="${clickAdd?'on':''}">${clickAdd?'Tocca il grafico…':'+ con un clic sul grafico'}</button></div>
+      <div style="display:flex;gap:4px;flex-wrap:wrap;margin:6px 0"><button id="lvEdKeep">Elimina i calcolati</button><button id="lvEdAll">Cancella tutto</button></div>
+      <table style="width:100%;border-collapse:collapse">${ix.map(([L,i])=>`<tr><td style="padding:2px 4px;color:${L.manual?'#f2f2f2':L.price>px?'#ef5350':'#26a69a'}">${L.manual?'✎':'★'.repeat(L.strength)}</td><td><input type="number" step="any" data-p="${i}" value="${L.price}" style="width:100px"></td><td class="k">${((L.price-px)/px*100).toFixed(2)}%</td><td><button data-x="${i}" title="Elimina questo livello">✕</button></td></tr>`).join('')}</table>`; }
+  function add(pr){ const d=cur(); if(!d||!(pr>0)) return; d.levels.push({price:+(+pr).toPrecision(7),score:null,strength:3,manual:true,reasons:[{name:'livello tuo',n:1,pts:0}]}); persist(); }
+  ed.addEventListener('click',e=>{ const t=e.target,d=cur(); if(!d) return;
+    if(t.id==='lvEdX'){ ed.style.display='none'; clickAdd=false; return; }
+    if(t.id==='lvEdA'){ add(+$('lvEdP').value); return; }
+    if(t.id==='lvEdC'){ clickAdd=!clickAdd; open(); return; }
+    if(t.id==='lvEdKeep'){ if(confirm('Eliminare tutti i livelli calcolati e tenere solo i tuoi?')){ d.levels=d.levels.filter(L=>L.manual); persist(); } return; }
+    if(t.id==='lvEdAll'){ if(confirm('Cancellare tutti i livelli di questa serie?')){ d.levels=[]; persist(); } return; }
+    if(t.dataset.x!=null){ d.levels.splice(+t.dataset.x,1); persist(); } });
+  ed.addEventListener('change',e=>{ const t=e.target,d=cur(); if(t.dataset.p!=null&&d){ const v=+t.value; if(v>0){ const L=d.levels[+t.dataset.p]; L.price=+v.toPrecision(7); L.manual=true; L.strength=L.strength||3; L.reasons=[{name:'livello tuo',n:1,pts:0}]; persist(); } } });
+  panels.price.subscribeClick(p=>{ if(!clickAdd||!p.point) return; const pr=S.candle.coordinateToPrice(p.point.y); clickAdd=false; if(pr!=null) add(pr); });
+  const b=document.createElement('button'); b.id='btnEdLv'; b.textContent='✎ Modifica livelli'; b.title='Elimina i livelli calcolati o aggiungi i tuoi: a prezzo scritto o con un clic sul grafico'; b.onclick=()=>{ ed.style.display==='block'?(ed.style.display='none'):open(); };
+  $('btnProva').after(b);
 })();
 // ---------- riga verticale: candela in cui i livelli sono stati impostati ----------
 let genMs=null, genPrice=null; const vlEls={};
