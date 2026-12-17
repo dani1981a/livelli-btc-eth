@@ -101,7 +101,7 @@ const toLocal=ms=>new Date(ms).toISOString().slice(0,16), fromLocal=v=>Date.pars
   const cur=SYM.replace('USDT',''); if(!list.includes(cur)) list.push(cur);
   $('sym').innerHTML=list.map(s=>`<option value="${s}USDT"${s+'USDT'===SYM?' selected':''}>${s}</option>`).join(''); })();
 $('tfb').innerHTML=TFS.map(t=>`<button data-t="${t}" class="${t===TF?'on':''}">${t}</button>`).join('');
-$('back').href='index.html?s='+SYM+'&tf='+TF;
+$('back').href='index.html?s='+SYM.replace(/USDT$/,'')+'&tf='+TF;
 /* ---------- impostazioni salvate ---------- */
 const FIELDS=[...document.querySelectorAll('#panel [id]')].filter(e=>/INPUT|SELECT/.test(e.tagName)&&!e.dataset.np&&e.id!=='manPrice');
 try{ const s=JSON.parse(localStorage.getItem('prova_cfg')||'{}'); FIELDS.forEach(e=>{ if(e.id in s){ if(e.type==='checkbox') e.checked=s[e.id]; else e.value=s[e.id]; } }); }catch(e){}

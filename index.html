@@ -138,12 +138,12 @@
 <script>
 let saved=null; try{saved=localStorage.getItem('mercato4h');}catch(e){}
 const QS=new URLSearchParams(location.search);
-const BASE=(QS.get('s')||saved||'BTC').toUpperCase(), SYM=BASE+'USDT', sym=SYM.toLowerCase();
+const BASE=(QS.get('s')||saved||'BTC').toUpperCase().replace(/USDT$/,''), SYM=BASE+'USDT', sym=SYM.toLowerCase();
 const TF=(Analisi.TFLIST.includes(QS.get('tf'))?QS.get('tf'):(()=>{try{const x=localStorage.getItem('mercatoTF');return Analisi.TFLIST.includes(x)?x:'4h';}catch(e){return '4h';}})());
 try{localStorage.setItem('mercatoTF',TF);}catch(e){}
 try{localStorage.setItem('mercato4h',BASE);}catch(e){}
 const DEF=['BTC','ETH'];
-const getList=()=>{let x=[];try{x=JSON.parse(localStorage.getItem('simboli')||'[]');}catch(e){} return [...DEF,...x.filter(s=>!DEF.includes(s))];};
+const getList=()=>{let x=[];try{x=JSON.parse(localStorage.getItem('simboli')||'[]');}catch(e){} x=x.map(v=>String(v).toUpperCase().replace(/USDT$/,'')).filter(v=>v); return [...DEF,...x.filter(s=>!DEF.includes(s))];};
 const setCustom=a=>{try{localStorage.setItem('simboli',JSON.stringify(a.filter(s=>!DEF.includes(s))));}catch(e){}};
 const goSym=s=>{const u=new URL(location.href); u.searchParams.set('s',s); location.href=u;};
 (function buildSw(){
