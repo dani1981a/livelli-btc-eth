@@ -113,7 +113,7 @@ function readCfg(){ const g=(p)=>({D:chk(p+'D'),W:chk(p+'W'),M:chk(p+'M')});
   return {ltf:TFS.filter(t=>chk('lt'+t)),useAuto:chk('useAuto'),minStars:num('minStars'),daily:chk('daily'),useMan:chk('useMan'),useDraw:chk('useDraw'),useInd:chk('useInd'),vp:chk('vp'),vpDays:num('vpDays'),vpBars:chk('vpBars'),
     vw:{D:chk('vwD'),W:chk('vwW'),M:chk('vwM'),A:chk('vwA')},anch:fromLocal($('anchDt').value),piv:g('pv'),oc:g('oc'),op:g('op'),
     p:{slPct:num('sl'),tpPct:num('tp'),quotaTp:Math.min(1,num('quota')/100),margin:num('margin'),lev:Math.max(1,num('lev')),runnerTarget:$('runner').value,runnerMaxHours:num('rh'),oneTouch:chk('one'),
-      feeMakerPct:0,feeTakerPct:0,slipStopPct:0,capitale:num('cap'),usataTolPct:0.2,usataScadenzaGiorni:30}}; }
+      feeMakerPct:0,feeTakerPct:0,slipStopPct:0,capitale:num('cap'),usataTolPct:0.2,usataScadenzaGiorni:1e9}}; }
 /* ---------- dati ---------- */
 async function fr(sym,tf,from,to){ const out=[]; let s=from; for(;;){ const r=await fetch(`https://api.binance.com/api/v3/klines?symbol=${sym}&interval=${tf}&startTime=${s}&endTime=${to}&limit=1000`);
   if(!r.ok) throw new Error('Binance '+r.status+' (mercato non disponibile?)'); const j=await r.json(); if(!j.length) break;
