@@ -134,6 +134,7 @@
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
 <script src="analisi.js"></script>
 <script src="disegni.js"></script>
+<script src="zonetools.js"></script>
 <script>
 let saved=null; try{saved=localStorage.getItem('mercato4h');}catch(e){}
 const QS=new URLSearchParams(location.search);
@@ -318,7 +319,7 @@ function startLive(){
 }
 // ---------- livelli supporto/resistenza (da analisi_livelli.py -> levels_'+BASE+'.json) ----------
 let lvLines=[], vwSeries=[];
-let lvSets=[], curLevels=[], allLv=[], Z=null;
+let lvSets=[], curLevels=[], allLv=[], Z=null, lvLineW=[];
 const TFS=Analisi.TFLIST, KEY='livelli_'+SYM+'_'+TF, keyOf=t=>'livelli_'+SYM+'_'+t, ZKEY='zone_'+SYM;
 // Come su TradingView: UN solo insieme di zone per mercato, sul grafico a qualsiasi timeframe. Cambiando TF cambiano solo le candele.
 // Le analisi per timeframe (VWAP, contesto, ABC) restano a parte; le zone che vedi e modifichi sono in Z.
@@ -341,10 +342,10 @@ function loadZ(){ try{ const z=JSON.parse(localStorage.getItem(ZKEY)||'null'); i
 function mergeCalc(d,tf){ if(!Z) Z={levels:[],at:null,price:null};
   Z.levels=Z.levels.filter(L=>L.manual||L.tf!==tf).concat(d.levels.filter(L=>!L.manual).map(L=>({...L,tf}))); Z.at=d.generated; Z.price=d.price; saveZ(); }
 function buildAll(){ const sh=tfShow(), out=[], has={}; TFS.forEach(t=>{ has[t]=null; });
-  (Z?Z.levels:[]).forEach(L=>{ const t=L.tf||TF; has[t]=(has[t]||0)+1; if(sh[t]===false) return; out.push({L,tf:t,price:L.price,strength:L.strength,manual:L.manual,score:L.score,reasons:L.reasons}); });
+  (Z?Z.levels:[]).forEach(L=>{ const t=L.tf||TF; has[t]=(has[t]||0)+1; if(sh[t]===false) return; out.push({L,tf:t,price:L.price,strength:L.strength,manual:L.manual,score:L.score,reasons:L.reasons,name:L.name,col:L.col,on:L.on!==false}); });
   return {out,has}; }
 function addUserLevel(price,name){ if(!(price>0)) return; if(!Z) Z={levels:[],at:null,price:null};
-  Z.levels.push({price:+(+price).toPrecision(7),score:null,strength:3,manual:true,tf:TF,reasons:[{name:name||'livello tuo',n:1,pts:0}]}); saveZ(); drawLevels(); }
+  Z.levels.push({price:+(+price).toPrecision(7),score:null,strength:3,manual:true,tf:TF,name:(name&&name!=='livello tuo')?name:'',on:true,col:'',reasons:[{name:name||'livello tuo',n:1,pts:0}]}); saveZ(); drawLevels(); }
 $('lvSel').style.display='none';
 $('btnRefresh').onclick=()=>location.reload();
 async function calcola(){
@@ -361,7 +362,7 @@ $('btnRecalc').onclick=calcola;
 async function drawLevels(){
   try{
     if(!Z) Z=loadZ();
-    if(!Z){ $('lvInfo').textContent='nessuna zona salvata su questo dispositivo: calcolo iniziale…'; return calcola(); }
+    if(!Z||!Z.at){ $('lvInfo').textContent='nessuna zona calcolata su questo dispositivo: calcolo iniziale…'; return calcola(); }
     lvSets=loadStore();
     if(!lvSets.length){ // analisi di questo TF (VWAP, contesto) senza toccare le tue zone
       $('lvInfo').textContent='analisi del '+TF+' in corso…'; try{ const d0=await Analisi.analizza(SYM,TF); lvSets=saveStore([d0]); }catch(e){} }
@@ -370,14 +371,15 @@ async function drawLevels(){
     lvLines.forEach(l=>S.candle.removePriceLine(l)); lvLines=[];
     genMs=Date.parse(Z.at||d.generated); genPrice=Z.price||d.price; setTimeout(placeVL,0);
     const px=spot.length?spot.at(-1).c:d.price;
-    allLv=buildAll().out;
+    allLv=buildAll().out; lvLineW=[];
     allLv.forEach(L=>{
-      const res=L.price>px, col=L.manual?'#f2f2f2':res?'#ef5350':'#26a69a';
-      lvLines.push(S.candle.createPriceLine({
-        price:L.price,color:col,lineWidth:L.manual?2:L.strength>=3?3:L.strength===2?2:1,
+      if(!L.on) return;
+      const res=L.price>px, col=L.col||(L.manual?'#f2f2f2':res?'#ef5350':'#26a69a'), nm=L.name&&L.name!=='livello tuo'&&L.name!=='★'.repeat(L.strength)?L.name+' ':'';
+      const line=S.candle.createPriceLine({
+        price:L.price,color:col,lineWidth:L.manual?Math.max(1,Math.min(3,L.strength||2)):L.strength>=3?3:L.strength===2?2:1,
         lineStyle:L.manual?1:L.strength>=3?0:2,axisLabelVisible:true,
-        title:(L.manual?'✎ ':(res?'R ':'S ')+'★'.repeat(L.strength)+' ')+L.tf
-      }));
+        title:(L.manual?'✎ '+nm+'★'.repeat(L.strength||3)+' ':nm+(res?'R ':'S ')+'★'.repeat(L.strength)+' ')+L.tf
+      }); lvLines.push(line); lvLineW.push({line,w:L});
     });
     vwSeries.forEach(s=>panels.price.removeSeries(s)); vwSeries=[];
     const t0=spot.length?ts(spot[0]):0, cols=['#f6c453','#c58af9','#5ad1e6','#ff9f6b','#9be37a','#ff7ab6','#b3b3ff','#ffd2a6'];
@@ -418,7 +420,7 @@ async function drawLevels(){
     const r=pc.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
     const axisW=panels.price.priceScale('right').width(),onAxis=x>r.width-axisW;
     let best=null,bd=1e9;
-    allLv.forEach(L=>{const yy=S.candle.priceToCoordinate(L.price);if(yy==null)return;const d=Math.abs(yy-y);if(d<bd){bd=d;best=L;}});
+    allLv.forEach(L=>{if(!L.on)return;const yy=S.candle.priceToCoordinate(L.price);if(yy==null)return;const d=Math.abs(yy-y);if(d<bd){bd=d;best=L;}});
     if(best&&bd<=(onAxis?9:5)) show(best,onAxis?r.width-axisW:x,y,onAxis?axisW:0,r); else hide();
   });
 })();
@@ -435,21 +437,26 @@ async function drawLevels(){
       <div style="margin:6px 0;display:flex;gap:8px;flex-wrap:wrap">${TFS.map(t=>`<label style="white-space:nowrap"><input type="checkbox" data-tf="${t}" ${sh[t]!==false?'checked':''}> ${t}${B.has[t]==null?` <button data-calc="${t}" title="Calcola le zone di questo timeframe">${busy===t?'…':'calcola'}</button>`:` <span class="k">(${B.has[t]})</span>`}</label>`).join('')}</div>
       <div class="k" style="margin:4px 0">Come su TradingView: le zone sono del mercato, non del timeframe. Cambiando TF cambiano solo le candele. L'etichetta dice da quale TF è stata calcolata o messa. Le modifiche restano salvate su questo dispositivo.</div>
       <div style="display:flex;gap:4px;flex-wrap:wrap;margin:6px 0"><input id="lvEdP" type="number" step="any" placeholder="prezzo tuo" style="width:100px"><button id="lvEdA">+ Aggiungi (${TF})</button><button id="lvEdC" class="${clickAdd?'on':''}">${clickAdd?'Tocca il grafico…':'+ con un clic sul grafico'}</button></div>
-      <div style="display:flex;gap:4px;flex-wrap:wrap;margin:6px 0"><button id="lvEdKeep">Elimina i calcolati</button><button id="lvEdAll">Cancella tutto</button></div>
-      <table style="width:100%;border-collapse:collapse">${ix.map(([L,i])=>`<tr><td style="padding:2px 4px;color:${L.manual?'#f2f2f2':L.price>px?'#ef5350':'#26a69a'};white-space:nowrap">${L.manual?'✎':'★'.repeat(L.strength)} <span class="k">${L.tf}</span></td><td><input type="number" step="any" data-p="${i}" value="${L.price}" style="width:98px"></td><td class="k">${((L.price-px)/px*100).toFixed(2)}%</td><td><button data-x="${i}" title="Elimina questa zona">✕</button></td></tr>`).join('')}</table>`; }
+      <div style="display:flex;gap:4px;flex-wrap:wrap;margin:6px 0"><button id="lvEdKeep">Elimina i calcolati</button><button id="lvEdAll">Cancella tutto</button><button id="lvEdSave" title="Scarica un file con i tuoi livelli">⬇ Salva copia</button><button id="lvEdLoad" title="Aggiunge i livelli di un file salvato">⬆ Carica copia</button></div>
+      <div>${ix.map(([L,i])=>`<div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin:4px 0;${L.on?'':'opacity:.5'}"><input type="checkbox" data-o="${i}" ${L.on?'checked':''} title="Mostra"><input type="color" data-c="${i}" value="${L.col||(L.manual?'#f2f2f2':L.price>px?'#ef5350':'#26a69a')}" title="Colore della linea" style="width:26px;height:24px;padding:0;border:1px solid #2a3340;background:none"><select data-s="${i}" title="Stelle">${[1,2,3].map(n=>`<option value="${n}" ${n===(L.strength||3)?'selected':''}>${'★'.repeat(n)}</option>`).join('')}</select><input type="text" data-n="${i}" value="${(L.manual?(L.name||''):(L.name&&L.name!=='★'.repeat(L.strength)?L.name:'')).replace(/"/g,'&quot;').replace(/</g,'&lt;')}" placeholder="etichetta" style="width:84px"><input type="number" step="any" data-p="${i}" value="${L.price}" style="width:92px"><span class="k">${L.manual?'✎ ':''}${L.tf} ${((L.price-px)/px*100).toFixed(1)}%</span><button data-x="${i}" title="Elimina questa zona">✕</button></div>`).join('')}</div>`; }
   function add(pr){ if(!(pr>0)) return; addUserLevel(pr,'livello tuo'); setTimeout(open,80); }
   ed.addEventListener('click',e=>{ const t=e.target;
     if(t.id==='lvEdX'){ ed.style.display='none'; clickAdd=false; return; }
     if(t.id==='lvEdA'){ add(+$('lvEdP').value); return; }
+    if(t.id==='lvEdSave'){ bk.save(); return; } if(t.id==='lvEdLoad'){ bk.load(); return; }
     if(t.id==='lvEdC'){ clickAdd=!clickAdd; open(); return; }
     if(t.id==='lvEdKeep'){ if(confirm('Eliminare tutte le zone calcolate (dei timeframe mostrati) e tenere solo le tue?')){ const f=shown(); Z.levels=Z.levels.filter(L=>L.manual||!f(L)); saveZ(); redo(); } return; }
-    if(t.id==='lvEdAll'){ if(confirm('Cancellare tutte le zone dei timeframe mostrati?')){ const f=shown(); Z.levels=Z.levels.filter(L=>!f(L)); saveZ(); redo(); } return; }
+    if(t.id==='lvEdAll'){ if(confirm('Cancellare tutte le zone dei timeframe mostrati? (le tue manuali comprese: prima puoi salvarne una copia)')){ const f=shown(); Z.levels=Z.levels.filter(L=>!f(L)); saveZ(); redo(); } return; }
     if(t.dataset.calc){ const tf=t.dataset.calc; busy=tf; open(); Analisi.analizza(SYM,tf).then(d=>{ const arr=loadTf(tf); arr.push(d); saveTf(tf,arr); mergeCalc(d,tf); busy=''; redo(); }).catch(err=>{ busy=''; alert('Calcolo non riuscito: '+err.message); open(); }); return; }
     if(t.dataset.x!=null){ const w=allLv[+t.dataset.x]; if(w){ const k=Z.levels.indexOf(w.L); if(k>=0) Z.levels.splice(k,1); saveZ(); redo(); } } });
   ed.addEventListener('change',e=>{ const t=e.target;
     if(t.dataset.tf){ const sh=tfShow(); sh[t.dataset.tf]=t.checked; try{localStorage.setItem('tfshow_'+SYM,JSON.stringify(sh));}catch(err){} redo(); return; }
-    if(t.dataset.p!=null){ const w=allLv[+t.dataset.p], v=+t.value; if(w&&v>0){ w.L.price=+v.toPrecision(7); w.L.manual=true; w.L.strength=w.L.strength||3; w.L.reasons=[{name:'livello tuo',n:1,pts:0}]; saveZ(); redo(); } } });
+    const k=['o','c','s','n'].find(x=>t.dataset[x]!=null); if(k){ const w=allLv[+t.dataset[k]]; if(w){ if(k==='o') w.L.on=t.checked; else if(k==='c') w.L.col=t.value; else if(k==='s') w.L.strength=+t.value; else w.L.name=t.value; saveZ(); redo(); } return; }
+    if(t.dataset.p!=null){ const w=allLv[+t.dataset.p], v=+t.value; if(w&&v>0){ w.L.price=+v.toPrecision(7); w.L.manual=true; w.L.strength=w.L.strength||3; if(!w.L.reasons||!w.L.reasons.length||w.L.reasons[0].name!=='livello tuo') w.L.reasons=[{name:'livello tuo',n:1,pts:0}]; saveZ(); redo(); } } });
   panels.price.subscribeClick(p=>{ if(!clickAdd||!p.point) return; const pr=S.candle.coordinateToPrice(p.point.y); clickAdd=false; if(pr!=null) add(pr); });
+  const bk=ZoneTools.backup({name:SYM,get:()=>(Z?Z.levels.filter(L=>L.manual):[]),put:arr=>{ if(!Z) Z={levels:[],at:null,price:null}; arr.filter(a=>a&&a.price>0).forEach(a=>{ if(!Z.levels.some(L=>L.manual&&Math.abs(L.price/a.price-1)<1e-9)) Z.levels.push({...a,manual:true,tf:a.tf||TF,on:a.on!==false,strength:a.strength||3}); }); saveZ(); redo(); }});
+  ZoneTools.drag({wrap:$('c_price'),chart:panels.price,series:S.candle,blocked:()=>clickAdd||dsg.isDrawing(),
+    items:()=>lvLineW.map(x=>({price:()=>x.w.price,set:p=>{ x.w.L.price=p; x.w.price=p; x.w.L.manual=true; if(!x.w.L.reasons||x.w.L.reasons[0].name!=='livello tuo') x.w.L.reasons=[{name:'livello tuo',n:1,pts:0}]; x.line.applyOptions({price:p}); },end:()=>{ saveZ(); redo(); }}))});
   const b=document.createElement('button'); b.id='btnEdLv'; b.textContent='✎ Modifica livelli'; b.title='Zone di tutti i timeframe: elimina quelle calcolate o aggiungi le tue (prezzo scritto o clic sul grafico)'; b.onclick=()=>{ ed.style.display==='block'?(ed.style.display='none'):open(); };
   $('btnProva').after(b);
 })();
@@ -508,7 +515,7 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&fsBox) toggleFS(fs
 
 
 // ---------- strumenti di disegno (modulo disegni.js): i disegni sono del mercato e restano su tutti i timeframe ----------
-Disegni.init({host:$('c_price'),panel:$('c_price').parentElement,chart:panels.price,series:S.candle,getCands:()=>spot,tfms:()=>H4,
+const dsg=Disegni.init({host:$('c_price'),panel:$('c_price').parentElement,chart:panels.price,series:S.candle,getCands:()=>spot,tfms:()=>H4,
   key:'disegni_'+SYM,oldKeys:Analisi.TFLIST.map(t=>'disegni_'+SYM+'_'+t),pf:p=>fmt(p,pdec(p)),label:SYM,
   onLevels:L=>L.forEach(x=>addUserLevel(x.p,x.n))});
 

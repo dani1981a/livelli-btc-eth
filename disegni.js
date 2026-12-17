@@ -93,6 +93,6 @@ window.Disegni={ init(o){
     return [host.clientWidth,host.clientHeight,lr&&lr.from,lr&&lr.to,Y(px*.5),Y(px*1.5),list.length,sel,cur.length,hover&&hover.t,hover&&hover.p,c.length&&c[0].t,c.length&&c[c.length-1].t,tool,H()].join('|'); };
   (function frame(){ if(list.length||cur.length||tool){ const s=hostsig(); if(s!==sig){ sig=s; redraw(); } } else if(sig!=='x'){ sig='x'; g.clearRect(0,0,cvs.width,cvs.height); } requestAnimationFrame(frame); })();
   upd();
-  return { setTool, count:()=>list.length };
+  return { setTool, count:()=>list.length, isDrawing:()=>!!tool };
 } };
 })();
