@@ -168,7 +168,7 @@ const goSym=s=>{const u=new URL(location.href); u.searchParams.set('s',s); locat
   document.getElementById('addGo').onclick=go; inp.addEventListener('keydown',e=>{ if(e.key==='Enter') go(); });
 })();
 
-const H4 = Analisi.TFMS[TF], N = {'15m':400,'1h':300,'4h':180,'1d':260,'1w':200}[TF];
+const H4 = Analisi.TFMS[TF], N = {'15m':1000,'1h':1000,'4h':1000,'1d':1000,'1w':500}[TF];
 const TFTXT = {'15m':'15 minuti','1h':'1 ora','4h':'4 ore','1d':'1 giorno','1w':'1 settimana'}[TF];
 const HAS_API = {v:false};
 $tfInit();
@@ -277,9 +277,23 @@ async function load(){
   oi.forEach(x=>{ const b=Math.floor(x.timestamp/H4)*H4; oiMap[b]=+x.sumOpenInterest; });
   render();
   if(!getList().includes(BASE)) setCustom([...getList(),BASE]);
-  panels.price.timeScale().fitContent();
+  showRecent();
   autoFit();
 }
+// ---------- storico completo: si caricano le candele più vecchie scorrendo a sinistra ----------
+const VIS={'15m':200,'1h':180,'4h':160,'1d':160,'1w':120}[TF]||160;
+function showRecent(){ const n=spot.length; if(!n) return; try{ panels.price.timeScale().setVisibleLogicalRange({from:Math.max(0,n-VIS),to:n+4}); }catch(e){ panels.price.timeScale().fitContent(); } }
+let moreBusy=false, noMore=false;
+async function loadOlder(){ if(moreBusy||noMore||!spot.length||!fut.length) return; moreBusy=true;
+  try{ const end=Math.min(spot[0].t,fut[0].t)-1;
+    const [s,f]=await Promise.all([ jget(`https://api.binance.com/api/v3/klines?symbol=${SYM}&interval=${TF}&limit=1000&endTime=${end}`), jget(`https://fapi.binance.com/fapi/v1/klines?symbol=${SYM}&interval=${TF}&limit=1000&endTime=${end}`).catch(()=>[]) ]);
+    let a=s.map(parse), b=f.map(parse); if(!a.length){ noMore=true; return; }
+    if(b.length){ const t0=Math.max(a[0].t,b[0].t); a=a.filter(k=>k.t>=t0); b=b.filter(k=>k.t>=t0); } else { noMore=true; return; }   // i futures non vanno più indietro: la parte più vecchia non ha il confronto spot/futures
+    if(!a.length||a.length!==b.length){ noMore=true; return; }
+    const r=panels.price.timeScale().getVisibleLogicalRange(); spot.unshift(...a); fut.unshift(...b); draw();
+    if(r) panels.price.timeScale().setVisibleLogicalRange({from:r.from+a.length,to:r.to+a.length}); $('lvInfo')&&0;
+  }catch(e){ noMore=true; } finally{ moreBusy=false; } }
+panels.price.timeScale().subscribeVisibleLogicalRangeChange(r=>{ if(r&&r.from<40) loadOlder(); });
 async function pollOI(){
   try{
     const o=await jget(`https://fapi.binance.com/fapi/v1/openInterest?symbol=${SYM}`);
@@ -496,7 +510,7 @@ let userMoved=false;
 function autoFit(){
   const el=$('c_price'); if(el.dataset.af) return; el.dataset.af='1';
   ['pointerdown','wheel','touchstart'].forEach(ev=>el.addEventListener(ev,()=>{userMoved=true;},{passive:true}));
-  new ResizeObserver(()=>{ if(userMoved&&!fsBox) return; clearTimeout(autoFit.t); clearTimeout(autoFit.t2); const f=()=>{ panels.price.timeScale().fitContent(); placeVL(); }; autoFit.t=setTimeout(f,350); autoFit.t2=setTimeout(f,1100); }).observe(el);
+  new ResizeObserver(()=>{ if(userMoved&&!fsBox) return; clearTimeout(autoFit.t); clearTimeout(autoFit.t2); const f=()=>{ showRecent(); placeVL(); }; autoFit.t=setTimeout(f,350); autoFit.t2=setTimeout(f,1100); }).observe(el);
 }
 
 // ---------- schermo intero di un pannello ----------
