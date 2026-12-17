@@ -67,8 +67,10 @@ details{background:var(--panel);border:1px solid var(--line);border-radius:6px;m
   <div class="note">Il VWAP è solo da guardare (si muove), gli altri indicatori sono livelli fissi calcolati alla data scelta, o ogni giorno se è attivo il ricalcolo.</div>
  </div></details>
  <details open><summary>4 · Regole della strategia</summary><div class="sec">
-  <div class="row"><label>Stop <input type="number" id="sl" value="0.5" step="0.1" min="0.05"> %</label><label>Target <input type="number" id="tp" value="1" step="0.1" min="0.05"> %</label></div>
-  <div class="row"><label>Chiudi al target <input type="number" id="quota" value="85" min="1" max="100"> %</label><label>Runner: stop al pareggio</label></div>
+  <div class="row"><label>Stop <input type="number" id="sl" value="0.5" step="0.1" min="0.05"> %</label><label>Sposta lo stop al pareggio dopo un rimbalzo di <input type="number" id="beAt" value="0" step="0.05" min="0" style="width:60px"> % <span class="k">(0 = mai)</span></label></div>
+  <div class="row"><label>TP1 <input type="number" id="tp" value="1" step="0.1" min="0.05"> %</label><label>chiudi <input type="number" id="quota" value="85" min="1" max="100" style="width:56px"> % della posizione</label></div>
+  <div class="row"><label>TP2 <input type="number" id="tp2" value="0" step="0.1" min="0"> % <span class="k">(0 = niente TP2; deve essere oltre TP1)</span></label><label>chiudi <input type="number" id="quota2" value="0" min="0" max="100" style="width:56px"> % della posizione</label></div>
+  <div class="row k">Il resto della posizione è il runner: dopo TP1 lo stop va al pareggio (entry).</div>
   <div class="row"><label>Runner chiude <select id="runner"><option value="nextLevel">al livello opposto (o al pareggio)</option><option value="none">solo al pareggio (entry)</option></select></label><label>max <input type="number" id="rh" value="0" min="0"> ore (0 = senza limite)</label></div>
   <div class="row"><label>Margine per operazione <input type="number" id="margin" value="1000" min="1" style="width:84px"> USDT</label><label>Leva <input type="number" id="lev" value="10" min="1" max="125" style="width:56px">×</label></div>
   <div class="row"><span id="levInfo" class="k"></span></div>
@@ -117,8 +119,8 @@ const num=id=>+$(id).value, chk=id=>$(id).checked;
 function readCfg(){ const g=(p)=>({D:chk(p+'D'),W:chk(p+'W'),M:chk(p+'M')});
   return {ltf:TFS.filter(t=>chk('lt'+t)),useAuto:chk('useAuto'),minStars:num('minStars'),daily:chk('daily'),useMan:chk('useMan'),useDraw:chk('useDraw'),useInd:chk('useInd'),vp:chk('vp'),vpDays:num('vpDays'),vpBars:chk('vpBars'),
     vw:{D:chk('vwD'),W:chk('vwW'),M:chk('vwM'),A:chk('vwA')},anch:fromLocal($('anchDt').value),piv:g('pv'),oc:g('oc'),op:g('op'),
-    p:{slPct:num('sl'),tpPct:num('tp'),quotaTp:Math.min(1,num('quota')/100),margin:num('margin'),lev:Math.max(1,num('lev')),runnerTarget:$('runner').value,runnerMaxHours:num('rh'),oneTouch:chk('one'),
-      feeMakerPct:0,feeTakerPct:0,slipStopPct:0,capitale:num('cap'),usataTolPct:0.2,usataScadenzaGiorni:1e9}}; }
+    p:{slPct:num('sl'),tpPct:num('tp'),quotaTp:Math.min(1,num('quota')/100),tp2Pct:num('tp2'),beAtPct:num('beAt'),margin:num('margin'),lev:Math.max(1,num('lev')),runnerTarget:$('runner').value,runnerMaxHours:num('rh'),oneTouch:chk('one'),
+      feeMakerPct:0,feeTakerPct:0,slipStopPct:0,capitale:num('cap'),q2:(num('tp2')>num('tp')?Math.min(1-Math.min(1,num('quota')/100),Math.max(0,num('quota2')/100)):0),usataTolPct:0.2,usataScadenzaGiorni:1e9}}; }
 /* ---------- dati ---------- */
 async function frRaw(sym,tf,from,to){ const out=[]; let s=from; for(;;){ const r=await fetch(`https://api.binance.com/api/v3/klines?symbol=${sym}&interval=${tf}&startTime=${s}&endTime=${to}&limit=1000`);
   if(!r.ok) throw new Error('Binance '+r.status+' (mercato non disponibile?)'); const j=await r.json(); if(!j.length) break;
@@ -201,30 +203,35 @@ const levelsFor=(s,c)=>{ const L=[]; if(c.useDraw) drawLv().forEach(x=>L.push({p
   if(c.useMan) man.filter(m=>m.on).forEach(m=>L.push({price:m.price,strength:m.strength||3,src:'man',name:(m.name||'livello')+(m.tf?' '+m.tf:'')})); return L; };
 /* ---------- simulazione ---------- */
 function simula(P,ex,sets){ const trades=[],consumed=[]; let eq=P.capitale,ps=[],si=0,used=[];
-  const tol=P.usataTolPct/100,exp=P.usataScadenzaGiorni*DAY;
+  const tol=P.usataTolPct/100,exp=P.usataScadenzaGiorni*DAY, q1=P.quotaTp, q2=P.q2, be=P.beAtPct/100;
   const isUsed=(p,t)=>P.oneTouch&&used.some(u=>Math.abs(u.p/p-1)<=tol&&t-u.t<=exp);
   const fin=(p,k)=>{ const lev=P.lev, net=Math.max(p.net,-1/lev), liq=p.net<-1/lev-1e-12, pnl=P.margin*lev*net; eq+=pnl; ps=ps.filter(x=>x!==p);
-    trades.push({t0:p.t0,tx:k.t,side:p.side,str:p.str,src:p.src,name:p.name,level:p.level,entry:p.entry,exit:p.exit,why:liq?'liquidata':p.why,tp1:p.phase===2,t1:p.t1||null,net,pnl,eq,margin:P.margin,lev}); };
-  const endRunner=(p,k,why,px)=>{ const long=p.side==='L',g=(long?px-p.entry:p.entry-px)/p.entry; p.net=p.part+p.runner*g; p.exit=px; p.why=why; fin(p,k); };
-  // più posizioni insieme (come una copertura): ogni livello toccato apre la sua, anche se un runner è ancora aperto
+    trades.push({t0:p.t0,tx:k.t,side:p.side,str:p.str,src:p.src,name:p.name,level:p.level,entry:p.entry,exit:p.exit,why:liq?'liquidata':p.why,tp1:p.phase>=2,tp2:p.phase>=3,t1:p.t1||null,t2:p.t2||null,tbe:p.tbe||null,beEarly:p.why==='pareggio'&&p.phase===1,net,pnl,eq,margin:P.margin,lev}); };
+  const close=(p,k,why,px)=>{ const dir=p.side==='L'?1:-1, g=dir*(px-p.entry)/p.entry; p.net=p.part+p.rem*g; p.exit=px; p.why=why; fin(p,k); };
   for(let e=1;e<ex.length;e++){ const k=ex[e],prev=ex[e-1]; while(si+1<sets.length&&sets[si+1].T<=k.t) si++;
     const lv=sets[si]&&sets[si].T<=k.t?sets[si].levels:null;
     for(const pos of ps.slice()){ const long=pos.side==='L',en=pos.entry,first=e===pos.e0;
-      if(pos.phase===1){ const slHit=long?k.l<=pos.sl:k.h>=pos.sl,tpHit=!first&&(long?k.h>=pos.tp:k.l<=pos.tp);
-        if(slHit){ pos.net=-P.slPct/100; pos.exit=pos.sl; pos.why='stop'; fin(pos,k); }
-        else if(tpHit){ pos.part=P.quotaTp*(P.tpPct/100); pos.phase=2; pos.t1=k.t; pos.runner=1-P.quotaTp;
-          if(P.runnerTarget==='nextLevel'){ const o=lv&&lv.filter(l=>long?l.price>pos.tp:l.price<pos.tp).sort((a,b)=>long?a.price-b.price:b.price-a.price)[0]; pos.rt=o?o.price:null; }
-          if(pos.runner<=1e-9) endRunner(pos,k,'tp',pos.tp); else if(long?k.l<=en:k.h>=en) endRunner(pos,k,'pareggio',en); }
-      } else { const be=long?k.l<=en:k.h>=en,rt=pos.rt!=null&&(long?k.h>=pos.rt:k.l<=pos.rt);
-        if(be) endRunner(pos,k,'pareggio',en); else if(rt) endRunner(pos,k,'livello',pos.rt); else if(P.runnerMaxHours>0&&k.t-pos.t1>=P.runnerMaxHours*36e5) endRunner(pos,k,'tempo',k.c); } }
+      if(long?k.l<=pos.sl:k.h>=pos.sl){ close(pos,k,(pos.phase===1&&!pos.beArmed)?'stop':'pareggio',pos.sl); continue; }   // in caso di dubbio nella stessa candela conta prima lo stop
+      const hit=(x)=>long?k.h>=x:k.l<=x;
+      if(pos.phase===1){
+        if(!first&&hit(pos.tp)){ pos.part+=q1*P.tpPct/100; pos.rem-=q1; pos.phase=2; pos.t1=k.t; pos.sl=en;
+          if(P.runnerTarget==='nextLevel'){ const o=lv&&lv.filter(l=>long?l.price>(q2>0?pos.tp2:pos.tp):l.price<(q2>0?pos.tp2:pos.tp)).sort((a,b)=>long?a.price-b.price:b.price-a.price)[0]; pos.rt=o?o.price:null; }
+          if(q2>0&&hit(pos.tp2)){ pos.part+=q2*P.tp2Pct/100; pos.rem-=q2; pos.phase=3; pos.t2=k.t; }
+          if(pos.rem<=1e-9){ close(pos,k,'tp',pos.phase===3?pos.tp2:pos.tp); continue; }
+          if(long?k.l<=en:k.h>=en){ close(pos,k,'pareggio',en); continue; } }
+        else if(be>0&&!first&&!pos.beArmed&&hit(en*(1+(long?1:-1)*be))){ pos.beArmed=true; pos.sl=en; pos.tbe=k.t; }   // stop al pareggio da qui in avanti
+      } else {
+        if(pos.phase===2&&q2>0&&hit(pos.tp2)){ pos.part+=q2*P.tp2Pct/100; pos.rem-=q2; pos.phase=3; pos.t2=k.t; if(pos.rem<=1e-9){ close(pos,k,'tp',pos.tp2); continue; } }
+        const runnerOn=q2===0||pos.phase===3;
+        if(runnerOn&&pos.rt!=null&&hit(pos.rt)) close(pos,k,'livello',pos.rt); else if(runnerOn&&P.runnerMaxHours>0&&k.t-pos.t1>=P.runnerMaxHours*36e5) close(pos,k,'tempo',k.c); } }
     if(lv){ const touched=[]; for(const L of lv){ if(isUsed(L.price,k.t)) continue;
         if(L.price<prev.c&&k.l<=L.price) touched.push({side:'L',L,fill:Math.min(L.price,k.o)}); else if(L.price>prev.c&&k.h>=L.price) touched.push({side:'S',L,fill:Math.max(L.price,k.o)}); }
       touched.sort((a,b)=>Math.abs(a.L.price-prev.c)-Math.abs(b.L.price-prev.c));
       touched.forEach(c=>{ used.push({p:c.L.price,t:k.t}); consumed.push({p:c.L.price,t:k.t}); });
-      touched.forEach(c=>{ const long=c.side==='L',en=c.fill;
-        const pos={side:c.side,str:c.L.strength,src:c.L.src,name:c.L.name||('★'.repeat(c.L.strength)),level:c.L.price,entry:en,e0:e,t0:k.t,phase:1,part:0,runner:0,tp:en*(1+(long?1:-1)*P.tpPct/100),sl:en*(1-(long?1:-1)*P.slPct/100)};
-        ps.push(pos); if(long?k.l<=pos.sl:k.h>=pos.sl){ pos.net=-P.slPct/100; pos.exit=pos.sl; pos.why='stop'; fin(pos,k); } }); } }
-  ps.forEach(pos=>{ const k=ex[ex.length-1],long=pos.side==='L',g=(long?k.c-pos.entry:pos.entry-k.c)/pos.entry; trades.push({t0:pos.t0,tx:null,side:pos.side,str:pos.str,src:pos.src,name:pos.name,level:pos.level,entry:pos.entry,why:'aperta',tp1:pos.phase===2,t1:pos.t1||null,net:null,pnl:null,eq,margin:P.margin,lev:P.lev,apertaPct:+(g*100).toFixed(2)}); });
+      touched.forEach(c=>{ const long=c.side==='L',en=c.fill, d=long?1:-1;
+        const pos={side:c.side,str:c.L.strength,src:c.L.src,name:c.L.name||('★'.repeat(c.L.strength)),level:c.L.price,entry:en,e0:e,t0:k.t,phase:1,part:0,rem:1,beArmed:false,tp:en*(1+d*P.tpPct/100),tp2:en*(1+d*P.tp2Pct/100),sl:en*(1-d*P.slPct/100)};
+        ps.push(pos); if(long?k.l<=pos.sl:k.h>=pos.sl){ close(pos,k,'stop',pos.sl); } }); } }
+  ps.forEach(pos=>{ const k=ex[ex.length-1],long=pos.side==='L',g=(long?k.c-pos.entry:pos.entry-k.c)/pos.entry; trades.push({t0:pos.t0,tx:null,side:pos.side,str:pos.str,src:pos.src,name:pos.name,level:pos.level,entry:pos.entry,why:'aperta',tp1:pos.phase>=2,tp2:pos.phase>=3,t1:pos.t1||null,t2:pos.t2||null,tbe:pos.tbe||null,net:null,pnl:null,eq,margin:P.margin,lev:P.lev,apertaPct:+(g*100).toFixed(2)}); });
   trades.sort((a,b)=>a.t0-b.t0); return {trades,consumed}; }
 function runSim(){ const c=readCfg(), s2=sets.map(s=>({T:s.T,levels:levelsFor(s,c)})), i0=ex5.findIndex(k=>k.t>=cutT), ex=ex5.slice(Math.max(0,i0-1)); sim=simula(c.p,ex,s2); sim.P=c.p; }
 const byTx=a=>a.slice().sort((x,y)=>x.tx-y.tx||x.t0-y.t0);
@@ -254,12 +261,14 @@ function renderAt(t,full){ revealT=t; const c=readCfg(), arr=candlesAt(t); if(!a
   drawMarkers(t); drawResults(t); drawVP(); $('slider').value=t; $('tnow').textContent=dts(t)+' UTC'; }
 function drawMarkers(t){ const mk=[]; if(sim){ const b=x=>Math.floor(x/MS[TF])*MS[TF]/1000;
   sim.trades.forEach(r=>{ if(r.t0>t) return; mk.push({time:b(r.t0),position:r.side==='L'?'belowBar':'aboveBar',color:r.side==='L'?'#26a69a':'#ef5350',shape:r.side==='L'?'arrowUp':'arrowDown',text:(r.side==='L'?'L ':'S ')+fp(r.level)});
-    if(r.t1&&r.t1<=t) mk.push({time:b(r.t1),position:r.side==='L'?'aboveBar':'belowBar',color:'#f6c453',shape:'circle',text:'TP'});
+    if(r.t1&&r.t1<=t) mk.push({time:b(r.t1),position:r.side==='L'?'aboveBar':'belowBar',color:'#f6c453',shape:'circle',text:r.t2?'TP1':'TP'});
+    if(r.t2&&r.t2<=t) mk.push({time:b(r.t2),position:r.side==='L'?'aboveBar':'belowBar',color:'#ffd77a',shape:'circle',text:'TP2'});
+    if(r.tbe&&r.tbe<=t&&!(r.t1&&r.t1<=r.tbe)) mk.push({time:b(r.tbe),position:r.side==='L'?'aboveBar':'belowBar',color:'#8591a3',shape:'circle',text:'→BE'});
     if(r.tx&&r.tx<=t) mk.push({time:b(r.tx),position:r.side==='L'?'aboveBar':'belowBar',color:r.why==='stop'?'#ef5350':'#8591a3',shape:'square',text:r.why==='stop'?'SL':r.why==='livello'?'runner':r.why==='tp'?'fine':'BE'}); });
   mk.sort((a,b)=>a.time-b.time); } const k=JSON.stringify(mk); if(k!==markKey){ markKey=k; cs.setMarkers(mk); } }
 const usd=x=>(x>=0?'+':'−')+Math.abs(x).toLocaleString('it-IT',{maximumFractionDigits:2,minimumFractionDigits:2});
-function floating(r,t){ const px=shownArr.length?shownArr[shownArr.length-1].c:r.entry, dir=r.side==='L'?1:-1, g=(px-r.entry)/r.entry*dir, P=sim.P;
-  let f=(r.t1&&r.t1<=t)?P.quotaTp*P.tpPct/100+(1-P.quotaTp)*g:g; f=Math.max(f,-1/r.lev); return {f,pnl:f*r.margin*r.lev}; }
+const trState=(r,t,P)=>{ const full=r.margin*r.lev; let real=0,rem=1; if(r.t1&&r.t1<=t){ real+=P.quotaTp*P.tpPct/100*full; rem-=P.quotaTp; } if(r.t2&&r.t2<=t){ real+=P.q2*P.tp2Pct/100*full; rem-=P.q2; } return {real,rem,full}; };
+function floating(r,t){ const P=sim.P, st=trState(r,t,P), px=shownArr.length?shownArr[shownArr.length-1].c:r.entry, dir=r.side==='L'?1:-1, g=Math.max((px-r.entry)/r.entry*dir,-1/r.lev), cur=st.rem*g*st.full; return {real:st.real,cur,rem:st.rem,pnl:st.real+cur}; }
 function drawEq(cl,eq0,t){ const c=$('eqc'); if(!sim||!cl.length){ c.style.display='none'; return; } c.style.display='block'; const w=c.clientWidth,h=c.clientHeight,d=devicePixelRatio||1;
   if(c.width!==Math.round(w*d)){ c.width=Math.round(w*d); c.height=Math.round(h*d); } const g=c.getContext('2d'); g.setTransform(d,0,0,d,0,0); g.clearRect(0,0,w,h);
   const pts=[[cutT,eq0],...cl.map(r=>[r.tx,r.eq])]; let lo=Math.min(eq0,...pts.map(p=>p[1])),hi=Math.max(eq0,...pts.map(p=>p[1])); if(hi-lo<1){ hi+=1; lo-=1; } const t0=cutT,t1=Math.max(t,cutT+36e5), X=x=>10+(x-t0)/(t1-t0)*(w-70), Y=y=>h-16-(y-lo)/(hi-lo)*(h-32);
@@ -272,7 +281,7 @@ const priceAt=m=>{ let lo=0,hi=ex5.length; while(lo<hi){ const x=(lo+hi)>>1; if(
 const mkey=ms=>{ const d=new Date(ms); return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0'); };
 function conto(t){ const P=sim.P, cap=P.capitale, full=P.margin*P.lev, days=[]; let prev=cap, peak=cap;
   for(let m=Math.floor(cutT/DAY)*DAY+DAY;m<=t;m+=DAY){ const px=priceAt(m); if(px==null) break; let real=0,cur=0,open=0;
-    sim.trades.forEach(r=>{ if(r.t0>=m) return; if(r.tx&&r.tx<=m){ real+=r.pnl; return; } open++; const dir=r.side==='L'?1:-1, g=Math.max((px-r.entry)/r.entry*dir,-1/r.lev), tp=r.t1&&r.t1<=m, q=tp?1-P.quotaTp:1; if(tp) real+=P.quotaTp*P.tpPct/100*full; cur+=q*g*full; });
+    sim.trades.forEach(r=>{ if(r.t0>=m) return; if(r.tx&&r.tx<=m){ real+=r.pnl; return; } open++; const st=trState(r,m,P), dir=r.side==='L'?1:-1, g=Math.max((px-r.entry)/r.entry*dir,-1/r.lev); real+=st.real; cur+=st.rem*g*st.full; });
     const eq=cap+real+cur; peak=Math.max(peak,eq); const chg=(eq-prev)/prev*100, dd=(peak-eq)/peak*100, used=open*P.margin, al=[];
     if(eq<=0) al.push('CONTO PERSO'); if(-chg>num('ddD')) al.push('perdita giornaliera '+(-chg).toFixed(1)+'% oltre il limite'); if(dd>num('ddA')) al.push('drawdown conto '+dd.toFixed(1)+'% oltre il limite'); if(used>cap) al.push('margine usato '+Math.round(used).toLocaleString('it-IT')+' oltre il totale');
     days.push({m,eq,chg,dd,open,used,al}); prev=eq; if(eq<=0) break; }
@@ -280,10 +289,9 @@ function conto(t){ const P=sim.P, cap=P.capitale, full=P.margin*P.lev, days=[]; 
 function renderOps(tr,t,P){ if(!tr.length) return '<div class="k">Nessun livello ancora toccato.</div>';
   const c=x=>x==null?'–':`<span class="${x>=0?'up':'dn'}">${usd(x)}</span>`;
   return '<table><tr><th>Ingresso (UTC)</th><th>Lato</th><th>Livello</th><th>Posizione attiva</th><th>TP/SL realizzato</th><th>TP/SL in corso</th><th>Stato</th><th>Uscita (UTC)</th><th>P&amp;L totale</th><th>Capitale alla chiusura</th></tr>'+tr.slice().reverse().map(r=>{ const open=!(r.tx&&r.tx<=t), full=r.margin*r.lev; let att,real,cur,tot;
-    if(open){ const px=shownArr.length?shownArr[shownArr.length-1].c:r.entry, dir=r.side==='L'?1:-1, g=Math.max((px-r.entry)/r.entry*dir,-1/r.lev), tp=r.t1&&r.t1<=t, q=tp?1-P.quotaTp:1;
-      att=Math.round(full*q).toLocaleString('it-IT')+' ('+Math.round(q*100)+'%)'; real=tp?P.quotaTp*P.tpPct/100*full:0; cur=q*g*full; tot=real+cur; }
+    if(open){ const f=floating(r,t); att=Math.round(full*f.rem).toLocaleString('it-IT')+' ('+Math.round(f.rem*100)+'%)'; real=f.real; cur=f.cur; tot=f.pnl; }
     else { att='chiusa'; real=r.pnl; cur=null; tot=r.pnl; }
-    return `<tr><td>${dts(r.t0)}</td><td class="${r.side==='L'?'up':'dn'}">${r.side==='L'?'LONG':'SHORT'}</td><td>${fp(r.level)} <span class="k">${esc(r.name)}</span></td><td>${att}</td><td>${open&&!real?'–':c(real)}${open&&real?' <span class="k">TP</span>':''}</td><td>${c(cur)}${open?' <span class="k">flott.</span>':''}</td><td>${open?'aperta'+(r.t1&&r.t1<=t?' · runner a BE':''):r.why}</td><td>${open?'–':dts(r.tx)}</td><td>${c(tot)}</td><td>${open?'–':Math.round(r.eq).toLocaleString('it-IT')}</td></tr>`; }).join('')+'</table>'; }
+    return `<tr><td>${dts(r.t0)}</td><td class="${r.side==='L'?'up':'dn'}">${r.side==='L'?'LONG':'SHORT'}</td><td>${fp(r.level)} <span class="k">${esc(r.name)}</span></td><td>${att}</td><td>${open&&!real?'–':c(real)}${open&&real?' <span class="k">'+(r.t2&&r.t2<=t?'TP1+TP2':'TP1')+'</span>':''}</td><td>${c(cur)}${open?' <span class="k">flott.</span>':''}</td><td>${open?'aperta'+(r.t1&&r.t1<=t?' · runner a BE':(r.tbe&&r.tbe<=t?' · stop a BE':'')):r.why+(r.beEarly?' (BE anticipato)':'')}</td><td>${open?'–':dts(r.tx)}</td><td>${c(tot)}</td><td>${open?'–':Math.round(r.eq).toLocaleString('it-IT')}</td></tr>`; }).join('')+'</table>'; }
 function renderMonths(cl,P,days){ if(!cl.length) return '<div class="k">Nessuna operazione chiusa.</div>'; const M={}, srt=byTx(cl); let run=P.capitale;
   srt.forEach(r=>{ const k=mkey(r.tx), m=M[k]||(M[k]={k,n:0,w:0,st:0,tp:0,L:0,S:0,pnl:0,best:-1e18,worst:1e18,start:run}); m.n++; if(r.pnl>0) m.w++; if(r.why==='stop'||r.why==='liquidata') m.st++; if(r.tp1) m.tp++; r.side==='L'?m.L++:m.S++; m.pnl+=r.pnl; m.best=Math.max(m.best,r.pnl); m.worst=Math.min(m.worst,r.pnl); run+=r.pnl; m.end=run; });
   const dm={}; days.forEach(d=>{ const k=mkey(d.m-1); const x=dm[k]||(dm[k]={w:0,dd:0}); x.w=Math.min(x.w,d.chg); x.dd=Math.max(x.dd,d.dd); });
