@@ -136,7 +136,8 @@ const status=(t,err)=>{ $('status').textContent=t||''; $('status').style.color=e
 /* ---------- grafico ---------- */
 ch=LightweightCharts.createChart($('chart'),{layout:{background:{color:'transparent'},textColor:'#8591a3'},grid:{vertLines:{color:'#1c222c'},horzLines:{color:'#1c222c'}},rightPriceScale:{borderColor:'#242b36'},timeScale:{borderColor:'#242b36',timeVisible:true,rightOffset:10},autoSize:true,crosshair:{mode:0}});
 cs=ch.addCandlestickSeries({upColor:'#26a69a',downColor:'#ef5350',borderVisible:false,wickUpColor:'#26a69a',wickDownColor:'#ef5350',priceLineVisible:false});
-window._ch=ch; const dsg=Disegni.init({host:$('chartwrap'),panel:$('chartwrap'),chart:ch,series:cs,getCands:()=>shownArr,tfms:()=>MS[TF],key:'disegni_'+SYM,oldKeys:TFS.map(t=>'disegni_'+SYM+'_'+t),pf:fp,label:SYM,enabled:()=>true,onLevels:L=>L.forEach(x=>addMan(x.p,x.n))});
+window._ch=ch; const readCfgOne=()=>chk('one');
+const dsg=Disegni.init({host:$('chartwrap'),panel:$('chartwrap'),chart:ch,series:cs,getCands:()=>shownArr,tfms:()=>MS[TF],key:'disegni_'+SYM,oldKeys:TFS.map(t=>'disegni_'+SYM+'_'+t),pf:fp,label:SYM,enabled:()=>true,isDead:p=>!!(sim&&mode==='run'&&readCfgOne()&&sim.consumed.some(x=>x.t<=revealT&&x.t>=cutT&&Math.abs(x.p/p-1)<=0.002)),deadKey:()=>sim&&mode==='run'?sim.consumed.filter(x=>x.t<=revealT).length+'|'+revealT:'',onLevels:L=>L.forEach(x=>addMan(x.p,x.n))});
 ZoneTools.drag({wrap:$('chart'),chart:ch,series:cs,blocked:()=>mode!=='prep'||clickAdd||cutPick||!!tool||dsg.isDrawing(),
   items:()=>plm.map(x=>({price:()=>x.m.price,set:p=>{ x.m.price=p; x.line.applyOptions({price:p}); },end:()=>{ saveMan(); drawMan(); lastKey=''; redraw(true); }}))});
 const toC=k=>({time:k.t/1000,open:k.o,high:k.h,low:k.l,close:k.c});
