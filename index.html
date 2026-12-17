@@ -133,6 +133,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
 <script src="analisi.js"></script>
+<script src="disegni.js"></script>
 <script>
 let saved=null; try{saved=localStorage.getItem('mercato4h');}catch(e){}
 const QS=new URLSearchParams(location.search);
@@ -317,14 +318,25 @@ function startLive(){
 }
 // ---------- livelli supporto/resistenza (da analisi_livelli.py -> levels_'+BASE+'.json) ----------
 let lvLines=[], vwSeries=[];
-let lvSets=[], lvFile=null, curLevels=[];
-const KEY='livelli_'+SYM+'_'+TF;                  // serie salvate su questo dispositivo
-const loadStore=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){return [];}};
-function saveStore(arr){ // massimo 8 serie; i VWAP/medie si tengono solo nelle ultime 3 (per spazio)
+let lvSets=[], lvFile=null, curLevels=[], allLv=[];
+const TFS=Analisi.TFLIST, KEY='livelli_'+SYM+'_'+TF, keyOf=t=>'livelli_'+SYM+'_'+t;   // serie salvate su questo dispositivo, una per timeframe
+const loadTf=t=>{try{return JSON.parse(localStorage.getItem(keyOf(t))||'[]');}catch(e){return [];}};
+const loadStore=()=>loadTf(TF);
+function saveTf(t,arr){ // massimo 8 serie; i VWAP/medie si tengono solo nelle ultime 3 (per spazio)
   arr=arr.slice(-8).map((d,i,a)=>i<a.length-3?{...d,vwaps:[]}:d);
-  for(let tries=0;tries<8;tries++){ try{localStorage.setItem(KEY,JSON.stringify(arr));return arr;}catch(e){arr=arr.slice(1);} }
+  for(let tries=0;tries<8;tries++){ try{localStorage.setItem(keyOf(t),JSON.stringify(arr));return arr;}catch(e){arr=arr.slice(1);} }
   return arr;
 }
+const saveStore=arr=>saveTf(TF,arr);
+const tfShow=()=>{try{return JSON.parse(localStorage.getItem('tfshow_'+SYM)||'{}');}catch(e){return {};}};
+// tutte le zone di tutti i timeframe (la serie scelta per questo TF, l'ultima per gli altri), ognuna con la sua etichetta di TF
+function buildAll(){ const sh=tfShow(), out=[], has={};
+  TFS.forEach(t=>{ let arr,set; if(t===TF){ arr=lvSets; set=arr.find(x=>x.generated===lvFile)||arr[0]; } else { arr=loadTf(t); let f=null; try{f=localStorage.getItem('lvfile_'+keyOf(t));}catch(e){} set=arr.find(x=>x.generated===f)||arr[arr.length-1]; }
+    has[t]=set?set.levels.length:null; if(!set||sh[t]===false) return;
+    set.levels.forEach(L=>out.push({L,tf:t,set,arr,price:L.price,strength:L.strength,manual:L.manual,score:L.score,reasons:L.reasons})); });
+  return {out,has}; }
+function addUserLevel(price,name){ const d=lvSets.find(x=>x.generated===lvFile)||lvSets[0]; if(!d||!(price>0)) return;
+  d.levels.push({price:+(+price).toPrecision(7),score:null,strength:3,manual:true,reasons:[{name:name||'livello tuo',n:1,pts:0}]}); lvSets=saveStore(lvSets); drawLevels(); }
 function fillSel(){
   const sel=$('lvSel');
   sel.innerHTML=lvSets.map((s,i)=>`<option value="${s.generated}">${dtf(Date.parse(s.generated))} · ${s.levels.length} livelli · prezzo ${fmt(s.price,pdec(s.price))}${i===0?' · primi':''}</option>`).join('');
@@ -352,12 +364,13 @@ async function drawLevels(){
     lvLines.forEach(l=>S.candle.removePriceLine(l)); lvLines=[];
     genMs=Date.parse(d.generated); genPrice=d.price; setTimeout(placeVL,0);
     const px=spot.length?spot.at(-1).c:d.price;
-    d.levels.forEach(L=>{
+    allLv=buildAll().out;
+    allLv.forEach(L=>{
       const res=L.price>px, col=L.manual?'#f2f2f2':res?'#ef5350':'#26a69a';
       lvLines.push(S.candle.createPriceLine({
         price:L.price,color:col,lineWidth:L.manual?2:L.strength>=3?3:L.strength===2?2:1,
         lineStyle:L.manual?1:L.strength>=3?0:2,axisLabelVisible:true,
-        title:L.manual?'✎ tuo':(res?'R ':'S ')+'★'.repeat(L.strength)
+        title:(L.manual?'✎ ':(res?'R ':'S ')+'★'.repeat(L.strength)+' ')+L.tf
       }));
     });
     vwSeries.forEach(s=>panels.price.removeSeries(s)); vwSeries=[];
@@ -371,66 +384,69 @@ async function drawLevels(){
       s.setData(pts); vwSeries.push(s);
     });
     const c=d.context||{};
-    setTimeout(renderReport,0); $('lvInfo').textContent='livelli: '+d.levels.length+' · calcolati '+d.generated.replace('T',' ').slice(0,16)+' UTC'+(c.funding_pct!=null?` · funding ${c.funding_pct}% · OI ${c.oi_var_pct>=0?'+':''}${c.oi_var_pct}% (${c.oi_finestra}) · L/S ${c.long_short_account}`:'');
+    setTimeout(renderReport,0); $('lvInfo').textContent='livelli: '+allLv.length+' (tutti i TF) · calcolati '+d.generated.replace('T',' ').slice(0,16)+' UTC'+(c.funding_pct!=null?` · funding ${c.funding_pct}% · OI ${c.oi_var_pct>=0?'+':''}${c.oi_var_pct}% (${c.oi_finestra}) · L/S ${c.long_short_account}`:'');
   }catch(e){ $('lvInfo').textContent='errore livelli: '+e.message; }
 }
 // ---------- dettaglio al passaggio del mouse sulle etichette dei livelli ----------
 (function(){
   const pc=$('c_price'),panel=pc.parentElement,tip=document.createElement('div');tip.id='lvTip';panel.appendChild(tip);
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function place(x,y,axisW,r){ const tw=tip.offsetWidth,th=tip.offsetHeight; tip.style.display='block';
+    tip.style.left=Math.max(4,Math.min(axisW?x-tw-10:x+14,r.width-tw-4))+'px'; tip.style.top=Math.max(4,Math.min(y-th/2,r.height-th-4))+'px'; }
   function show(L,x,y,axisW,r){
     const px=spot.length?spot.at(-1).c:L.price,res=L.price>px,dist=(L.price-px)/px*100;
+    if(L.manual){ tip.innerHTML=`<h4>Livello tuo ${fmt(L.price,pdec(L.price))} · ${L.tf}</h4><div class="m">${sgn(dist,2)}% dal prezzo ora (${fmt(px,pdec(px))}). Lo hai messo tu: modificalo o eliminalo da «✎ Modifica livelli».</div>`; tip.style.display='block'; place(x,y,axisW,r); return; }
     const rows=(L.reasons||[]).map(r=>`<tr><td>${esc(r.name)}${r.n>1?' × '+r.n:''}</td><td>${r.pts} pt</td></tr>`).join('');
-    const ST=Analisi.PROF[TF].st,lim=L.strength>=3?ST[1]+' punti o più':L.strength===2?'da '+ST[0]+' a '+(ST[1]-1)+' punti':'da 3 a '+(ST[0]-1)+' punti';
-    if(L.manual){ tip.innerHTML=`<h4>Livello tuo ${fmt(L.price,pdec(L.price))}</h4><div class="m">${sgn(dist,2)}% dal prezzo ora (${fmt(px,pdec(px))}). Lo hai messo tu: modificalo o eliminalo da «✎ Modifica livelli».</div>`; tip.style.display='block';
-      const tw=tip.offsetWidth,th=tip.offsetHeight; tip.style.left=Math.max(4,Math.min(axisW?x-tw-10:x+14,r.width-tw-4))+'px'; tip.style.top=Math.max(4,Math.min(y-th/2,r.height-th-4))+'px'; return; }
-    tip.innerHTML=`<h4>${res?'Resistenza':'Supporto'} ${fmt(L.price,pdec(L.price))} · ${'★'.repeat(L.strength)}</h4>
+    const PR=Analisi.PROF[L.tf]||Analisi.PROF[TF],ST=PR.st,lim=L.strength>=3?ST[1]+' punti o più':L.strength===2?'da '+ST[0]+' a '+(ST[1]-1)+' punti':'da 3 a '+(ST[0]-1)+' punti';
+    tip.innerHTML=`<h4>${res?'Resistenza':'Supporto'} ${fmt(L.price,pdec(L.price))} · ${'★'.repeat(L.strength)} · zona del ${L.tf}</h4>
       <div class="m">${sgn(dist,2)}% dal prezzo ora (${fmt(px,pdec(px))})</div>
       ${rows?`<table>${rows}</table><div>Totale <b>${L.score!=null?L.score:'?'} punti</b> → ${'★'.repeat(L.strength)} (${lim})</div>`
             :'<div class="m">Dettaglio delle fonti non disponibile per questa serie.</div>'}
-      <div class="m" style="margin-top:4px">Fonti: pivot (massimi e minimi) di più timeframe, il più alto pesa di più (1-3 pt); POC volume 3, nodi di volume 2; Fibonacci 2 (0.618 dell'ultimo leg 3); proiezioni ABC 3, punti A e B 2; minimo del ciclo 3; VWAP ancorati 3; medie mobili 1-3; numeri tondi 1-2. Si sommano le fonti nella stessa zona (±${(Analisi.PROF[TF].tol*100).toFixed(1)}% per questo timeframe). Per questo timeframe: ★ 3-${Analisi.PROF[TF].st[0]-1} pt · ★★ ${Analisi.PROF[TF].st[0]}-${Analisi.PROF[TF].st[1]-1} pt · ★★★ ${Analisi.PROF[TF].st[1]}+ pt.</div>`;
-    tip.style.display='block';
-    const tw=tip.offsetWidth,th=tip.offsetHeight;
-    tip.style.left=Math.max(4,Math.min(axisW?x-tw-10:x+14,r.width-tw-4))+'px';
-    tip.style.top=Math.max(4,Math.min(y-th/2,r.height-th-4))+'px';
+      <div class="m" style="margin-top:4px">Fonti: pivot (massimi e minimi) di più timeframe, il più alto pesa di più (1-3 pt); POC volume 3, nodi di volume 2; Fibonacci 2 (0.618 dell'ultimo leg 3); proiezioni ABC 3, punti A e B 2; minimo del ciclo 3; VWAP ancorati 3; medie mobili 1-3; numeri tondi 1-2. Si sommano le fonti nella stessa zona (±${(PR.tol*100).toFixed(1)}% per il ${L.tf}). Per il ${L.tf}: ★ 3-${ST[0]-1} pt · ★★ ${ST[0]}-${ST[1]-1} pt · ★★★ ${ST[1]}+ pt.</div>`;
+    place(x,y,axisW,r);
   }
   const hide=()=>{tip.style.display='none';};
   pc.addEventListener('mouseleave',hide);
   pc.addEventListener('mousemove',e=>{
-    if(!curLevels.length){hide();return;}
+    if(!allLv.length){hide();return;}
     const r=pc.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
     const axisW=panels.price.priceScale('right').width(),onAxis=x>r.width-axisW;
     let best=null,bd=1e9;
-    curLevels.forEach(L=>{const yy=S.candle.priceToCoordinate(L.price);if(yy==null)return;const d=Math.abs(yy-y);if(d<bd){bd=d;best=L;}});
+    allLv.forEach(L=>{const yy=S.candle.priceToCoordinate(L.price);if(yy==null)return;const d=Math.abs(yy-y);if(d<bd){bd=d;best=L;}});
     if(best&&bd<=(onAxis?9:5)) show(best,onAxis?r.width-axisW:x,y,onAxis?axisW:0,r); else hide();
   });
 })();
-// ---------- modifica a mano dei livelli: elimina quelli calcolati, aggiungi i tuoi ----------
+// ---------- modifica a mano dei livelli: elimina quelli calcolati (di qualsiasi TF), aggiungi i tuoi ----------
 (function(){
   const ed=document.createElement('div'); ed.id='lvEd';
-  ed.style.cssText='display:none;position:fixed;right:10px;top:64px;width:310px;max-height:78vh;overflow:auto;z-index:60;background:#151a22;border:1px solid #2a3340;border-radius:8px;padding:10px;font-size:12px;box-shadow:0 6px 24px #000a;color:#d7dde6';
-  document.body.appendChild(ed); let clickAdd=false;
+  ed.style.cssText='display:none;position:fixed;right:10px;top:64px;width:330px;max-height:78vh;overflow:auto;z-index:60;background:#151a22;border:1px solid #2a3340;border-radius:8px;padding:10px;font-size:12px;box-shadow:0 6px 24px #000a;color:#d7dde6';
+  document.body.appendChild(ed); let clickAdd=false, busy='';
   const cur=()=>lvSets.find(x=>x.generated===lvFile)||lvSets[0];
-  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const persist=()=>{ lvSets=saveStore(lvSets); drawLevels(); open(); };
-  function open(){ const d=cur(); if(!d){ return; } ed.style.display='block'; const px=spot.length?spot.at(-1).c:d.price;
-    const ix=d.levels.map((L,i)=>[L,i]).sort((a,b)=>b[0].price-a[0].price);
-    ed.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b>✎ Modifica livelli</b><button id="lvEdX">✕</button></div>
-      <div class="k" style="margin:4px 0">Serie del ${esc(d.generated.replace('T',' ').slice(0,16))} UTC · ${d.levels.length} livelli. Le modifiche restano salvate su questo dispositivo.</div>
-      <div style="display:flex;gap:4px;flex-wrap:wrap;margin:6px 0"><input id="lvEdP" type="number" step="any" placeholder="prezzo tuo" style="width:100px"><button id="lvEdA">+ Aggiungi</button><button id="lvEdC" class="${clickAdd?'on':''}">${clickAdd?'Tocca il grafico…':'+ con un clic sul grafico'}</button></div>
+  const persistW=w=>{ if(w.tf===TF) lvSets=saveStore(lvSets); else try{ localStorage.setItem(keyOf(w.tf),JSON.stringify(w.arr)); }catch(e){} };
+  const sameSets=()=>{ const m=new Map(); allLv.forEach(w=>m.set(w.set,w)); return [...m.values()]; };
+  const redo=()=>drawLevels().then(open);
+  function open(){ const d=cur(); if(!d) return; ed.style.display='block'; const px=spot.length?spot.at(-1).c:d.price, B=buildAll(), sh=tfShow();
+    const ix=allLv.map((L,i)=>[L,i]).sort((a,b)=>b[0].price-a[0].price);
+    ed.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b>✎ Zone di tutti i timeframe</b><button id="lvEdX">✕</button></div>
+      <div style="margin:6px 0;display:flex;gap:8px;flex-wrap:wrap">${TFS.map(t=>`<label style="white-space:nowrap"><input type="checkbox" data-tf="${t}" ${sh[t]!==false?'checked':''}> ${t}${B.has[t]==null?` <button data-calc="${t}" title="Calcola le zone di questo timeframe">${busy===t?'…':'calcola'}</button>`:` <span class="k">(${B.has[t]})</span>`}</label>`).join('')}</div>
+      <div class="k" style="margin:4px 0">Le zone di ogni timeframe restano sul grafico, con l'etichetta del TF vicino alle stelle. Le modifiche restano salvate su questo dispositivo.</div>
+      <div style="display:flex;gap:4px;flex-wrap:wrap;margin:6px 0"><input id="lvEdP" type="number" step="any" placeholder="prezzo tuo" style="width:100px"><button id="lvEdA">+ Aggiungi (${TF})</button><button id="lvEdC" class="${clickAdd?'on':''}">${clickAdd?'Tocca il grafico…':'+ con un clic sul grafico'}</button></div>
       <div style="display:flex;gap:4px;flex-wrap:wrap;margin:6px 0"><button id="lvEdKeep">Elimina i calcolati</button><button id="lvEdAll">Cancella tutto</button></div>
-      <table style="width:100%;border-collapse:collapse">${ix.map(([L,i])=>`<tr><td style="padding:2px 4px;color:${L.manual?'#f2f2f2':L.price>px?'#ef5350':'#26a69a'}">${L.manual?'✎':'★'.repeat(L.strength)}</td><td><input type="number" step="any" data-p="${i}" value="${L.price}" style="width:100px"></td><td class="k">${((L.price-px)/px*100).toFixed(2)}%</td><td><button data-x="${i}" title="Elimina questo livello">✕</button></td></tr>`).join('')}</table>`; }
-  function add(pr){ const d=cur(); if(!d||!(pr>0)) return; d.levels.push({price:+(+pr).toPrecision(7),score:null,strength:3,manual:true,reasons:[{name:'livello tuo',n:1,pts:0}]}); persist(); }
-  ed.addEventListener('click',e=>{ const t=e.target,d=cur(); if(!d) return;
+      <table style="width:100%;border-collapse:collapse">${ix.map(([L,i])=>`<tr><td style="padding:2px 4px;color:${L.manual?'#f2f2f2':L.price>px?'#ef5350':'#26a69a'};white-space:nowrap">${L.manual?'✎':'★'.repeat(L.strength)} <span class="k">${L.tf}</span></td><td><input type="number" step="any" data-p="${i}" value="${L.price}" style="width:98px"></td><td class="k">${((L.price-px)/px*100).toFixed(2)}%</td><td><button data-x="${i}" title="Elimina questa zona">✕</button></td></tr>`).join('')}</table>`; }
+  function add(pr){ if(!(pr>0)) return; addUserLevel(pr,'livello tuo'); setTimeout(open,50); }
+  ed.addEventListener('click',e=>{ const t=e.target;
     if(t.id==='lvEdX'){ ed.style.display='none'; clickAdd=false; return; }
     if(t.id==='lvEdA'){ add(+$('lvEdP').value); return; }
     if(t.id==='lvEdC'){ clickAdd=!clickAdd; open(); return; }
-    if(t.id==='lvEdKeep'){ if(confirm('Eliminare tutti i livelli calcolati e tenere solo i tuoi?')){ d.levels=d.levels.filter(L=>L.manual); persist(); } return; }
-    if(t.id==='lvEdAll'){ if(confirm('Cancellare tutti i livelli di questa serie?')){ d.levels=[]; persist(); } return; }
-    if(t.dataset.x!=null){ d.levels.splice(+t.dataset.x,1); persist(); } });
-  ed.addEventListener('change',e=>{ const t=e.target,d=cur(); if(t.dataset.p!=null&&d){ const v=+t.value; if(v>0){ const L=d.levels[+t.dataset.p]; L.price=+v.toPrecision(7); L.manual=true; L.strength=L.strength||3; L.reasons=[{name:'livello tuo',n:1,pts:0}]; persist(); } } });
+    if(t.id==='lvEdKeep'){ if(confirm('Eliminare tutte le zone calcolate (dei timeframe mostrati) e tenere solo le tue?')){ sameSets().forEach(w=>{ w.set.levels=w.set.levels.filter(L=>L.manual); persistW(w); }); redo(); } return; }
+    if(t.id==='lvEdAll'){ if(confirm('Cancellare tutte le zone dei timeframe mostrati?')){ sameSets().forEach(w=>{ w.set.levels=[]; persistW(w); }); redo(); } return; }
+    if(t.dataset.calc){ const tf=t.dataset.calc; busy=tf; open(); Analisi.analizza(SYM,tf).then(d=>{ const arr=loadTf(tf); arr.push(d); saveTf(tf,arr); try{localStorage.setItem('lvfile_'+keyOf(tf),d.generated);}catch(e){} busy=''; redo(); }).catch(err=>{ busy=''; alert('Calcolo non riuscito: '+err.message); open(); }); return; }
+    if(t.dataset.x!=null){ const w=allLv[+t.dataset.x]; if(w){ const k=w.set.levels.indexOf(w.L); if(k>=0) w.set.levels.splice(k,1); persistW(w); redo(); } } });
+  ed.addEventListener('change',e=>{ const t=e.target;
+    if(t.dataset.tf){ const sh=tfShow(); sh[t.dataset.tf]=t.checked; try{localStorage.setItem('tfshow_'+SYM,JSON.stringify(sh));}catch(err){} redo(); return; }
+    if(t.dataset.p!=null){ const w=allLv[+t.dataset.p], v=+t.value; if(w&&v>0){ w.L.price=+v.toPrecision(7); w.L.manual=true; w.L.strength=w.L.strength||3; w.L.reasons=[{name:'livello tuo',n:1,pts:0}]; persistW(w); redo(); } } });
   panels.price.subscribeClick(p=>{ if(!clickAdd||!p.point) return; const pr=S.candle.coordinateToPrice(p.point.y); clickAdd=false; if(pr!=null) add(pr); });
-  const b=document.createElement('button'); b.id='btnEdLv'; b.textContent='✎ Modifica livelli'; b.title='Elimina i livelli calcolati o aggiungi i tuoi: a prezzo scritto o con un clic sul grafico'; b.onclick=()=>{ ed.style.display==='block'?(ed.style.display='none'):open(); };
+  const b=document.createElement('button'); b.id='btnEdLv'; b.textContent='✎ Modifica livelli'; b.title='Zone di tutti i timeframe: elimina quelle calcolate o aggiungi le tue (prezzo scritto o clic sul grafico)'; b.onclick=()=>{ ed.style.display==='block'?(ed.style.display='none'):open(); };
   $('btnProva').after(b);
 })();
 // ---------- riga verticale: candela in cui i livelli sono stati impostati ----------
@@ -487,116 +503,10 @@ document.addEventListener('fullscreenchange',()=>{ if(!document.fullscreenElemen
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&fsBox) toggleFS(fsBox,fsBox.querySelector('.fsb')); });
 
 
-// ---------- strumenti di disegno sul grafico del prezzo ----------
-(function(){
-  const host=$('c_price'), panel=host.parentElement, ts=panels.price.timeScale();
-  const cvs=document.createElement('canvas'); cvs.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;z-index:3;pointer-events:none;touch-action:none';
-  host.style.position='relative'; host.appendChild(cvs); const g=cvs.getContext('2d');
-  const KEY='disegni_'+SYM+'_'+TF;
-  let list=[]; try{list=JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){}
-  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(list));}catch(e){}};
-  const TOOLS={
-    trend:{n:2,l:'Linea di tendenza',i:'╱',c:'#f6c453'}, ray:{n:2,l:'Raggio',i:'↗',c:'#5ad1e6'},
-    hline:{n:1,l:'Linea orizzontale',i:'─',c:'#c58af9'}, vline:{n:1,l:'Linea verticale',i:'│',c:'#9be37a'},
-    rect:{n:2,l:'Rettangolo',i:'▭',c:'#4c8dff'}, fibr:{n:2,l:'Fib retracement',i:'Fr',c:'#f6c453'},
-    fibe:{n:3,l:'Fib extension',i:'Fe',c:'#ff9f6b'}, misura:{n:2,l:'Misura (prezzo, %, tempo)',i:'↕',c:'#4c8dff'}
-  };
-  const FR=[0,.236,.382,.5,.618,.786,.886,1], FE=[0,.618,1,1.272,1.618,2,2.618];
-  const FC=['#9aa4b2','#ef5350','#ff9f6b','#f6c453','#26a69a','#5ad1e6','#9aa4b2','#4c8dff'];
-  let tool=null, cur=[], sel=null, hover=null, hits=new Map();
-
-  // --- barra degli strumenti
-  const tb=document.createElement('div'); tb.id='dtb';
-  const hint=document.createElement('div'); hint.id='dhint';
-  const mk=(txt,title,fn)=>{const b=document.createElement('button'); b.textContent=txt; b.title=title; b.onclick=e=>{e.stopPropagation();fn(b);}; return b;};
-  const tog=mk('✏','Strumenti di disegno',()=>{tb.classList.toggle('open'); if(!tb.classList.contains('open')) setTool(null);});
-  const grp=document.createElement('div'); grp.className='grp';
-  const tbtn={};
-  Object.entries(TOOLS).forEach(([k,t])=>{ const b=mk(t.i,t.l,()=>setTool(tool===k?null:k)); tbtn[k]=b; grp.appendChild(b); });
-  const del=mk('🗑','Elimina il disegno selezionato',()=>{ if(sel==null)return; list=list.filter(d=>d.id!==sel); sel=null; save(); upd(); });
-  const clr=mk('⟲','Cancella tutti i disegni',()=>{ if(list.length&&confirm('Cancellare tutti i disegni di '+SYM+' '+TF+'?')){list=[];sel=null;save();upd();} });
-  grp.append(del,clr); tb.append(tog,grp); panel.append(tb,hint);
-  function setTool(k){
-    tool=k; cur=[]; hover=null; Object.entries(tbtn).forEach(([n,b])=>b.classList.toggle('on',n===k));
-    cvs.style.pointerEvents=k?'auto':'none'; cvs.style.cursor=k?'crosshair':'default';
-    hint.style.display=k?'block':'none'; if(k) hint.textContent=TOOLS[k].l+': tocca il punto 1 di '+TOOLS[k].n; upd();
-  }
-  function upd(){ del.disabled=sel==null; sig=''; }
-
-  // --- conversioni grafico <-> dati (il tempo è ancorato alla griglia delle candele)
-  // x del grafico di una candela: calibrato sulle ultime due candele (vale anche per il futuro)
-  function cal(){ if(spot.length<2) return null; const tl=spot.at(-1).t, xl=ts.timeToCoordinate(tl/1000), xp=ts.timeToCoordinate(spot.at(-2).t/1000);
-    if(xl==null||xp==null||xl===xp) return null; return {tl,xl,sp:xl-xp}; }
-  const X=t=>{ const c=cal(); return c?c.xl+(t-c.tl)/H4*c.sp:null; };
-  const Y=p=>S.candle.priceToCoordinate(p);
-  function pt(e){
-    const r=cvs.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top, c=cal(), p=S.candle.coordinateToPrice(y); if(!c||p==null) return null;
-    return {t:c.tl+Math.round((x-c.xl)/c.sp)*H4, p, x, y};
-  }
-  cvs.addEventListener('pointermove',e=>{ if(!tool||!cur.length) return; hover=pt(e); sig=''; });
-  cvs.addEventListener('click',e=>{
-    if(!tool) return; const q=pt(e); if(!q) return; cur.push({t:q.t,p:q.p});
-    if(cur.length>=TOOLS[tool].n){ const d={id:Date.now(),type:tool,pts:cur}; list.push(d); sel=d.id; cur=[]; hover=null; setTool(null); save(); }
-    else hint.textContent=TOOLS[tool].l+': tocca il punto '+(cur.length+1)+' di '+TOOLS[tool].n;
-    upd();
-  });
-  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&tool) setTool(null); if((e.key==='Delete'||e.key==='Backspace')&&sel!=null&&!tool&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) del.click(); });
-  // selezione (modalità cursore): un tocco/click senza trascinamento
-  let dn=null;
-  host.addEventListener('pointerdown',e=>{dn=[e.clientX,e.clientY];},{passive:true});
-  host.addEventListener('pointerup',e=>{
-    if(tool||!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>6||!list.length){dn=null;return;} dn=null;
-    const r=cvs.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top; let best=null,bd=10;
-    hits.forEach((segs,id)=>segs.forEach(([a,b,c,d])=>{ const dx=c-a,dy=d-b,L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,((x-a)*dx+(y-b)*dy)/L)):0,dist=Math.hypot(x-(a+t*dx),y-(b+t*dy)); if(dist<bd){bd=dist;best=id;} }));
-    sel=best; upd();
-  },{passive:true});
-
-  // --- disegno
-  const dur=ms=>{const m=Math.abs(ms)/6e4; return m<90?Math.round(m)+' min':m<2880?(m/60).toFixed(1)+' h':(m/1440).toFixed(1)+' giorni';};
-  const pf=p=>fmt(p,pdec(p));
-  function redraw(){
-    const W=host.clientWidth,Hh=host.clientHeight,dpr=window.devicePixelRatio||1;
-    if(cvs.width!==Math.floor(W*dpr)||cvs.height!==Math.floor(Hh*dpr)){cvs.width=Math.floor(W*dpr);cvs.height=Math.floor(Hh*dpr);}
-    g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,Hh);
-    const aw=panels.price.priceScale('right').width(), PW=W-aw;
-    g.save(); g.beginPath(); g.rect(0,0,PW,Hh); g.clip(); hits=new Map();
-    const all=[...list]; if(tool&&cur.length) all.push({id:'tmp',type:tool,pts:hover?[...cur,{t:hover.t,p:hover.p}]:cur,tmp:true});
-    all.forEach(d=>drawOne(d,PW,Hh));
-    g.restore();
-  }
-  function drawOne(d,PW,Hh){
-    const T=TOOLS[d.type], P=d.pts.map(q=>({x:X(q.t),y:Y(q.p),t:q.t,p:q.p})); if(P.some(q=>q.x==null||q.y==null)) return;
-    const isSel=d.id===sel, col=T.c, segs=[]; hits.set(d.id,segs);
-    g.lineWidth=isSel?2.5:1.5; g.strokeStyle=col; g.fillStyle=col; g.setLineDash(d.tmp?[5,4]:[]); g.font='11px system-ui'; g.textBaseline='middle';
-    const line=(a,b,c,e)=>{g.beginPath();g.moveTo(a,b);g.lineTo(c,e);g.stroke();segs.push([a,b,c,e]);};
-    const tag=(txt,x,y,bg)=>{g.setLineDash([]);const w=g.measureText(txt).width+8;g.fillStyle=bg||'rgba(14,17,22,.88)';g.fillRect(x,y-8,w,16);g.fillStyle='#d7dde6';g.textAlign='left';g.fillText(txt,x+4,y);g.fillStyle=col;};
-    const [a,b,c]=P;
-    if(d.type==='trend'&&b){ line(a.x,a.y,b.x,b.y); }
-    else if(d.type==='ray'&&b){ const dx=b.x-a.x,dy=b.y-a.y; if(Math.abs(dx)<1e-6){ line(a.x,a.y,a.x,dy>=0?Hh:0); } else { const xe=dx>0?PW+50:-50,k=(xe-a.x)/dx; line(a.x,a.y,xe,a.y+dy*k); } }
-    else if(d.type==='hline'){ line(0,a.y,PW,a.y); tag(pf(a.p),Math.max(4,PW-70),a.y-12); }
-    else if(d.type==='vline'){ line(a.x,0,a.x,Hh); }
-    else if(d.type==='rect'&&b){ const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y),w=Math.abs(b.x-a.x),hh=Math.abs(b.y-a.y); g.globalAlpha=.12;g.fillRect(x,y,w,hh);g.globalAlpha=1;
-      line(x,y,x+w,y);line(x+w,y,x+w,y+hh);line(x+w,y+hh,x,y+hh);line(x,y+hh,x,y); }
-    else if(d.type==='fibr'&&b){ const x0=Math.min(a.x,b.x), lv=FR.map(f=>({f,p:b.p+(a.p-b.p)*f}));
-      lv.forEach((L,i)=>{ const y=Y(L.p); if(y==null)return; L.y=y; if(i){ g.globalAlpha=.07; g.fillStyle=FC[i]; g.fillRect(x0,Math.min(y,lv[i-1].y),PW-x0,Math.abs(y-lv[i-1].y)); g.globalAlpha=1; } });
-      lv.forEach((L,i)=>{ if(L.y==null)return; g.strokeStyle=FC[i]; g.lineWidth=isSel?2:1.2; line(x0,L.y,PW,L.y); tag(`${L.f} · ${pf(L.p)}`,x0+4,L.y-9); });
-      g.strokeStyle=col; g.setLineDash([4,4]); g.lineWidth=1; g.beginPath(); g.moveTo(a.x,a.y); g.lineTo(b.x,b.y); g.stroke(); }
-    else if(d.type==='fibe'&&b){ const pc=c||b, base=pc.p, ext=b.p-a.p;
-      g.setLineDash([4,4]); g.lineWidth=1; g.beginPath(); g.moveTo(a.x,a.y); g.lineTo(b.x,b.y); if(c) g.lineTo(c.x,c.y); g.stroke();
-      if(c){ g.setLineDash([]); FE.forEach((f,i)=>{ const p=base+ext*f, y=Y(p); if(y==null)return; g.strokeStyle=FC[i%FC.length]; g.lineWidth=isSel?2:1.2; line(c.x,y,PW,y); tag(`${f} · ${pf(p)}`,c.x+4,y-9); }); } }
-    else if(d.type==='misura'&&b){ const up=b.p>=a.p, cc=up?'#26a69a':'#ef5350', x=Math.min(a.x,b.x),y=Math.min(a.y,b.y),w=Math.abs(b.x-a.x),hh=Math.abs(b.y-a.y);
-      g.fillStyle=cc; g.globalAlpha=.16; g.fillRect(x,y,w,hh); g.globalAlpha=1; g.strokeStyle=cc; g.lineWidth=isSel?2.5:1.5;
-      line(a.x,a.y,b.x,b.y); line(x,y,x+w,y); line(x+w,y,x+w,y+hh); line(x+w,y+hh,x,y+hh); line(x,y+hh,x,y);
-      const dp=b.p-a.p, pc=dp/a.p*100, bars=Math.round((b.t-a.t)/H4), txt=`${dp>=0?'+':''}${pf(dp)} (${pc>=0?'+':''}${pc.toFixed(2)}%) · ${bars} candele · ${dur(b.t-a.t)}`;
-      const tw=g.measureText(txt).width+12, tx=Math.max(4,Math.min(x+w/2-tw/2,PW-tw-4)), ty=up?y-14:y+hh+14; g.setLineDash([]); g.fillStyle=cc; g.fillRect(tx,ty-9,tw,18); g.fillStyle='#fff'; g.textAlign='left'; g.fillText(txt,tx+6,ty); }
-    // punti di appoggio
-    g.setLineDash([]); P.forEach(q=>{ g.fillStyle=isSel||d.tmp?'#fff':col; g.strokeStyle='#0e1116'; g.lineWidth=1; g.beginPath(); g.arc(q.x,q.y,isSel?4.5:3,0,6.3); g.fill(); g.stroke(); });
-  }
-  let sig=''; const hostsig=()=>{ const lr=ts.getVisibleLogicalRange(), px=spot.length?spot.at(-1).c:1000;
-    return [host.clientWidth,host.clientHeight,lr&&lr.from,lr&&lr.to,Y(px*.5),Y(px*1.5),list.length,sel,cur.length,hover&&hover.t,hover&&hover.p,spot.length&&spot[0].t,tool].join('|'); };
-  (function frame(){ if(list.length||cur.length||tool){ const s=hostsig(); if(s!==sig){sig=s;redraw();} } else if(sig!=='x'){ sig='x'; g.clearRect(0,0,cvs.width,cvs.height); } requestAnimationFrame(frame); })();
-  upd();
-})();
+// ---------- strumenti di disegno (modulo disegni.js): i disegni sono del mercato e restano su tutti i timeframe ----------
+Disegni.init({host:$('c_price'),panel:$('c_price').parentElement,chart:panels.price,series:S.candle,getCands:()=>spot,tfms:()=>H4,
+  key:'disegni_'+SYM,oldKeys:Analisi.TFLIST.map(t=>'disegni_'+SYM+'_'+t),pf:p=>fmt(p,pdec(p)),label:SYM,
+  onLevels:L=>L.forEach(x=>addUserLevel(x.p,x.n))});
 
 // ---------- lettura del mercato ----------
 let LM=null, ctxFresh=null, ctxAt=0, repBusy=false;
