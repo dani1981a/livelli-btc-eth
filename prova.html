@@ -136,7 +136,7 @@ const status=(t,err)=>{ $('status').textContent=t||''; $('status').style.color=e
 /* ---------- grafico ---------- */
 ch=LightweightCharts.createChart($('chart'),{layout:{background:{color:'transparent'},textColor:'#8591a3'},grid:{vertLines:{color:'#1c222c'},horzLines:{color:'#1c222c'}},rightPriceScale:{borderColor:'#242b36'},timeScale:{borderColor:'#242b36',timeVisible:true,rightOffset:10},autoSize:true,crosshair:{mode:0}});
 cs=ch.addCandlestickSeries({upColor:'#26a69a',downColor:'#ef5350',borderVisible:false,wickUpColor:'#26a69a',wickDownColor:'#ef5350',priceLineVisible:false});
-window._ch=ch; const dsg=Disegni.init({host:$('chartwrap'),panel:$('chartwrap'),chart:ch,series:cs,getCands:()=>shownArr,tfms:()=>MS[TF],key:'disegni_'+SYM,oldKeys:TFS.map(t=>'disegni_'+SYM+'_'+t),pf:fp,label:SYM,enabled:()=>mode==='prep',onLevels:L=>L.forEach(x=>addMan(x.p,x.n))});
+window._ch=ch; const dsg=Disegni.init({host:$('chartwrap'),panel:$('chartwrap'),chart:ch,series:cs,getCands:()=>shownArr,tfms:()=>MS[TF],key:'disegni_'+SYM,oldKeys:TFS.map(t=>'disegni_'+SYM+'_'+t),pf:fp,label:SYM,enabled:()=>true,onLevels:L=>L.forEach(x=>addMan(x.p,x.n))});
 ZoneTools.drag({wrap:$('chart'),chart:ch,series:cs,blocked:()=>mode!=='prep'||clickAdd||cutPick||!!tool||dsg.isDrawing(),
   items:()=>plm.map(x=>({price:()=>x.m.price,set:p=>{ x.m.price=p; x.line.applyOptions({price:p}); },end:()=>{ saveMan(); drawMan(); lastKey=''; redraw(true); }}))});
 const toC=k=>({time:k.t/1000,open:k.o,high:k.h,low:k.l,close:k.c});
@@ -279,7 +279,7 @@ function drawAutoList(){ setTimeout(renderEd,0); const el=$('autoList'); if(!set
   el.innerHTML=L.length?'<table>'+L.map(l=>`<tr style="${isEx(l.price)?'opacity:.35;text-decoration:line-through':''}"><td>${'★'.repeat(l.strength)} <span class="k">${l.tf||''}</span></td><td>${fp(l.price)}</td><td><button data-ax="${l.price}">${isEx(l.price)?'↺':'✕'}</button></td></tr>`).join('')+'</table>':'<div class="note">Nessun livello automatico con queste stelle.</div>'; }
 function exChanged(){ saveExcl(); lastKey=''; if(mode==='run') runSim(); drawAutoList(); redraw(true); }
 
-function setTools(on){ document.querySelectorAll('[data-tool],#manAdd,#manClr,#cutClick,#cutM,#cutP,#cutDt').forEach(b=>b.disabled=!on); if(!on){ tool=null; cutPick=false; } syncBar(); }
+function setTools(on){ document.querySelectorAll('[data-tool]:not([data-tool=mis]),#manAdd,#manClr,#cutClick,#cutM,#cutP,#cutDt').forEach(b=>b.disabled=!on); if(!on){ tool=null; cutPick=false; } syncBar(); }
 function syncBar(){ document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===tool)); $('cutClick').classList.toggle('on',cutPick);
   const need={lvl:1,fib:2,ext:3,mis:2}; const h=cutPick?'Tocca la candela dopo cui tagliare':tool?`${{lvl:'Livello',fib:'Fib retracement',ext:'Fib extension',mis:'Misura'}[tool]}: punto ${pts.length+1} di ${need[tool]} (Esc annulla)`:''; $('hint').style.display=h?'':'none'; $('hint').textContent=h; }
 const manRow=(m,i)=>`<div class="ml"><input type="checkbox" data-mi="${i}" ${m.on?'checked':''} title="Mostra e usa"><input type="color" data-mc="${i}" value="${m.col||'#ffffff'}" title="Colore della linea"><select data-ms="${i}" title="Stelle">${[1,2,3].map(n=>`<option value="${n}" ${n===(m.strength||3)?'selected':''}>${'★'.repeat(n)}</option>`).join('')}</select><input type="text" data-mn="${i}" value="${esc(m.name)}" placeholder="etichetta" style="width:90px"><input type="number" step="any" value="${m.price}" data-mp="${i}" style="width:92px"><span class="k">${m.tf||''}</span><button data-md="${i}" title="Elimina">✕</button></div>`;
@@ -310,6 +310,7 @@ function panelClick(e){ const t=e.target;
   if(t.dataset.ax!=null&&mode==='prep'){ const p=+t.dataset.ax; if(isEx(p)) excl=excl.filter(x=>Math.abs(x/p-1)>0.002); else excl.push(p); exChanged(); return; }
   if(t.id==='autoReset'){ excl=[]; exChanged(); return; }
   if(t.id==='autoCopy'&&mode==='prep'){ const c=readCfg(); sets[0].auto.filter(l=>l.strength>=c.minStars&&!isEx(l.price)&&l.kind!=='V'&&l.kind!=='M').forEach(l=>man.push(normM({price:l.price,name:'★'.repeat(l.strength)+' '+l.tf,on:true,tf:l.tf,strength:l.strength}))); saveMan(); drawMan(); $('useAuto').checked=false; saveCfg(); $('useMan').checked=true; recompute(); return; } if(t.dataset.md!=null){ man.splice(+t.dataset.md,1); saveMan(); drawMan(); lastKey=''; if(mode==='run') runSim(); redraw(true); return; }
+  if(t.dataset.tool==='mis'){ tool=null; pts=[]; syncBar(); dsg.setTool('misura'); return; }
   if(t.dataset.tool){ tool=tool===t.dataset.tool?null:t.dataset.tool; cutPick=false; pts=[]; syncBar(); } }
 $('panel').addEventListener('click',panelClick);
 $('manAdd').onclick=()=>{ const v=+$('manPrice').value; if(v>0){ addMan(v,''); $('manPrice').value=''; } };
