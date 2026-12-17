@@ -115,9 +115,25 @@ function readCfg(){ const g=(p)=>({D:chk(p+'D'),W:chk(p+'W'),M:chk(p+'M')});
     p:{slPct:num('sl'),tpPct:num('tp'),quotaTp:Math.min(1,num('quota')/100),margin:num('margin'),lev:Math.max(1,num('lev')),runnerTarget:$('runner').value,runnerMaxHours:num('rh'),oneTouch:chk('one'),
       feeMakerPct:0,feeTakerPct:0,slipStopPct:0,capitale:num('cap'),usataTolPct:0.2,usataScadenzaGiorni:1e9}}; }
 /* ---------- dati ---------- */
-async function fr(sym,tf,from,to){ const out=[]; let s=from; for(;;){ const r=await fetch(`https://api.binance.com/api/v3/klines?symbol=${sym}&interval=${tf}&startTime=${s}&endTime=${to}&limit=1000`);
+async function frRaw(sym,tf,from,to){ const out=[]; let s=from; for(;;){ const r=await fetch(`https://api.binance.com/api/v3/klines?symbol=${sym}&interval=${tf}&startTime=${s}&endTime=${to}&limit=1000`);
   if(!r.ok) throw new Error('Binance '+r.status+' (mercato non disponibile?)'); const j=await r.json(); if(!j.length) break;
   for(const k of j) out.push({t:k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5],tb:+k[9]}); s=j[j.length-1][0]+1; if(j.length<1000) break; } return out; }
+/* memoria permanente (IndexedDB): le candele chiuse non cambiano, quindi si scarica solo ciò che manca */
+const idb=new Promise(res=>{ try{ const r=indexedDB.open('prova_dati',1); r.onupgradeneeded=()=>r.result.createObjectStore('k'); r.onsuccess=()=>res(r.result); r.onerror=()=>res(null); }catch(e){ res(null); } });
+const dbGet=async k=>{ const d=await idb; if(!d) return null; return new Promise(r=>{ try{ const q=d.transaction('k').objectStore('k').get(k); q.onsuccess=()=>r(q.result||null); q.onerror=()=>r(null); }catch(e){ r(null); } }); };
+const dbPut=async(k,v)=>{ const d=await idb; if(!d) return; return new Promise(r=>{ try{ const t=d.transaction('k','readwrite'); t.objectStore('k').put(v,k); t.oncomplete=()=>r(); t.onerror=()=>r(); }catch(e){ r(); } }); };
+let netN=0, cacheN=0;
+const locks={};
+function fr(sym,tf,from,to){ const k=sym+'|'+tf, p=(locks[k]||Promise.resolve()).catch(()=>{}).then(()=>fr0(sym,tf,from,to)); locks[k]=p; return p; }
+async function fr0(sym,tf,from,to){ const ms=MS[tf], key=sym+'|'+tf, now=Date.now(); let rec=await dbGet(key); let arr=rec?rec.a:[], lo=rec?rec.lo:null, hi=rec?rec.hi:null, live=[];
+  if(!rec||!arr.length){ arr=[]; lo=null; hi=null; }
+  const closed=a=>a.filter(k=>k.t+ms<=now);
+  if(lo==null){ const a=await frRaw(sym,tf,from,to); netN++; arr=closed(a); live=a.filter(k=>k.t+ms>now); lo=from; hi=arr.length?arr[arr.length-1].t+ms:from; }
+  else { cacheN++;
+    if(from<lo){ const h=await frRaw(sym,tf,from,lo-1); netN++; arr=closed(h).concat(arr); lo=from; }
+    if(to>=hi){ const t=await frRaw(sym,tf,hi,to); netN++; const c=closed(t); arr=arr.concat(c.filter(k=>!arr.length||k.t>arr[arr.length-1].t)); live=t.filter(k=>k.t+ms>now); hi=arr.length?arr[arr.length-1].t+ms:hi; } }
+  if(lo!=null) dbPut(key,{lo,hi,a:arr});
+  return arr.filter(k=>k.t>=from&&k.t<=to).concat(live.filter(k=>k.t>=from&&k.t<=to)); }
 const closedCount=(arr,tfms,T)=>{ let lo=0,hi=arr.length; while(lo<hi){ const m=(lo+hi)>>1; if(arr[m].t+tfms<=T) lo=m+1; else hi=m; } return lo; };
 /* ---------- stato ---------- */
 let shownArr=[],needBy={},excl=[],cutT,endT,hist=null,d1=[],vp1h=[],ex5=[],need={},sets=[],autoCache=new Map(),sim=null,mode='prep',revealT=0,ver=0,man=[],tool=null,pts=[],cutPick=false;
@@ -263,13 +279,13 @@ function drawVP(){ const w=vpc.clientWidth,h=vpc.clientHeight,d=devicePixelRatio
     const inVA=p.lo+i*p.st>=p.val-1e-9&&p.lo+(i+1)*p.st<=p.vah+1e-9; vctx.fillStyle=inVA?'rgba(246,196,83,.35)':'rgba(133,145,163,.28)'; vctx.fillRect(0,y1,p.v[i]/p.max*mw,Math.max(1,y0-y1-1)); } }
 (function loop(){ if(hist&&readCfg().vp) drawVP(); requestAnimationFrame(loop); })();
 /* ---------- caricamento ---------- */
-async function reload(){ const my=++ver; status('Scarico i dati…'); playing=false; $('pp').textContent='▶'; mode='prep'; sim=null; markKey=''; try{
+async function reload(){ netN=0; cacheN=0; const my=++ver; status('Scarico i dati…'); playing=false; $('pp').textContent='▶'; mode='prep'; sim=null; markKey=''; try{
   const c=readCfg(), m=MS[TF], now=Date.now(); cutT=Math.floor(Math.min(cutT,now-m*2)/m)*m; endT=Math.min(now,cutT+num('days')*DAY); $('cutDt').value=toLocal(cutT);
   needBy={}; [...new Set([TF,...c.ltf])].forEach(t=>needBy[t]=A.richieste(t)); need={}; Object.values(needBy).forEach(n=>Object.entries(n).forEach(([t,l])=>{ need[t]=Math.max(need[t]||0,l); })); const h={}; await Promise.all(Object.entries(need).map(async([t,lim])=>{ h[t]=await fr(SYM,t,cutT-Math.min(1000,lim)*MS[t]-2*MS[t],endT); }));
   const b0=Math.floor(cutT/m)*m; const [e5,dd,v1]=await Promise.all([fr(SYM,'5m',b0,endT),fr(SYM,'1d',cutT-130*DAY,endT),fr(SYM,'1h',cutT-num('vpDays')*DAY-DAY,endT)]);
   if(my!==ver) return; hist=h; ex5=e5; d1=dd; vp1h=v1; autoCache=new Map(); revealT=cutT; prevLen=0; prevT=0; lastKey=''; markKey='';
   $('slider').min=cutT; $('slider').max=(ex5.length?ex5[ex5.length-1].t+3e5:endT); $('play').style.display='none'; $('run').disabled=false; $('back2').disabled=true; setTools(true);
-  await recompute(); renderAt(cutT,true); fit(); status(`${SYM.replace('USDT','')} ${TF} · livelli calcolati al ${dts(cutT)} UTC · test fino al ${dts(endT)}`); }catch(e){ status(e.message||String(e),true); } }
+  await recompute(); renderAt(cutT,true); fit(); status(`${SYM.replace('USDT','')} ${TF} · dati: ${netN?netN+' scaricati':'tutti dalla memoria'} · livelli calcolati al ${dts(cutT)} UTC · test fino al ${dts(endT)}`); }catch(e){ status(e.message||String(e),true); } }
 let fitPend=false,fitTm=0;
 function applyFit(){ if(!$('chart').clientWidth) return; const a=candlesAt(revealT||cutT), n=a.length; if(!n) return; try{ ch.timeScale().setVisibleRange({from:a[Math.max(0,n-140)].t/1000,to:a[n-1].t/1000+MS[TF]*8/1000}); }catch(e){} }
 function fit(once){ fitPend=true; clearTimeout(fitTm); fitTm=setTimeout(()=>{ fitPend=false; },2500); setTimeout(applyFit,30); if(!once) setTimeout(applyFit,400); }
