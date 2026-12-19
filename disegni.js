@@ -65,8 +65,9 @@ window.Disegni={ init(o){
     const all=[...list]; if(tool&&cur.length) all.push({id:'tmp',type:tool,pts:hover?[...cur,{t:hover.t,p:hover.p}]:cur,tmp:true});
     all.forEach(d=>drawOne(d,PW,Hh)); g.restore(); }
   const GREY='#6b7280', dead=p=>{ try{ return !!(o.isDead&&o.isDead(p)); }catch(e){ return false; } };
-  function drawOne(d,PW,Hh){ const T=TOOLS[d.type], P=d.pts.map(q=>({x:X(q.t),y:Y(q.p),t:q.t,p:q.p})); if(P.some(q=>q.x==null||q.y==null)) return;
-    const isSel=d.id===sel, segs=[]; let col=T.c; hits.set(d.id,segs);
+  function drawOne(d,PW,Hh){ const T=TOOLS[d.type]; if(!T) return;   /* tipi creati dalla nuova interfaccia (canale, testo): restano salvati, qui non si disegnano */
+    const P=d.pts.map(q=>({x:X(q.t),y:Y(q.p),t:q.t,p:q.p})); if(P.some(q=>q.x==null||q.y==null)) return;
+    const isSel=d.id===sel, segs=[]; let col=d.col||T.c; hits.set(d.id,segs);
     g.lineWidth=isSel?2.5:1.5; g.strokeStyle=col; g.fillStyle=col; g.setLineDash(d.tmp?[5,4]:[]); g.font='11px system-ui'; g.textBaseline='middle';
     const line=(a,b,c,e)=>{ g.beginPath(); g.moveTo(a,b); g.lineTo(c,e); g.stroke(); segs.push([a,b,c,e]); };
     const tag=(txt,x,y,bg)=>{ g.setLineDash([]); const w=g.measureText(txt).width+8; g.fillStyle=bg||'rgba(14,17,22,.88)'; g.fillRect(x,y-8,w,16); g.fillStyle='#d7dde6'; g.textAlign='left'; g.fillText(txt,x+4,y); g.fillStyle=col; };
