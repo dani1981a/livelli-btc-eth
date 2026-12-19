@@ -21,3 +21,9 @@ Solo analisi: non invia ordini. Le decisioni di trading restano all'utente.
 - `zone-engine.js` : motore delle zone (gira in un Web Worker, `js/zone-worker.js`); `js/zone-ripiego.js` è il calcolo di riserva basato su `analisi.js` (si attiva con `motoreZone: false` in `js/config.js`).
 - Fonte dati: Binance; se non risponde, OKX in automatico (senza CVD).
 - Le chiavi di memoria del dispositivo sono le stesse di prima (`zone_*`, `livelli_*`, `disegni_*`, `tfshow_*`, ...); la nuova interfaccia aggiunge solo `app2_ui` e la memoria delle candele (IndexedDB `livelli_app`).
+
+### Seconda fase
+
+- `prova.html` : laboratorio con la nuova grafica (`css/lab.css`); lo script della logica è identico byte per byte a `prova-classica.html`, che resta raggiungibile da «Versione classica».
+- Nuova app: pannelli sotto al grafico (RSI, CVD, delta, open interest, funding, long/short, delta e CVD futures, liquidazioni) ridimensionabili e ricordati; mappa stimata delle liquidazioni come strato; pannello «Analisi» con la lettura del mercato completa (`Analisi.lettura`, gli stessi dati in ingresso della classica); altri mercati dal selettore del simbolo (`?s=ETH`).
+- Footprint e heatmap del book restano in `classico.html`: funzionano solo con il raccoglitore locale.

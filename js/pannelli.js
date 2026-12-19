@@ -4,6 +4,7 @@
 'use strict';
 const A = window.App, D = A.D, ui = A.ui, { nf, fp, sg, esc, icon, TFNOME, TFLUNGO, Liv, dis } = A;
 const $ = id => document.getElementById(id), app = $('app');
+const BASE = A.BASE, SYM = A.SYM;
 const P = { tk: null, der: null, fng: null, fngStato: 'attesa', trend: {}, prezzo: null, derStato: 'attesa' };
 
 /* ================= Panoramica: calcoli ================= */
@@ -87,12 +88,15 @@ function pPanoramica() {
   { const dv = divRecenti(z); let c; if (!z) c = vuoto('Ricerca in corso…'); else if (!dv.length) c = vuoto('Nessuna divergenza nelle ultime 40 candele.');
     else c = `<div class="righe">${dv.slice(0, 4).map(d => `<div><i style="background:${d.direzione === 'rialzista' ? 'var(--luce)' : 'var(--vio)'}"></i><span><b>${esc(d.tipo)} ${d.direzione}</b>: ${d.direzione === 'rialzista' ? 'il prezzo ha fatto un minimo più basso, l\'indicatore no' : 'il prezzo ha fatto un massimo più alto, l\'indicatore no'} <span class="tenue">· ${quando(d.t2)}</span></span></div>`).join('')}</div><div class="so tenue">Sono descrizioni: nello storico il loro effetto sui rimbalzi non è dimostrato.</div>`;
     t.push(tess('Divergenze attive', c, { larga: true, acc: 'var(--amb)', dx: TFNOME[A.tf()] })); }
+  { let c; if (An.r) { const s0 = An.r.sezioni[0]; c = `<div class="so" style="margin-top:0;color:var(--tx)"><b>Quadro ${esc(An.r.verdetto)}</b> · ${An.r.bull} segnali rialzisti, ${An.r.bear} ribassisti sul ${TFNOME[An.tf] || An.tf}</div>${s0 && s0.righe[1] ? `<div class="so">${esc(s0.righe[1].t)}</div>` : ''}`; }
+    else c = vuoto(An.stato === 'nd' ? 'L\'analisi dettagliata usa i dati dei futures di Binance, che ora non rispondono.' : An.stato === 'mensile' ? 'Sul mensile l\'analisi dettagliata non c\'è: scegli 1S o una durata più breve.' : 'In preparazione…');
+    t.push(tess('Analisi del mercato', c + `<div class="fila2"><button class="pls pri" data-p="analisi">Leggi l'analisi completa${icon('avanti')}</button></div>`, { larga: true, acc: 'var(--luce)', dx: TFNOME[A.tf()] })); }
   t.push(tess('Volatilità', a ? `<div class="gr">${nf(a.v, 2)}%</div><div class="so">Movimento medio per candela: ${a.livello}</div>${spark(a.serie, '#62c9ff')}` : vuoto('Servono più candele.'), { dx: 'ATR · ' + TFNOME[A.tf()] }));
-  t.push(tess('Volume 24 ore', fl ? `<div class="gr">${nf(fl.vol, 0)}<small>BTC</small></div><div class="so">${px != null ? '≈ ' + nf(fl.vol * px / 1e9, 2) + ' mld $' : ''}${fl.media ? ` · ${nf(fl.vol / fl.media, 2)}× la media di 30 giorni` : ''}</div>` : vuoto('In arrivo con le candele orarie…')));
-  t.push(tess('Delta 24 ore', !fl ? vuoto('In arrivo con le candele orarie…') : fl.delta == null ? vuoto('Non disponibile con la fonte OKX: manca il volume degli acquisti a mercato.') : `<div class="gr ${fl.delta >= 0 ? 'su' : 'giu'}">${sg(fl.delta, 0)}<small>BTC</small></div><div class="so">${fl.delta >= 0 ? 'Più acquisti che vendite a mercato' : 'Più vendite che acquisti a mercato'}</div>${spark(fl.cvd, fl.delta >= 0 ? '#2fd6a0' : '#ff5d6c')}`, { dx: 'CVD' }));
+  t.push(tess('Volume 24 ore', fl ? `<div class="gr">${nf(fl.vol, 0)}<small>${BASE}</small></div><div class="so">${px != null ? '≈ ' + nf(fl.vol * px / 1e9, 2) + ' mld $' : ''}${fl.media ? ` · ${nf(fl.vol / fl.media, 2)}× la media di 30 giorni` : ''}</div>` : vuoto('In arrivo con le candele orarie…')));
+  t.push(tess('Delta 24 ore', !fl ? vuoto('In arrivo con le candele orarie…') : fl.delta == null ? vuoto('Non disponibile con la fonte OKX: manca il volume degli acquisti a mercato.') : `<div class="gr ${fl.delta >= 0 ? 'su' : 'giu'}">${sg(fl.delta, 0)}<small>${BASE}</small></div><div class="so">${fl.delta >= 0 ? 'Più acquisti che vendite a mercato' : 'Più vendite che acquisti a mercato'}</div>${spark(fl.cvd, fl.delta >= 0 ? '#2fd6a0' : '#ff5d6c')}`, { dx: 'CVD' }));
   const senzaDer = vuoto(P.derStato === 'attesa' ? 'In arrivo…' : 'Dato dei futures non raggiungibile in questo momento.');
   t.push(tess('Funding', der && der.funding != null ? `<div class="gr">${sg(der.funding, 4)}%</div><div class="so">${der.funding > 0 ? 'Chi è long paga chi è short' : der.funding < 0 ? 'Chi è short paga chi è long' : 'In equilibrio'}${der.prossimo ? ' · prossimo tra ' + tra(der.prossimo) : ''}</div>` : senzaDer, { dx: der && der.fonte ? nomeFonte(der.fonte) : '' }));
-  t.push(tess('Open interest', der && der.oi != null ? `<div class="gr">${nf(der.oi, 0)}<small>BTC</small></div><div class="so">${der.oiVar24 != null ? `<b class="num ${der.oiVar24 >= 0 ? 'su' : 'giu'}">${sg(der.oiVar24, 1)}%</b> in 24 ore · ` : ''}contratti aperti sui futures</div>` : senzaDer, { dx: der && der.fonte ? nomeFonte(der.fonte) : '' }));
+  t.push(tess('Open interest', der && der.oi != null ? `<div class="gr">${nf(der.oi, 0)}<small>${BASE}</small></div><div class="so">${der.oiVar24 != null ? `<b class="num ${der.oiVar24 >= 0 ? 'su' : 'giu'}">${sg(der.oiVar24, 1)}%</b> in 24 ore · ` : ''}contratti aperti sui futures</div>` : senzaDer, { dx: der && der.fonte ? nomeFonte(der.fonte) : '' }));
   t.push(tess('Long / short', der && der.ls != null ? `<div class="gr">${nf(der.ls, 2)}</div><div class="barra2" style="background:rgba(255,93,108,.45)"><i style="width:${(der.quotaLong || der.ls / (1 + der.ls) * 100).toFixed(1)}%;background:var(--su)"></i></div><div class="so">${nf(der.quotaLong || der.ls / (1 + der.ls) * 100, 0)}% dei conti è long</div>` : (der && der.fonte === 'okx' ? vuoto('Non disponibile con la fonte OKX.') : senzaDer), { dx: 'conti' }));
   { const R = [0, 1, 2].map(i => { const x = SESS[i], on = s.aperte.includes(x); return `<div class="fila" style="top:${i * 13}px"><i class="${on ? 'ora' : ''}" style="left:${x.da / 24 * 100}%;width:${(x.a - x.da) / 24 * 100}%;background:${x.c};color:${x.c}"></i></div>`; }).join('');
     t.push(tess('Sessioni', `<div class="sess">${R}<span class="adesso" style="left:${(s.h / 24 * 100).toFixed(2)}%"></span></div><div class="sessLeg">${SESS.map(x => `<span class="${s.aperte.includes(x) ? '' : 'spento'}"><i style="background:${x.c}"></i>${x.n}${s.aperte.includes(x) ? ' · aperta' : ''}</span>`).join('')}</div>`, { larga: true, dx: `${s.utc} UTC · ${s.loc} locale` })); }
@@ -102,11 +106,52 @@ function pPanoramica() {
 const nomeFonte = f => f === 'okx' ? 'OKX' : 'Binance';
 function tra(t) { const m = Math.max(0, Math.round((t - Date.now()) / 6e4)); return m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min'; }
 
+/* ================= Analisi: la «Lettura del mercato» completa della versione classica (Analisi.lettura, stessi dati in ingresso) ================= */
+const An = { r: null, stato: 'attesa', t: 0, tf: null, occ: false, lm: null };
+async function analizza(completa, forza) {
+  const tf = A.tf(); if (An.occ) return; if (tf === '1M') { An.r = null; An.stato = 'mensile'; if (aperto === 'analisi' || aperto === 'panoramica') rendi(); return; }
+  if (!forza && An.r && An.tf === tf && Date.now() - An.t < 55e3 && (!completa || An.lm)) return;
+  An.occ = true; if (!An.r) { An.stato = 'carico'; if (aperto === 'analisi') rendi(); }
+  try {
+    await A.carica('analisi.js'); const N = tf === '1w' ? 500 : 1000, k = D.candele(tf); if (k.length < 60) throw new Error('poche candele');
+    const spot = k.slice(-N), H = D.TFMS[tf];
+    const [fut, oi, ctx] = await Promise.all([D.futKlines(tf, N), tf === '1w' ? [] : D.oiSerie(tf, Math.min(N, 500)).catch(() => []), window.Analisi.contesto(SYM, tf, spot[spot.length - 1].c)]);
+    if (completa && !An.lm) An.lm = await A.liqmap();
+    if (tf !== A.tf()) return;
+    const oiMap = {}; oi.forEach(x => { oiMap[Math.floor(x.t / H) * H] = x.v; });
+    let oiNow = P.der && P.der.fonte === 'binance' && P.der.oi != null ? P.der.oi : null; if (oiNow == null) { try { oiNow = (await D.derivati()).oi; } catch (e) {} }
+    if (oiNow != null && fut.length) oiMap[fut[fut.length - 1].t] = oiNow;
+    const sets = Liv.loadTf(tf), d = sets[sets.length - 1] || {};
+    An.r = window.Analisi.lettura({ base: BASE, tf, spot, fut, oiMap, oiNow, levels: Liv.Z ? Liv.Z.levels : [], vwaps: d.vwaps || [], context: ctx || d.context || {}, lm: An.lm, abc: d.abc });
+    An.tf = tf; An.t = Date.now(); An.stato = 'ok';
+  } catch (e) { if (!An.r || An.tf !== tf) { An.r = null; An.stato = 'nd'; } }
+  An.occ = false; if (aperto === 'analisi' || aperto === 'panoramica') rendi();
+}
+/* numeri in monospazio; i prezzi citati diventano toccabili e portano il grafico a quel livello */
+function testoRicco(t) {
+  const px = prezzoOra() || 0;
+  return String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])).replace(/(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?)(\s?%|\s?×|\s?pt)?/g, (m, n, dopo, pos, tutto) => {
+    const v = parseFloat(n.replace(/\./g, '').replace(',', '.')), prima = tutto.slice(Math.max(0, pos - 5), pos);
+    if (!dopo && px > 0 && v > px * .4 && v < px * 2.5 && !/[+−-]$/.test(prima) && !/(SMA|RSI\()\s?$/.test(prima)) return `<button class="pz2 num" data-vai="${v}" title="Mostra questo prezzo sul grafico">${n}</button>`;
+    return `<span class="num">${m}</span>`; });
+}
+function pAnalisi() {
+  const r = An.r, tf = A.tf();
+  if (!r) return `<div class="gruppo"><div class="vuotoG">${An.stato === 'mensile' ? 'Sul mensile l\'analisi dettagliata non c\'è: scegli 1S o una durata più breve.' : An.stato === 'nd' ? 'L\'analisi dettagliata usa candele e dati dei futures di Binance (delta, open interest, funding), che ora non rispondono. Riprova tra poco.' : 'Sto leggendo il mercato… qualche secondo.'}</div></div>${An.stato === 'nd' ? `<div class="fila2"><button class="pls" data-az="rianalizza">${icon('aggiorna')}Riprova</button></div>` : ''}`;
+  const cl = /rialzista/.test(r.verdetto) ? 'su' : /ribassista/.test(r.verdetto) ? 'giu' : 'amb', ora = new Date(An.t);
+  let h = `<div class="anTesta"><div><div class="anT">${SYM} · ${TFLUNGO[An.tf] || An.tf}</div><div class="anD">aggiornata ${ora.toLocaleDateString('it-IT', { day: '2-digit', month: 'long' })} alle ${ora.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}${An.tf !== tf ? ' · sto aggiornando al ' + TFNOME[tf] : ''}</div></div><button class="bt ico" data-az="rianalizza" aria-label="Aggiorna l'analisi" title="Aggiorna">${icon('aggiorna')}</button></div>
+    <div class="anVer ${cl}"><b>${esc(r.verdetto)}</b><span><i class="su"></i>${r.bull} rialzisti</span><span><i class="giu"></i>${r.bear} ribassisti</span></div>`;
+  h += r.sezioni.map(s => `<section class="anSez${s.sintesi ? ' sint' : ''}"><h3>${esc(s.titolo)}</h3><ul>${s.righe.map(x => `<li class="${x.k === 'up' ? 'su' : x.k === 'dn' ? 'giu' : ''}">${testoRicco(x.t)}</li>`).join('')}</ul></section>`).join('');
+  if (!An.lm) h += `<p class="nota">La sezione sulle liquidazioni stimate compare appena la mappa è pronta.</p>`;
+  return h + `<p class="nota">Stesse regole e stessi testi della «Lettura del mercato» della versione classica. I numeri evidenziati sono prezzi: toccali per vederli sul grafico. Lettura tecnica, non un consiglio di investimento.</p>`;
+}
+
 /* ================= pannello Livelli ================= */
 const STRATI = [
   { id: 'zone', n: 'Zone', d: 'Fasce di supporto (azzurro) e resistenza (viola): più intense se in passato hanno tenuto più di una fascia qualunque', c: 'linear-gradient(90deg,#62c9ff,#be96ff)' },
   { id: 'liq', n: 'Liquidità', d: 'Massimi e minimi non ancora superati: nello storico il prezzo tende ad andarli a prendere', c: '#f5b84a' },
   { id: 'div', n: 'Divergenze', d: 'Prezzo e indicatore (RSI, CVD, open interest) in direzioni diverse. Effetto non dimostrato', c: '#8fb4ff' },
+  { id: 'liqmap', n: 'Mappa delle liquidazioni', d: 'Stima da open interest e leve tipiche degli ultimi 30 giorni: non sono posizioni reali. Rosso = long da liquidare, verde = short', c: 'linear-gradient(90deg,#ff5d6c,#2fd6a0)' },
   { id: 'miei', n: 'I tuoi livelli', d: 'Quelli che hai messo o modificato tu', c: '#f2f2f2' },
   { id: 'calc', n: 'Livelli calcolati', d: 'Quelli del calcolo classico (stelle)', c: '#62c9ff' },
   { id: 'vwap', n: 'VWAP e medie', d: 'Linee dell\'ultimo calcolo classico di questo timeframe', c: '#f6c453' },
@@ -163,7 +208,14 @@ async function copia(salva) {
 
 /* ================= pannello Indicatori ================= */
 function pIndicatori() {
-  return `<div class="sez">Sotto al grafico</div><div class="gruppo">${voceInt('ind', 'vol', ui.ind.vol, 'Volume', 'Quanto si è scambiato in ogni candela')}${voceInt('ind', 'rsi', ui.ind.rsi, 'RSI 14', 'Forza del movimento: sopra 70 tirato, sotto 30 scarico')}${voceInt('ind', 'cvd', ui.ind.cvd, 'CVD', 'Acquisti meno vendite a mercato, sommati nel tempo')}</div>
+  const DESC = { rsi: 'Forza del movimento: sopra 70 tirato, sotto 30 scarico', cvd: 'Acquisti meno vendite a mercato (spot), sommati nel tempo', delta: 'Acquisti meno vendite a mercato (spot) in ogni candela',
+    oi: 'Contratti aperti sui futures nel tempo', fr: 'Quanto pagano i long agli short (o viceversa) ogni 8 ore', dfut: 'Acquisti meno vendite a mercato sui futures, per candela', cfut: 'Delta dei futures sommato nel tempo',
+    ls: 'Quanti conti sono long per ogni conto short', liq: 'Posizioni chiuse a forza: si accumulano da quando apri il pannello, non esiste uno storico pubblico' };
+  const riga = id => voceInt('ind', id, ui.ind[id], A.PANI[id].lungo || A.PANI[id].n, DESC[id]);
+  return `<div class="sez">Sul grafico</div><div class="gruppo">${voceInt('ind', 'vol', ui.ind.vol, 'Volume', 'Quanto si è scambiato in ogni candela')}</div>
+  <div class="sez">Pannelli sotto al grafico <small>al massimo ${A.maxPani()} insieme</small></div><div class="gruppo">${['rsi', 'cvd', 'delta'].map(riga).join('')}</div>
+  <div class="sez">Futures <small>dati Binance</small></div><div class="gruppo">${['oi', 'fr', 'ls', 'dfut', 'cfut', 'liq'].map(riga).join('')}</div>
+  <p class="nota">Ogni pannello segue il grafico nel tempo. Si chiude con la ✕ e si allarga o si stringe trascinando la lineetta sul bordo alto. Aprendone uno in più del massimo si chiude il più vecchio. I dati si scaricano solo per i pannelli aperti.</p>
   <div class="sez">Scala dei prezzi</div><div class="gruppo">${[[0, 'Lineare', 'Distanze uguali = stessa differenza di prezzo'], [1, 'Logaritmica', 'Distanze uguali = stessa variazione percentuale: utile sulla storia completa'], [2, 'Percentuale', 'Variazione dalla prima candela visibile']].map(x => `<button class="voce" role="radio" aria-checked="${ui.scala === x[0]}" data-scala="${x[0]}"><span class="tx"><b>${x[1]}</b><small>${x[2]}</small></span><span class="int"></span></button>`).join('')}</div>
   <div class="sez">Disegno</div><div class="gruppo">${voceInt('mag', '1', ui.magnete, 'Magnete', 'I punti dei disegni si agganciano a massimi, minimi, apertura e chiusura')}</div>`;
 }
@@ -176,8 +228,8 @@ function pMenu() {
     <button class="voce" data-az="schermo">${icon('schermo')}<span class="tx"><b>Schermo intero</b><small>Nasconde le fasce e lascia solo il grafico</small></span></button>
     <button class="voce" data-az="aggiorna">${icon('aggiorna')}<span class="tx"><b>Aggiorna i dati</b><small>Riscarica le ultime candele e la panoramica</small></span></button></div>
   <div class="sez">Altre pagine</div><div class="gruppo">
-    <a class="voce" href="classico.html?s=BTC&tf=${A.tfClassico()}">${icon('orologio')}<span class="tx"><b>Versione classica</b><small>Delta e CVD spot/futures, open interest, liquidazioni, lettura del mercato, altri mercati</small></span>${icon('avanti')}</a>
-    <a class="voce" href="prova.html?s=BTC">${icon('laboratorio')}<span class="tx"><b>Prova strategia</b><small>Il laboratorio: scegli la data, taglia il grafico e simula</small></span>${icon('avanti')}</a></div>
+    <a class="voce" href="classico.html?s=${BASE}&tf=${A.tfClassico()}">${icon('orologio')}<span class="tx"><b>Versione classica</b><small>La pagina di prima. Lì restano footprint e heatmap del book, che funzionano solo con il raccoglitore acceso sul PC</small></span>${icon('avanti')}</a>
+    <a class="voce" href="prova.html?s=${SYM}&tf=${['15m', '1h', '4h', '1d'].includes(A.tf()) ? A.tf() : '1h'}">${icon('laboratorio')}<span class="tx"><b>Prova strategia</b><small>Il laboratorio: scegli la data, taglia il grafico e simula</small></span>${icon('avanti')}</a></div>
   <div class="sez">Dati</div><div class="gruppo">
     <div class="voce"><span class="tx"><b>Fonte: ${nomeFonte(D.fonte())} · ${stato === 'vivo' ? 'in diretta' : stato === 'lettura' ? 'aggiornata ogni 5 secondi' : 'non collegata'}</b><small>${D.fonte() === 'okx' ? 'Binance non risponde: uso OKX in automatico. Con OKX manca il CVD.' : 'Se Binance non risponde si passa da soli a OKX.'}</small></span></div>
     <div class="voce"><span class="tx"><b>${nf(k.length, 0)} candele da ${TFLUNGO[A.tf()]}</b><small>${k.length ? 'dal ' + d(k[0].t) + (inf.fine ? ' · storia completa' : ' · scorri a sinistra per caricarne altre') : 'in caricamento'}</small></span></div>
@@ -187,7 +239,7 @@ function pMenu() {
 }
 
 /* ================= cassetto ================= */
-const PAN = { panoramica: ['Panoramica', pPanoramica], livelli: ['Livelli', pLivelli], indicatori: ['Indicatori', pIndicatori], menu: ['Altro', pMenu] };
+const PAN = { panoramica: ['Panoramica', pPanoramica], analisi: ['Analisi', pAnalisi], livelli: ['Livelli', pLivelli], indicatori: ['Indicatori', pIndicatori], menu: ['Altro', pMenu] };
 let aperto = null;
 const corpo = $('cassettoCorpo');
 function rendi() {
@@ -197,10 +249,10 @@ function rendi() {
 }
 function apri(nome, forza) {
   if (aperto === nome && !forza) return chiudi();
-  aperto = nome; app.classList.add('aperto'); $('cassetto').setAttribute('aria-hidden', 'false'); $('cassettoTitolo').textContent = PAN[nome][0]; corpo.scrollTop = 0; rendi(); corpo.scrollTop = 0;
+  aperto = nome; app.classList.add('aperto'); app.classList.toggle('largo', nome === 'analisi'); if (nome === 'analisi') analizza(true); $('cassetto').setAttribute('aria-hidden', 'false'); $('cassettoTitolo').textContent = PAN[nome][0]; corpo.scrollTop = 0; rendi(); corpo.scrollTop = 0;
   ui.pannello = nome; A.salvaUi(); stati(); chiudiScheda();
 }
-function chiudi() { if (!aperto) return; aperto = null; app.classList.remove('aperto'); $('cassetto').setAttribute('aria-hidden', 'true'); ui.pannello = ''; A.salvaUi(); stati(); }
+function chiudi() { if (!aperto) return; aperto = null; app.classList.remove('aperto', 'largo'); $('cassetto').setAttribute('aria-hidden', 'true'); ui.pannello = ''; A.salvaUi(); stati(); }
 function stati() { document.querySelectorAll('[data-p]').forEach(b => { if (b.id !== 'fascia' && b.id !== 'fonte') { b.setAttribute('aria-pressed', String(b.dataset.p === aperto)); b.classList.toggle('on', b.dataset.p === aperto && b.classList.contains('bt')); } }); }
 document.addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) { if (b.id === 'fascia') apri('panoramica', true); else apri(b.dataset.p); } });
 $('cassettoChiudi').onclick = chiudi; $('velo').onclick = chiudi;
@@ -209,6 +261,8 @@ $('cassettoChiudi').onclick = chiudi; $('velo').onclick = chiudi;
 
 corpo.addEventListener('click', e => {
   const b = e.target.closest('button,a'); if (!b || b.tagName === 'A') return; const ds = b.dataset;
+  if (ds.vai) { A.vai(+ds.vai); if (A.stretto.matches) chiudi(); return A.avviso('Sul grafico: ' + fp(+ds.vai), false, 2500); }
+  if (ds.az === 'rianalizza') return analizza(true, true);
   if (ds.strato) return A.setStrato(ds.strato, !ui.strati[ds.strato]);
   if (ds.ind) return A.setInd(ds.ind, !ui.ind[ds.ind]);
   if (ds.scala) return A.setScala(+ds.scala);
@@ -351,7 +405,7 @@ function testata() {
   el.textContent = nf(px, 2);
   if (ultimoPx != null && px !== ultimoPx) { el.classList.remove('lampo-su', 'lampo-giu'); void el.offsetWidth; el.classList.add(px > ultimoPx ? 'lampo-su' : 'lampo-giu'); setTimeout(() => el.classList.remove('lampo-su', 'lampo-giu'), 350); }
   ultimoPx = px; const v = var24(), ve = $('var'); ve.textContent = v == null ? '—' : sg(v, 2) + '%'; ve.className = 'num ' + (v == null ? '' : v >= 0 ? 'su' : 'giu');
-  if (Date.now() - titoloT > 5000) { titoloT = Date.now(); document.title = nf(px, 0) + ' · BTC · Livelli'; }
+  if (Date.now() - titoloT > 5000) { titoloT = Date.now(); document.title = nf(px, px >= 1000 ? 0 : 2) + ' · ' + BASE + ' · Livelli'; }
 }
 function fonteUi() { const f = $('fonte'), st = D.stato(); f.dataset.stato = st; $('fonteNome').textContent = nomeFonte(D.fonte()); f.title = `Fonte dei dati: ${nomeFonte(D.fonte())} · ${st === 'vivo' ? 'in diretta' : st === 'lettura' ? 'aggiornata ogni 5 secondi' : 'non collegata'}`; if (aperto === 'menu') rendi(); }
 D.on('fonte', () => { fonteUi(); if (D.fonte() === 'okx') A.avviso('Binance non risponde: sto usando OKX. Il CVD non è disponibile con questa fonte.', false, 6000); A.ridisegna(); });
@@ -373,14 +427,16 @@ A.on('tick', () => { if (P.prezzo == null) testata(); sporco(); });
 A.on('altroTf', ev => { if (ev.motivo !== 'tick') trendTra(); });
 A.on('zone', () => { sporco(true); if (aperto === 'livelli') rendi(); });
 A.on('livelli', () => { if (aperto === 'livelli') rendi(); });
-A.on('ui', () => { strumenti(); if (aperto && aperto !== 'panoramica') rendi(); });
-A.on('tf', () => { P.prezzo = null; lvAperto = -1; chiudiScheda(); sporco(true); if (aperto) rendi(); });
+A.on('ui', () => { strumenti(); if (aperto && aperto !== 'panoramica' && aperto !== 'analisi') rendi(); });
+A.on('liqmap', () => { if (aperto === 'livelli') rendi(); });
+A.on('tf', () => { P.prezzo = null; lvAperto = -1; chiudiScheda(); sporco(true); An.r = null; An.stato = 'attesa'; if (aperto) rendi(); setTimeout(() => analizza(aperto === 'analisi'), 1500); });
 A.on('primo', () => {           // dopo il primo grafico: il resto si carica senza fretta
-  aggiornaLenti(true); fngCarica();
+  aggiornaLenti(true); fngCarica(); setTimeout(() => A.pigro(() => analizza(false)), 2500);
   const altri = ['1d', '4h', '1h', '15m'].filter(t => t !== A.tf() && !(t === '1d' && (A.tf() === '1w' || A.tf() === '1M')));
   altri.forEach((t, i) => setTimeout(() => A.pigro(() => D.apri(t)), 60 + i * 400));
 });
 setInterval(() => aggiornaLenti(), 60e3);
+setInterval(() => { if (!document.hidden && (aperto === 'analisi' || Date.now() - An.t > 5 * 60e3)) analizza(aperto === 'analisi'); }, 60e3);
 setInterval(() => { if (!document.hidden) sporco(); }, 30e3);
 setInterval(() => { if (!document.hidden) ['15m', '1h', '4h', '1d'].forEach(t => { if (t !== A.tf() && D.candele(t).length) D.aggiorna(t); }); }, 5 * 60e3);
 setInterval(() => { if (!document.hidden && P.fngStato !== 'errore') fngCarica(); }, 30 * 60e3);
@@ -389,4 +445,38 @@ setInterval(() => { if (!document.hidden && P.fngStato !== 'errore') fngCarica()
 fonteUi(); fascia(); strumenti(); stati();
 if (window.matchMedia('(min-width:1240px)').matches && (ui.pannello === 'auto' || PAN[ui.pannello])) apri(ui.pannello === 'auto' ? 'panoramica' : ui.pannello, true);
 A.pannelli = { apri, chiudi, aperto: () => aperto };
+})();
+
+/* ================= mercati: BTC predefinito, ETH e quelli aggiunti (stessa chiave «simboli» della versione classica) ================= */
+(function () {
+  'use strict';
+  const A = window.App, D = A.D, BASE = A.BASE, $ = id => document.getElementById(id), box = $('mercati'), DEF = ['BTC', 'ETH'];
+  $('simNome').textContent = BASE; if (BASE !== 'BTC') { $('moneta').textContent = BASE.slice(0, 1); $('moneta').style.background = 'linear-gradient(145deg,#8fb4ff,#5a7bd8)'; $('moneta').style.color = '#061022'; }
+  const lista = () => { let x = []; try { x = JSON.parse(localStorage.getItem('simboli') || '[]'); } catch (e) {} x = (Array.isArray(x) ? x : []).map(v => String(v).toUpperCase().replace(/USDT$/, '')).filter(Boolean); return DEF.concat(x.filter(s => !DEF.includes(s))); };
+  const salva = a => { try { localStorage.setItem('simboli', JSON.stringify(a.filter(s => !DEF.includes(s)))); } catch (e) {} };
+  const vai = s => { const u = new URL(location.href); if (s === 'BTC') u.searchParams.delete('s'); else u.searchParams.set('s', s); location.href = u; };
+  function rendi(msg) { const l = lista(); if (!l.includes(BASE)) l.push(BASE);
+    box.innerHTML = `<div class="lista">${l.map(s => `<button data-s="${s}" aria-pressed="${s === BASE}">${s}</button>`).join('')}</div>
+      <div class="fila2"><input class="campo" id="mercNuovo" maxlength="12" placeholder="Altro mercato, es. SOL" autocapitalize="characters" autocomplete="off" aria-label="Simbolo del mercato da aggiungere"><button class="pls pri" data-az="aggiungi">Aggiungi</button></div>
+      ${DEF.includes(BASE) ? '' : `<div class="fila2"><button class="pls per" data-az="togli">Togli ${BASE} dall'elenco</button></div>`}
+      <p class="msg">${msg || (BASE === 'BTC' ? 'Coppie in USDT di Binance. Per gli altri mercati le zone usano il calcolo classico e non c\'è la storia completa dal 2017.' : 'Per ' + BASE + ' le zone usano il calcolo classico (il motore con le probabilità è misurato solo su BTC).')}</p>`; }
+  const chiudi = () => { box.hidden = true; $('bSim').setAttribute('aria-expanded', 'false'); };
+  $('bSim').onclick = () => { if (!box.hidden) return chiudi(); rendi(); box.hidden = false; $('bSim').setAttribute('aria-expanded', 'true'); };
+  document.addEventListener('pointerdown', e => { if (!box.hidden && !box.contains(e.target) && !$('bSim').contains(e.target)) chiudi(); }, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !box.hidden) chiudi(); });
+  async function aggiungi() {
+    const b = ($('mercNuovo').value || '').trim().toUpperCase().replace(/USDT$/, '').replace(/[^A-Z0-9]/g, ''); if (!b) return rendi('Scrivi il simbolo, per esempio SOL.');
+    rendi('Controllo ' + b + '/USDT…');
+    const prova = u => fetch(u).then(r => r.ok ? r.json() : null).catch(() => null);
+    let ok = false;
+    if (D.fonte() === 'binance') { const r = await Promise.all([prova('https://api.binance.com/api/v3/ticker/price?symbol=' + b + 'USDT'), prova('https://fapi.binance.com/fapi/v1/ticker/price?symbol=' + b + 'USDT')]); ok = !!(r[0] && r[0].price); if (ok && !(r[1] && r[1].price)) { salva(lista().concat([b])); return vai(b); } }
+    else { const r = await prova('https://www.okx.com/api/v5/market/ticker?instId=' + b + '-USDT'); ok = !!(r && r.data && r.data[0]); }
+    if (!ok) return rendi(b + '/USDT non risulta disponibile.');
+    salva(lista().concat([b])); vai(b);
+  }
+  box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.s) { if (b.dataset.s !== BASE) vai(b.dataset.s); else chiudi(); }
+    else if (b.dataset.az === 'aggiungi') aggiungi();
+    else if (b.dataset.az === 'togli' && confirm('Togliere ' + BASE + ' dall\'elenco? Livelli e disegni salvati restano sul dispositivo.')) { salva(lista().filter(x => x !== BASE)); vai('BTC'); } });
+  box.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'mercNuovo') aggiungi(); });
 })();

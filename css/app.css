@@ -31,9 +31,18 @@ input,select{font:inherit;color:inherit}
 /* ---------- barra superiore ---------- */
 #barra{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"sim azioni" "comandi comandi";align-items:center;gap:0 8px;padding:6px 8px 0;border-bottom:1px solid var(--riga)}
 #sim{grid-area:sim;display:flex;align-items:baseline;gap:8px;min-width:0;padding-left:4px;height:40px;align-items:center}
+#bSim{display:flex;align-items:center;gap:7px;height:40px;padding:0 6px 0 2px;border-radius:10px;flex:none}
+#bSim:hover{background:rgba(255,255,255,.05)}
+#bSim>.ic{width:14px;height:14px;color:var(--tx3)}
+#mercati{position:fixed;z-index:30;left:8px;top:calc(env(safe-area-inset-top) + 50px);width:min(320px,calc(100vw - 16px));padding:8px;border-radius:14px;background:rgba(14,20,32,.98);border:1px solid var(--riga2);box-shadow:0 18px 44px rgba(0,0,0,.55)}
+#mercati .lista{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#mercati .lista button{height:var(--tocco);border-radius:9px;border:1px solid var(--riga);font:700 13px var(--mono);color:var(--tx2)}
+#mercati .lista button[aria-pressed="true"]{color:#dff3ff;border-color:rgba(98,201,255,.45);background:var(--luce2)}
+#mercati .msg{font-size:12px;color:var(--tx3);margin:8px 2px 0;line-height:1.4}
 #sim .moneta{width:22px;height:22px;border-radius:50%;background:linear-gradient(145deg,#ffb43a,#f08a1c);display:grid;place-items:center;color:#1a1204;font:800 13px var(--sans);flex:none}
 #sim .nome{font:700 15px var(--sans);letter-spacing:.01em;white-space:nowrap}
 #sim .nome span{color:var(--tx3);font-weight:500}
+#sim .nome #simNome{color:var(--tx);font-weight:700}
 #prezzo{font-size:17px;font-weight:650;white-space:nowrap;transition:color .5s}
 #prezzo.lampo-su{color:var(--su);transition:none} #prezzo.lampo-giu{color:var(--giu);transition:none}
 #var{font-size:12px;font-weight:600;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.05);white-space:nowrap}
@@ -76,6 +85,17 @@ input,select{font:inherit;color:inherit}
 #strumenti{grid-row:2}
 #chart{position:absolute;inset:0;touch-action:none}
 #chart.disegno{cursor:crosshair}
+#pani{position:absolute;inset:0;z-index:3;pointer-events:none}
+.pano{position:absolute;left:0;height:26px;display:flex;align-items:center;gap:8px;padding:0 2px 0 10px;font:600 10.5px var(--mono);letter-spacing:.03em;pointer-events:none;white-space:nowrap;overflow:hidden}
+.pano b{font-weight:700;text-shadow:0 0 6px var(--bg),0 0 2px var(--bg);overflow:hidden;text-overflow:ellipsis}
+.pano .val{color:var(--tx);text-shadow:0 0 6px var(--bg),0 0 2px var(--bg)}
+.pano .st{color:var(--tx3);font:500 11px var(--sans);letter-spacing:0;flex:1;overflow:hidden;text-overflow:ellipsis}
+.pano button{pointer-events:auto;margin-left:auto;width:30px;height:26px;display:grid;place-items:center;color:var(--tx3);border-radius:6px;flex:none}
+.pano button:hover{color:var(--tx);background:rgba(255,255,255,.08)}
+.pano button .ic{width:13px;height:13px}
+.pano .man{position:absolute;left:0;right:34px;top:-7px;height:14px;pointer-events:auto;cursor:ns-resize;touch-action:none}
+.pano .man::after{content:"";position:absolute;left:50%;top:5px;width:34px;height:3px;margin-left:-17px;border-radius:2px;background:rgba(160,190,240,.28);transition:background var(--vel)}
+.pano .man:hover::after,.pano .man.su::after{background:var(--luce)}
 #copriAsse{position:absolute;right:0;z-index:2;background:var(--bg);pointer-events:none;border-top:1px solid var(--riga)}
 #legenda{position:absolute;left:10px;top:8px;z-index:3;pointer-events:none;display:flex;flex-direction:column;gap:5px;max-width:calc(100% - 96px)}
 #legenda .r1{font:600 11px var(--mono);color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 0 6px var(--bg),0 0 2px var(--bg)}
@@ -131,7 +151,7 @@ input,select{font:inherit;color:inherit}
 #ventaglio button[aria-pressed="true"]{color:var(--luce)}
 
 /* ---------- navigazione in basso (telefono) ---------- */
-#navBassa{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--riga);background:var(--bg2);padding-bottom:env(safe-area-inset-bottom)}
+#navBassa{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--riga);background:var(--bg2);padding-bottom:env(safe-area-inset-bottom)}
 #navBassa button{height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--tx3);font:600 10.5px var(--sans);letter-spacing:.02em;transition:color var(--vel)}
 #navBassa button[aria-pressed="true"]{color:var(--luce)}
 #navBassa .ic{width:22px;height:22px}
@@ -147,6 +167,27 @@ input,select{font:inherit;color:inherit}
 #cassetto header small{font:500 11px var(--sans);color:var(--tx3);letter-spacing:0;text-transform:none;margin-left:8px}
 #cassettoCorpo{overflow-y:auto;overscroll-behavior:contain;padding:4px 14px 18px;scrollbar-width:thin;scrollbar-color:#27324a transparent}
 
+/* analisi: pannello di lettura */
+.anTesta{display:flex;align-items:center;gap:10px;margin:2px 2px 10px}
+.anTesta>div{flex:1;min-width:0}
+.anT{font:650 19px var(--mono);letter-spacing:-.01em}
+.anD{font-size:12px;color:var(--tx3)}
+.anVer{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:12px 14px;border-radius:var(--r);border:1px solid var(--riga2);background:linear-gradient(180deg,rgba(22,31,48,.8),rgba(12,17,27,.8));margin-bottom:12px;font-size:12.5px;color:var(--tx2)}
+.anVer b{font:700 15px var(--sans);text-transform:capitalize;flex:1 1 100%;color:currentColor}
+.anVer.su b{color:var(--su)}.anVer.giu b{color:var(--giu)}.anVer.amb b{color:var(--amb)}
+.anVer span{display:inline-flex;align-items:center;gap:6px;color:var(--tx2)}
+.anVer i{width:8px;height:8px;border-radius:50%;background:currentColor}
+.anSez{padding:12px 14px 13px;border-radius:var(--r);border:1px solid var(--riga);background:rgba(255,255,255,.022);margin-bottom:10px}
+.anSez.sint{border-color:rgba(98,201,255,.3);background:linear-gradient(180deg,rgba(98,201,255,.07),rgba(98,201,255,.02))}
+.anSez h3{margin:0 0 8px;font:700 10px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--tx3)}
+.anSez ul{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.anSez li{position:relative;padding-left:16px;font-size:14px;line-height:1.5;color:var(--tx2)}
+.anSez li::before{content:"";position:absolute;left:1px;top:.62em;width:7px;height:7px;border-radius:50%;background:#4a566e}
+.anSez li.su::before{background:var(--su)}.anSez li.giu::before{background:var(--giu)}
+.anSez.sint li:first-child{font-size:15.5px;font-weight:600;color:var(--tx)}
+.anSez .num{color:var(--tx);font-size:.93em}
+.pz2{display:inline;padding:1px 5px;margin:0 -1px;border-radius:5px;background:rgba(98,201,255,.1);color:#bfe6ff;font-size:.93em;line-height:1.3}
+.pz2:hover{background:rgba(98,201,255,.22)}
 /* tessere */
 .griglia{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .tess{position:relative;min-width:0;padding:11px 12px 12px;border-radius:var(--r);background:linear-gradient(180deg,rgba(22,31,48,.75),rgba(12,17,27,.75));border:1px solid var(--riga);box-shadow:inset 0 1px 0 rgba(160,200,255,.05);overflow:hidden}
@@ -295,19 +336,28 @@ input[type=checkbox].sp:checked::after{content:"";width:10px;height:5px;border-l
   #cassetto header{padding-top:12px}
   #scheda{left:auto;right:84px;top:44px;bottom:auto;width:340px;max-height:calc(100% - 90px)}
   #app.aperto #scheda{right:calc(372px + 96px)}
+  #app.largo #cassetto{width:min(560px,calc(100% - 20px))}
+  .bt .lbl{display:none}
 }
 @media (min-width:1100px){
   #barra{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"sim comandi azioni";padding:4px 10px;gap:0 14px;height:52px}
   #sim{padding-right:6px}
   #comandi{height:auto}
 }
+@media (min-width:1000px){.bt .lbl{display:inline}}
+@media (min-width:1100px) and (max-width:1380px){#barra .bt .lbl{display:none}}
 @media (min-width:1240px){
   #app.aperto #corpo{grid-template-columns:52px minmax(0,1fr) 388px}
+  #app.aperto.largo #corpo{grid-template-columns:52px minmax(0,1fr) 560px}
+  #app.largo #cassetto{width:auto}
   #cassetto{position:relative;right:auto;top:auto;bottom:auto;width:auto;margin:10px 10px 10px 0;transform:none;display:none;grid-column:3;grid-row:1}
   #app.aperto #cassetto{display:flex}
   #app.aperto #scheda{right:84px}
 }
 @media (max-width:719px){
+  #app.largo #cassetto{max-height:92dvh}
+  #navBassa button{font-size:10px}
+  #sim .nome #simNome{display:inline;color:var(--tx);font-weight:700}
   #scala .solo-largo-b{display:none}
   #sim .nome span{display:none}
   #fonte{padding:0;width:32px;justify-content:center}

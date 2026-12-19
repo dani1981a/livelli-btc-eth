@@ -2,36 +2,30 @@
 <html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Prova strategia · Livelli</title>
-<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#0e1116">
-<style>
-:root{--bg:#0e1116;--panel:#151a22;--line:#242b36;--txt:#d7dde6;--mut:#8591a3;--up:#26a69a;--dn:#ef5350;--blue:#4c8dff;--gold:#f6c453}
-*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.4 system-ui,Segoe UI,sans-serif}
-header{padding:8px 12px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
-h1{font-size:15px;margin:0}a{color:var(--blue);text-decoration:none}.k{color:var(--mut)}.up{color:var(--up)}.dn{color:var(--dn)}
-button,select,input{font:12px system-ui;color:var(--txt);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:5px 8px}
-button{cursor:pointer}button:hover{border-color:var(--blue)}button.on{background:var(--blue);border-color:var(--blue);color:#fff}button.go{background:var(--up);border-color:var(--up);color:#06201d;font-weight:700}
-button:disabled{opacity:.4;cursor:default}input[type=number]{width:70px}input[type=datetime-local]{width:170px}input[type=checkbox]{padding:0;vertical-align:middle}
-#tfb button{border-radius:0;margin-right:-1px}
-#app{display:flex;gap:10px;padding:10px;align-items:flex-start}
-#panel{width:330px;flex:none}main{flex:1;min-width:0}
-details{background:var(--panel);border:1px solid var(--line);border-radius:6px;margin-bottom:8px}summary{cursor:pointer;padding:7px 10px;font-weight:600}
-.sec{padding:4px 10px 10px;display:flex;flex-direction:column;gap:6px}.row{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}.row label{white-space:nowrap}
-#bar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;align-items:center}
-#chartwrap{position:relative;height:58vh;min-height:360px;border:1px solid var(--line);border-radius:6px;background:var(--panel);overflow:hidden}
-#chart{position:absolute;inset:0}#vpc{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#hint{position:absolute;left:8px;top:6px;z-index:5;background:#0e1116cc;border:1px solid var(--line);border-radius:4px;padding:3px 8px;pointer-events:none;color:var(--gold)}
-#play{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}#slider{flex:1;min-width:140px;padding:0}
-#res{overflow:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:3px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{color:var(--mut);font-weight:600}
-.stat{display:flex;flex-wrap:wrap;gap:6px 16px;margin:6px 0}.stat b{font-size:14px}.rtabs{display:flex;gap:6px;margin:10px 0 6px}.rtabs button.on{background:#2a3f66;border-color:#4c8dff}.alertbox{margin:8px 0;padding:8px 10px;border:1px solid #ef5350;background:rgba(239,83,80,.12);border-radius:6px;color:#ffb4b0;font-size:13px;max-height:200px;overflow:auto}.ml{display:flex;gap:4px;align-items:center;flex-wrap:wrap}.ml input[type=color]{width:26px;height:24px;padding:0;border:1px solid var(--line);background:none}.ml select{padding:3px}.ml input[type=number]{width:96px}
-.note{color:var(--mut);font-size:11px}
-@media(max-width:860px){#app{flex-direction:column}#panel{width:100%;order:2}main{order:1;width:100%}#chartwrap{height:52vh}}
-</style></head><body>
-<header>
-  <a href="index.html" id="back">← Livelli</a><h1>🧪 Prova strategia</h1>
-  <select id="sym"></select><span id="tfb"></span><span id="status" class="k"></span>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#05080d"><meta name="color-scheme" content="dark">
+<style>html,body{margin:0;background:#05080d;color:#e7edf6}</style>
+<link rel="stylesheet" href="css/app.css"><link rel="stylesheet" href="css/lab.css">
+</head><body class="lab">
+<!-- Grafica rifatta nel linguaggio della nuova app. La logica (lo script in fondo) è identica a prova-classica.html. -->
+<header id="barra">
+  <a href="index.html" id="back" title="Torna al grafico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Grafico</a><h1>Prova strategia</h1>
+  <select id="sym" aria-label="Mercato"></select><span id="tfb" role="group" aria-label="Durata di ogni candela"></span>
+  <span id="scalaLab" role="group" aria-label="Scala dei prezzi"><button data-m="0" aria-pressed="true" title="Scala lineare">LIN</button><button data-m="1" aria-pressed="false" title="Scala logaritmica">LOG</button></span>
+  <span id="status" class="k"></span>
+  <span class="fine"><button id="bImp" class="solo-largo" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h12"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/></svg>&nbsp;Impostazioni</button><a class="classica" href="prova-classica.html" title="Il laboratorio con la grafica di prima">Versione classica</a></span>
 </header>
 <div id="app">
-<aside id="panel">
+<main>
+ <div id="bar"><button id="run" class="go">▶ Avvia strategia</button><button id="back2" disabled>⟲ Torna alla preparazione</button><button id="edBtn">✎ Modifica livelli</button><span id="tool" class="k"></span></div>
+ <div id="chartwrap"><div id="chart"></div><canvas id="vpc"></canvas><div id="hint" style="display:none"></div></div>
+ <div id="play" style="display:none"><button id="pp">⏸</button><input type="range" id="slider" step="300000"><span id="tnow" class="k"></span>
+   <select id="spd"><option value="300000">lento</option><option value="1800000" selected>medio</option><option value="7200000">veloce</option><option value="21600000">molto veloce</option></select><button id="end">⏭ fine</button></div>
+ <canvas id="eqc" style="display:none;width:100%;height:100px"></canvas>
+ <div id="res"></div>
+</main>
+<div id="velo"></div>
+<aside id="panel" aria-label="Impostazioni della prova">
+ <div class="testa"><h2>Impostazioni</h2><button id="impChiudi" aria-label="Chiudi le impostazioni"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
  <details open><summary>1 · Data e dati</summary><div class="sec">
   <div class="row"><label>Calcola i livelli alla data (UTC)<br><input type="datetime-local" id="cutDt" data-np="1"></label></div>
   <div class="row"><button id="cutM">◀ 1 giorno</button><button id="cutP">1 giorno ▶</button><button id="cutClick" title="Poi tocca una candela: il grafico viene tagliato dopo di lei">✂ Taglia sul grafico</button></div>
@@ -84,15 +78,34 @@ details{background:var(--panel);border:1px solid var(--line);border-radius:6px;m
   <div class="note">Il valore del conto viene fissato ogni notte alle 00:00 UTC (capitale + risultati chiusi + posizioni aperte al prezzo di quel momento). I drawdown si calcolano solo su questi valori giornalieri. Il rapporto «Conto trading» segnala i giorni in cui i limiti sono superati, il margine usato supera il totale o il conto è perso.</div>
  </div></details>
 </aside>
-<main>
- <div id="bar"><button id="run" class="go">▶ Avvia strategia</button><button id="back2" disabled>⟲ Torna alla preparazione</button><button id="edBtn">✎ Modifica livelli</button><span id="tool" class="k"></span></div>
- <div id="chartwrap"><div id="chart"></div><canvas id="vpc"></canvas><div id="hint" style="display:none"></div></div>
- <div id="play" style="display:none"><button id="pp">⏸</button><input type="range" id="slider" step="300000"><span id="tnow" class="k"></span>
-   <select id="spd"><option value="300000">lento</option><option value="1800000" selected>medio</option><option value="7200000">veloce</option><option value="21600000">molto veloce</option></select><button id="end">⏭ fine</button></div>
- <canvas id="eqc" style="display:none;width:100%;height:100px"></canvas>
- <div id="res"></div>
-</main></div>
+</div>
+<nav id="navLab" aria-label="Sezioni">
+  <button id="nGraf"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 4-6"/></svg>Grafico</button>
+  <button id="nImp" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h12"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/></svg>Impostazioni</button>
+  <button id="nRis"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5zM5 10h14M10 10v9"/></svg>Risultati</button>
+</nav>
+<script>
+/* Solo presentazione: apre e chiude le impostazioni, scala LIN/LOG. Non tocca la logica del laboratorio. */
+(function(){
+  var b=document.body, largo=window.matchMedia('(min-width:1100px)'), ui={}; try{ ui=JSON.parse(localStorage.getItem('lab_ui')||'{}'); }catch(e){}
+  var salva=function(){ try{ localStorage.setItem('lab_ui',JSON.stringify(ui)); }catch(e){} }, $=function(i){ return document.getElementById(i); };
+  function stato(){ var on=largo.matches?!b.classList.contains('noimp'):b.classList.contains('imp'); $('bImp').setAttribute('aria-pressed',on); $('bImp').classList.toggle('on',on); $('nImp').setAttribute('aria-pressed',on); }
+  function imp(v){ if(largo.matches){ b.classList.toggle('noimp',!v); ui.chiuso=!v; salva(); } else b.classList.toggle('imp',v); stato(); }
+  if(ui.chiuso) b.classList.add('noimp');
+  $('bImp').onclick=function(){ imp(largo.matches?b.classList.contains('noimp'):!b.classList.contains('imp')); };
+  $('nImp').onclick=function(){ imp(!b.classList.contains('imp')); };
+  $('impChiudi').onclick=$('velo').onclick=function(){ imp(false); };
+  $('nGraf').onclick=function(){ imp(false); window.scrollTo({top:0,behavior:'smooth'}); };
+  $('nRis').onclick=function(){ imp(false); $('res').scrollIntoView({behavior:'smooth',block:'start'}); };
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&b.classList.contains('imp')) imp(false); });
+  stato();
+  /* scala dei prezzi: si aggancia al grafico quando la logica lo crea, senza modificarla */
+  window.__labScala=function(LW){ var crea=LW.createChart, primo=true, copia={}; for(var k in LW) copia[k]=LW[k]; window.LightweightCharts=copia; copia.createChart=function(){ var c=crea.apply(LW,arguments); if(primo){ primo=false; var set=function(m){ ui.scala=m; salva(); try{ c.priceScale('right').applyOptions({mode:m}); }catch(e){} [].forEach.call(document.querySelectorAll('#scalaLab button'),function(x){ x.setAttribute('aria-pressed',String(+x.dataset.m===m)); }); };
+      $('scalaLab').onclick=function(e){ var x=e.target.closest('button'); if(x) set(+x.dataset.m); }; if(ui.scala===1) setTimeout(function(){ set(1); },0); } return c; }; };
+})();
+</script>
 <script src="vendor/lightweight-charts-4.1.3.js"></script>
+<script>window.__labScala(window.LightweightCharts);</script>
 <script src="analisi.js"></script>
 <script src="disegni.js"></script>
 <script src="zonetools.js"></script>

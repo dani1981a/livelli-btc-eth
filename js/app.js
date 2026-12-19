@@ -22,8 +22,8 @@ const pigro = (fn, ms) => (window.requestIdleCallback ? requestIdleCallback(fn, 
 
 /* ---------- impostazioni dell'interfaccia (chiave nuova: non tocca quelle esistenti) ---------- */
 const UIK = 'app2_ui';
-const ui = { scala: 0, ind: { vol: true, rsi: false, cvd: false }, strati: { zone: true, liq: true, div: true, miei: true, calc: true, vwap: false, disegni: true }, magnete: false, pannello: 'auto', ultimi: {} };
-try { const s = JSON.parse(localStorage.getItem(UIK) || '{}'); ['scala', 'magnete', 'pannello'].forEach(k => { if (s[k] != null) ui[k] = s[k]; }); ['ind', 'strati', 'ultimi'].forEach(k => Object.assign(ui[k], s[k] || {})); } catch (e) {}
+const ui = { scala: 0, ind: { vol: true, rsi: false, cvd: false }, strati: { zone: true, liq: true, div: true, miei: true, calc: true, vwap: false, disegni: true, liqmap: false }, magnete: false, pannello: 'auto', ultimi: {} };
+try { const s = JSON.parse(localStorage.getItem(UIK) || '{}'); ['scala', 'magnete', 'pannello', 'ordine', 'alt'].forEach(k => { if (s[k] != null) ui[k] = s[k]; }); ['ind', 'strati', 'ultimi'].forEach(k => Object.assign(ui[k], s[k] || {})); } catch (e) {}
 const salvaUi = () => { try { localStorage.setItem(UIK, JSON.stringify(ui)); } catch (e) {} };
 const QS = new URLSearchParams(location.search);
 let tf = (() => { const q = QS.get('tf'); if (D.TFS.includes(q)) return q; try { const x = localStorage.getItem('mercatoTF'); if (D.TFS.includes(x)) return x; } catch (e) {} return '4h'; })();
@@ -54,20 +54,38 @@ const chart = LW.createChart(host, {
   timeScale: { borderColor: 'rgba(140,175,230,.13)', timeVisible: true, secondsVisible: false, rightOffset: 6, minBarSpacing: .02, tickMarkFormatter: tacca },
   crosshair: { mode: 0, vertLine: { color: 'rgba(170,200,245,.4)', labelBackgroundColor: '#1a2638' }, horzLine: { color: 'rgba(170,200,245,.4)', labelBackgroundColor: '#1a2638' } },
   localization: { locale: 'it-IT', timeFormatter: dataLunga },
-  watermark: { visible: true, text: 'BTCUSDT', color: 'rgba(140,175,230,.05)', fontSize: 56, fontFamily: 'system-ui,sans-serif', fontStyle: '700' },
+  watermark: { visible: true, text: D.SYM, color: 'rgba(140,175,230,.05)', fontSize: 56, fontFamily: 'system-ui,sans-serif', fontStyle: '700' },
   handleScale: { axisPressedMouseMove: true }, kineticScroll: { touch: true, mouse: false }
 });
 const ts = chart.timeScale();
 const SU = '#2fd6a0', GIU = '#ff5d6c', VSU = 'rgba(47,214,160,.3)', VGIU = 'rgba(255,93,108,.3)';
 const sCand = chart.addCandlestickSeries({ upColor: SU, downColor: GIU, borderVisible: false, wickUpColor: SU, wickDownColor: GIU, priceLineColor: 'rgba(200,215,240,.5)', priceFormat: { type: 'custom', minMove: .01, formatter: fp } });
-const S = { vol: null, rsi: null, cvd: null };
+const S = { vol: null };                          // serie del grafico, per nome
 const PAN = {};                                   // posizione dei pannelli indicatore (frazioni dell'altezza)
 let giuFraz = 0;
+const BASE = D.BASE;
+/* pannelli sotto al grafico: stessi contenuti della versione classica, stesso asse del tempo del grafico */
+const PANI = {
+  rsi: { n: 'RSI 14', tipo: 'l', col: '#a58bff' },
+  cvd: { n: 'CVD', lungo: 'CVD spot · acquisti meno vendite a mercato', tipo: 'l', col: '#62c9ff', vol: true, un: BASE },
+  delta: { n: 'Delta', lungo: 'Delta spot · per candela', tipo: 'h', vol: true, un: BASE },
+  oi: { n: 'Open interest', lungo: 'Open interest futures', tipo: 'l', col: '#f5b84a', vol: true, rem: true, un: BASE },
+  fr: { n: 'Funding', lungo: 'Funding rate', tipo: 'h', rem: true, un: '%', dec: 4 },
+  dfut: { n: 'Delta fut.', lungo: 'Delta futures · per candela', tipo: 'h', vol: true, rem: true, un: BASE },
+  cfut: { n: 'CVD fut.', lungo: 'CVD futures', tipo: 'l', col: '#f0a23b', vol: true, rem: true, un: BASE },
+  ls: { n: 'Long/short', lungo: 'Long/short · rapporto dei conti', tipo: 'l', col: '#2fd6a0', rem: true, dec: 2 },
+  liq: { n: 'Liquidazioni', lungo: 'Liquidazioni in $ · short (+) / long (−)', tipo: 'h', vol: true, rem: true, un: '$' }
+};
+const ORDP = Object.keys(PANI), maxPani = () => (stretto.matches ? 2 : 4);
+if (!Array.isArray(ui.ordine)) ui.ordine = ORDP.filter(x => ui.ind[x]);
+ui.alt = ui.alt || {};
+const attivi = () => ui.ordine.filter(x => PANI[x] && ui.ind[x]);
 
 /* ---------- indicatori (calcolo locale, leggero: un passaggio sulle candele) ---------- */
 let kCorr = [], rsiA = [], cvdA = [], atrA = [], cvdDa = 0, cvdOk = false;
+const V = {}, R = {};                             // V: valori allineati alle candele; R: stato e punti grezzi dei pannelli con dati dei futures
 function calcolaInd() {
-  const k = kCorr, n = k.length; rsiA = new Array(n).fill(NaN); cvdA = new Array(n).fill(NaN); atrA = new Array(n).fill(NaN);
+  const k = kCorr, n = k.length; rsiA = new Array(n).fill(NaN); cvdA = new Array(n).fill(NaN); atrA = new Array(n).fill(NaN); const dl = new Array(n).fill(NaN);
   const p = 14;
   if (n > p + 1) {
     let g = 0, l = 0, a = 0;
@@ -79,28 +97,70 @@ function calcolaInd() {
     }
   }
   cvdDa = 0; for (let i = n - 1; i >= 0; i--) if (k[i].tb == null) { cvdDa = i + 1; break; }
-  let c = 0; for (let i = cvdDa; i < n; i++) { c += 2 * k[i].tb - k[i].v; cvdA[i] = c; }
-  cvdOk = n - cvdDa >= 20;
+  let c = 0; for (let i = cvdDa; i < n; i++) { const d = 2 * k[i].tb - k[i].v; dl[i] = d; c += d; cvdA[i] = c; }
+  cvdOk = n - cvdDa >= 20; V.rsi = rsiA; V.cvd = cvdOk ? cvdA : []; V.delta = cvdOk ? dl : [];
 }
+/* i punti dei futures (tempo, valore) vengono portati sulle candele del grafico: l'ultimo valore dentro ogni candela */
+function allinea(p, somma) {
+  const k = kCorr, n = k.length, a = new Array(n).fill(NaN), H = D.TFMS[tf]; if (!n) return a; let i = 0;
+  for (const x of p) { if (x.t < k[0].t) continue; while (i < n - 1 && k[i + 1].t <= x.t) i++; if (i === n - 1 && x.t >= k[i].t + H * 1.5) break; a[i] = somma && a[i] === a[i] ? a[i] + x.v : x.v; }
+  return a;
+}
+function riallinea(id) {
+  const r = R[id]; if (!r || !r.p) return;
+  if (id === 'cfut') { const d = allinea(r.p); let c = 0, ok = false; V.cfut = d.map(x => { if (x === x) { c += x; ok = true; return c; } return ok ? c : NaN; }); }
+  else if (id === 'liq') { V.liq = allinea(r.p.filter(x => x.v > 0), true); V.liq2 = allinea(r.p.filter(x => x.v < 0), true); }
+  else V[id] = allinea(r.p);
+}
+const TESTI_ST = { carico: 'carico…', vuoto: 'nessun dato per questo periodo', nd: 'non disponibile: servono i futures di Binance', errore: 'dato non raggiungibile ora', attesa: 'in ascolto: si accumulano da adesso' };
+async function caricaRemoto(id) {
+  if (!PANI[id] || !PANI[id].rem || !ui.ind[id]) return; const r = R[id] || (R[id] = { stato: 'carico', p: null }), tfQui = tf, n = tf === '1w' ? 500 : 1000;
+  if (!r.p) { r.stato = 'carico'; intestazioni(); }
+  try {
+    let p;
+    if (id === 'oi') p = await D.oiSerie(tf, 500);
+    else if (id === 'ls') p = await D.lsSerie(tf);
+    else if (id === 'fr') p = await D.fundingSerie();
+    else if (id === 'dfut' || id === 'cfut') p = (await D.futKlines(tf, n)).map(x => ({ t: x.t, v: 2 * x.tb - x.v }));
+    else if (id === 'liq') { D.liqAvvia(); p = D.liq().map(x => ({ t: x.t, v: x.long ? -x.usd : x.usd })); }
+    if (tfQui !== tf || !ui.ind[id]) return;
+    r.p = p; r.stato = id === 'liq' ? (D.liqStato() === 'errore' ? 'nd' : p.length ? 'ok' : 'attesa') : p.length ? 'ok' : 'vuoto'; r.t = Date.now();
+  } catch (e) { if (tfQui !== tf) return; r.stato = r.p ? 'ok' : (D.fonte() === 'okx' ? 'nd' : 'errore'); }
+  riallinea(id); riempiPano(id); intestazioni(); ridisegna();
+}
+D.on('liq', () => { if (ui.ind.liq && !caricaRemoto.tl) caricaRemoto.tl = setTimeout(() => { caricaRemoto.tl = 0; caricaRemoto('liq'); }, 500); });   // al massimo un ridisegno ogni mezzo secondo
+setInterval(() => { if (!document.hidden) attivi().forEach(id => { if (PANI[id].rem && id !== 'liq') caricaRemoto(id); }); }, 90e3);
+
 function serieInd() {
   const lw = { lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false };
   if (ui.ind.vol && !S.vol) S.vol = chart.addHistogramSeries(Object.assign({ priceScaleId: 'vol', priceFormat: { type: 'volume' } }, lw));
   if (!ui.ind.vol && S.vol) { chart.removeSeries(S.vol); S.vol = null; }
-  if (ui.ind.rsi && !S.rsi) S.rsi = chart.addLineSeries(Object.assign({ priceScaleId: 'rsi', color: '#a58bff', lineWidth: 2, autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } }) }, lw));
-  if (!ui.ind.rsi && S.rsi) { chart.removeSeries(S.rsi); S.rsi = null; }
-  if (ui.ind.cvd && !S.cvd) S.cvd = chart.addLineSeries(Object.assign({ priceScaleId: 'cvd', color: '#62c9ff', lineWidth: 2, priceFormat: { type: 'volume' } }, lw));
-  if (!ui.ind.cvd && S.cvd) { chart.removeSeries(S.cvd); S.cvd = null; }
-  const lista = ['rsi', 'cvd'].filter(x => S[x]), hp = Math.min(stretto.matches ? .15 : .17, 150 / Math.max(300, host.clientHeight)), n = lista.length; giuFraz = n * hp;
+  const lista = attivi();
+  ORDP.concat(['liq2']).forEach(id => { const on = lista.includes(id === 'liq2' ? 'liq' : id), P = PANI[id === 'liq2' ? 'liq' : id];
+    if (on && !S[id]) { const o = Object.assign({ priceScaleId: id === 'liq2' ? 'liq' : id, priceFormat: P.vol ? { type: 'volume' } : { type: 'price', precision: P.dec || 2, minMove: Math.pow(10, -(P.dec || 2)) } }, lw);
+      S[id] = P.tipo === 'h' ? chart.addHistogramSeries(o) : chart.addLineSeries(Object.assign(o, { color: P.col, lineWidth: 2 }, id === 'rsi' ? { autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } }) } : {})); }
+    if (!on && S[id]) { chart.removeSeries(S[id]); S[id] = null; } });
+  const hDef = Math.min(stretto.matches ? .15 : .17, 150 / Math.max(300, host.clientHeight)); let alt = lista.map(x => Math.max(.07, Math.min(.45, ui.alt[x] || hDef)));
+  const tot = alt.reduce((a, b) => a + b, 0), massimo = stretto.matches ? .5 : .62; if (tot > massimo) alt = alt.map(a => a * massimo / tot);
+  giuFraz = alt.reduce((a, b) => a + b, 0);
   Object.keys(PAN).forEach(x => delete PAN[x]);
   chart.priceScale('right').applyOptions({ scaleMargins: { top: .09, bottom: giuFraz + .04 } });
   if (S.vol) S.vol.priceScale().applyOptions({ scaleMargins: { top: 1 - giuFraz - .15, bottom: giuFraz } });
-  lista.forEach((x, i) => { const top = 1 - giuFraz + i * hp, bot = (n - 1 - i) * hp; PAN[x] = { top, bot }; S[x].priceScale().applyOptions({ scaleMargins: { top: top + .04, bottom: bot + .012 } }); });
+  let top = 1 - giuFraz; lista.forEach((x, i) => { const h = alt[i], bot = 1 - top - h; PAN[x] = { top, bot: Math.max(0, bot), h }; S[x].priceScale().applyOptions({ scaleMargins: { top: Math.min(.97, top + Math.min(.04, h * .3)), bottom: Math.max(0, bot) + .01 } }); top += h; });
+  pannelliHtml();
+}
+function riempiPano(id) {
+  const k = kCorr, n = k.length, P = PANI[id]; if (!S[id] || !P) return; const a = V[id] || [], v = [];
+  const su = id === 'fr' ? 'rgba(98,201,255,.8)' : 'rgba(47,214,160,.75)', giu = id === 'fr' ? 'rgba(190,150,255,.8)' : 'rgba(255,93,108,.75)';
+  for (let i = 0; i < n; i++) { const x = a[i]; if (x === x && x != null) v.push(P.tipo === 'h' ? { time: k[i].t / 1000, value: x, color: x >= 0 ? su : giu } : { time: k[i].t / 1000, value: x }); }
+  S[id].setData(v);
+  if (id === 'liq' && S.liq2) { const b = V.liq2 || [], w = []; for (let i = 0; i < n; i++) if (b[i] === b[i] && b[i] != null) w.push({ time: k[i].t / 1000, value: b[i], color: giu }); S.liq2.setData(w); }
 }
 function riempiInd() {
   const k = kCorr, n = k.length;
   if (S.vol) { const v = new Array(n); for (let i = 0; i < n; i++) v[i] = { time: k[i].t / 1000, value: k[i].v, color: k[i].c >= k[i].o ? VSU : VGIU }; S.vol.setData(v); }
-  if (S.rsi) { const v = []; for (let i = 0; i < n; i++) if (rsiA[i] === rsiA[i]) v.push({ time: k[i].t / 1000, value: rsiA[i] }); S.rsi.setData(v); }
-  if (S.cvd) { const v = []; if (cvdOk) for (let i = cvdDa; i < n; i++) v.push({ time: k[i].t / 1000, value: cvdA[i] }); S.cvd.setData(v); }
+  attivi().forEach(id => { if (PANI[id].rem) riallinea(id); riempiPano(id); });
+  intestazioni();
 }
 function riempi() {
   const k = kCorr = D.candele(tf), n = k.length, c = new Array(n);
@@ -112,10 +172,31 @@ function aggiornaUltima() {
   try {
     sCand.update({ time: t, open: x.o, high: x.h, low: x.l, close: x.c }); calcolaInd();
     if (S.vol) S.vol.update({ time: t, value: x.v, color: x.c >= x.o ? VSU : VGIU });
-    if (S.rsi && rsiA[n - 1] === rsiA[n - 1]) S.rsi.update({ time: t, value: rsiA[n - 1] });
-    if (S.cvd && cvdOk) S.cvd.update({ time: t, value: cvdA[n - 1] });
+    ['rsi', 'cvd', 'delta'].forEach(id => { const a = V[id]; if (S[id] && a && a[n - 1] === a[n - 1]) S[id].update(id === 'delta' ? { time: t, value: a[n - 1], color: a[n - 1] >= 0 ? 'rgba(47,214,160,.75)' : 'rgba(255,93,108,.75)' } : { time: t, value: a[n - 1] }); });
+    intestazioni();
   } catch (e) { riempi(); }
 }
+/* intestazioni dei pannelli (nome, ultimo valore, stato, chiudi, maniglia per ridimensionare) */
+function statoPano(id) { const P = PANI[id]; if (P.rem) return R[id] ? R[id].stato : 'carico'; if ((id === 'cvd' || id === 'delta') && !cvdOk) return 'nd'; return 'ok'; }
+function pannelliHtml() {
+  const c = $('pani'), lista = attivi(), sig = lista.join();
+  if (c.dataset.sig !== sig) { c.dataset.sig = sig; c.innerHTML = lista.map(id => `<div class="pano" data-id="${id}"><span class="man" title="Trascina per cambiare l'altezza" aria-hidden="true"></span><b style="color:${PANI[id].col || 'var(--tx2)'}">${stretto.matches ? PANI[id].n : (PANI[id].lungo || PANI[id].n)}</b><span class="val num"></span><span class="st"></span><button aria-label="Chiudi il pannello ${PANI[id].n}" title="Chiudi">${icon('chiudi')}</button></div>`).join(''); }
+  const H = host.clientHeight - ts.height(), dx = chart.priceScale('right').width();
+  [].forEach.call(c.children, el => { const p = PAN[el.dataset.id]; if (!p) return; el.style.top = Math.round(H * p.top) + 'px'; el.style.right = dx + 'px'; });
+  intestazioni();
+}
+function intestazioni() {
+  const n = kCorr.length;
+  [].forEach.call($('pani').children, el => { const id = el.dataset.id, P = PANI[id], st = statoPano(id), a = V[id] || []; let v = NaN; for (let i = n - 1; i >= 0 && i > n - 400; i--) if (a[i] === a[i] && a[i] != null) { v = a[i]; break; }
+    const txt = st === 'ok' && v === v ? (id !== 'oi' && (P.vol || id === 'fr') ? sg(v, P.dec != null ? P.dec : Math.abs(v) < 100 ? 1 : 0) : nf(v, P.dec != null ? P.dec : 1)) + (P.un ? ' ' + P.un : '') : '';
+    const stT = st === 'ok' ? '' : (st === 'nd' && !P.rem ? 'non disponibile con la fonte OKX' : TESTI_ST[st] || '');
+    if (el.children[2].textContent !== txt) el.children[2].textContent = txt; if (el.children[3].textContent !== stT) el.children[3].textContent = stT; });
+}
+$('pani').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setInd(b.parentElement.dataset.id, false); });
+$('pani').addEventListener('pointerdown', e => { const m = e.target.closest('.man'); if (!m) return; const id = m.parentElement.dataset.id, H = host.clientHeight - ts.height(), y0 = e.clientY, h0 = PAN[id] ? PAN[id].h : .15; e.preventDefault(); m.setPointerCapture(e.pointerId); m.classList.add('su');
+  const muovi = ev => { ui.alt[id] = Math.max(.07, Math.min(.45, h0 + (y0 - ev.clientY) / H)); serieInd(); ridisegna(); };
+  const fine = () => { m.removeEventListener('pointermove', muovi); m.removeEventListener('pointerup', fine); m.removeEventListener('pointercancel', fine); m.classList.remove('su'); salvaUi(); };
+  m.addEventListener('pointermove', muovi); m.addEventListener('pointerup', fine); m.addEventListener('pointercancel', fine); });
 
 /* ---------- tempo <-> coordinata (per gli strati) ---------- */
 function idxDi(t) {
@@ -165,7 +246,7 @@ function calcolaZone() {
   if (!lavoratore) return;
   const tutte = {}, sup = {}; D.TFS.forEach(t => { const c = D.candele(t); if (!c.length || t === tfz) return; tutte[t] = c.slice(-1500); if (D.TFMS[t] > D.TFMS[tfz] && t !== '1M') sup[t] = tutte[t]; });
   zOcc = true; lavoratore.tfInCorso = tf;
-  lavoratore.postMessage({ id: ++zId, usaMotore: !!CFG.motoreZone, candele: k, opzioni: { tf: tfz, candeleTFSuperiori: sup, candeleTutte: tutte, oi: oiCache[tfz] || undefined, maxZone: (window.innerWidth < 700 ? 6 : 10), maxDivergenze: (window.innerWidth < 700 ? 3 : 6), ultimaAperta: true } });
+  lavoratore.postMessage({ id: ++zId, usaMotore: !!CFG.motoreZone && D.SYM === 'BTCUSDT', candele: k, opzioni: { tf: tfz, candeleTFSuperiori: sup, candeleTutte: tutte, oi: oiCache[tfz] || undefined, maxZone: (window.innerWidth < 700 ? 6 : 10), maxDivergenze: (window.innerWidth < 700 ? 3 : 6), ultimaAperta: true } });
   if (!(tfz in oiCache)) { oiCache[tfz] = null; D.oiStorico(tfz).then(a => { if (a && a.length) { oiCache[tfz] = a; pianificaZone(300); } }); }
 }
 function normalizza(r) {
@@ -180,6 +261,26 @@ host.addEventListener('wheel', () => { tGesto = performance.now(); }, { passive:
 const interagisce = () => gesto || performance.now() - tGesto < 250;
 function pianificaZone(ms) { clearTimeout(zT); zT = setTimeout(() => { if (interagisce()) return pianificaZone(300); pigro(calcolaZone, 2000); }, ms == null ? 400 : ms); }
 
+/* ---------- mappa stimata delle liquidazioni (stesso modello della versione classica: Analisi.liqmap) ---------- */
+function carica(src) { return new Promise((ok, no) => { if (document.querySelector(`script[data-src="${src}"]`)) return ok(); const s = document.createElement('script'); s.src = src; s.dataset.src = src; s.onload = ok; s.onerror = () => { s.remove(); no(new Error('file non caricato')); }; document.head.appendChild(s); }); }
+const LMs = { d: null, stato: 'fermo', t: 0, p: null };
+function liqmap(forza) {
+  if (LMs.p) return LMs.p; if (LMs.d && !forza && Date.now() - LMs.t < 170e3) return Promise.resolve(LMs.d);
+  LMs.stato = LMs.d ? 'ok' : 'carico'; App.emit('liqmap');
+  LMs.p = carica('analisi.js').then(() => window.Analisi.liqmap(D.SYM)).then(d => { if (!d || d.error || !Array.isArray(d.longs)) throw new Error('vuota'); LMs.d = d; LMs.stato = 'ok'; LMs.t = Date.now(); return d; })
+    .catch(() => { LMs.stato = LMs.d ? 'ok' : 'errore'; return LMs.d; }).then(d => { LMs.p = null; ridisegna(); App.emit('liqmap'); return d; });
+  return LMs.p;
+}
+setInterval(() => { if (ui.strati.liqmap && !document.hidden) liqmap(true); }, 180e3);
+function disegnaLiqmap(g, W, yMax, px) {
+  const d = LMs.d; if (!d) return; const lo = px * .78, hi = px * 1.22, pts = d.longs.map(x => [x[0], x[1], 1]).concat(d.shorts.map(x => [x[0], x[1], 0])).filter(x => x[0] >= lo && x[0] <= hi); if (!pts.length) return;
+  let mx = 1; pts.forEach(x => { if (x[1] > mx) mx = x[1]; }); const Wm = W * .3, y0 = Y(px), y1 = Y(px + d.step), bh = Math.max(2, (y0 != null && y1 != null ? Math.abs(y1 - y0) : 3) * .9);
+  const money = x => x >= 1e9 ? (x / 1e9).toFixed(2).replace('.', ',') + ' mld' : x >= 1e6 ? (x / 1e6).toFixed(0) + ' mln' : (x / 1e3).toFixed(0) + ' mila';
+  pts.forEach(x => { const y = Y(x[0]); if (y == null || y < 0 || y > yMax) return; const w = x[1] / mx * Wm; g.fillStyle = x[2] ? 'rgba(255,93,108,.42)' : 'rgba(47,214,160,.42)'; g.fillRect(W - w, y - bh / 2, w, bh); });
+  g.font = '600 9.5px ' + MONO; g.textAlign = 'right'; g.textBaseline = 'middle';
+  [1, 0].forEach(l => pts.filter(x => x[2] === l).sort((a, b) => b[1] - a[1]).slice(0, 3).forEach(x => { const y = Y(x[0]); if (y == null || y < 12 || y > yMax - 8) return; const w = x[1] / mx * Wm, t = (l ? 'long ' : 'short ') + '$' + money(x[1]), tw = g.measureText(t).width + 8; g.fillStyle = 'rgba(5,8,13,.78)'; g.fillRect(W - w - tw - 4, y - 7, tw, 14); g.fillStyle = l ? '#ff8d98' : '#6fe3bd'; g.fillText(t, W - w - 8, y + .5); }));
+}
+
 /* ---------- strati disegnati dentro il grafico ---------- */
 let richStrati = () => {}, bersagli = [], evidenza = null, etichette = [];
 const ridisegna = () => richStrati();
@@ -191,6 +292,7 @@ function disegnaSotto(g, W, H) {
   const px = k[k.length - 1].c, yMax = H * (1 - giuFraz), etD = [], etS = [];
   const yMinD = W < 420 ? 58 : 18, libero = (lista, y) => { if (y < (lista === etS ? 62 : yMinD) || y > yMax - 6 || lista.some(v => Math.abs(v - y) < 13)) return false; lista.push(y); return true; };
   g.save(); g.beginPath(); g.rect(0, 0, W, yMax); g.clip(); g.textBaseline = 'middle';
+  if (ui.strati.liqmap) disegnaLiqmap(g, W, yMax, px);
   if (ui.strati.zone && zr && zrTf === tf) {
     zr.zone.forEach(z => {
       const y1 = Y(z.max), y2 = Y(z.min); if (y1 == null || y2 == null) return; const top = Math.min(y1, y2), h = Math.max(2, Math.abs(y2 - y1)); if (top > yMax || top + h < 0) return;
@@ -226,20 +328,28 @@ function disegnaSotto(g, W, H) {
 }
 /* sotto ai pannelli indicatore la scala dei prezzi non ha senso: la copro */
 let copriSig = '';
-function copriAsse(H) { const el = $('copriAsse'), sig = giuFraz ? [chart.priceScale('right').width(), ts.height(), Math.round(H * giuFraz)].join() : ''; if (sig === copriSig) return; copriSig = sig;
+function copriAsse(H) { const el = $('copriAsse'), sig = giuFraz ? [chart.priceScale('right').width(), ts.height(), Math.round(H * giuFraz), H].join() : ''; if (sig === copriSig) return; copriSig = sig; setTimeout(pannelliHtml, 0);
   if (!sig) { el.hidden = true; return; } const p = sig.split(','); el.style.width = (p[0] - 1) + 'px'; el.style.bottom = p[1] + 'px'; el.style.height = p[2] + 'px'; el.hidden = false; }
-function valInd(tipo, t) { const i = idxDi(t); if (i == null) return null; const j = Math.max(0, Math.min(kCorr.length - 1, Math.round(i))), v = tipo === 'RSI' ? rsiA[j] : tipo === 'CVD' ? cvdA[j] : NaN; return v === v ? v : null; }
+/* riga verticale «livelli calcolati»: la candela dell'ultimo calcolo classico, con il confronto da allora (come nella versione classica) */
+function rigaLivelli(g, W, H) {
+  if (!ui.strati.calc || !Liv.Z || !Liv.Z.at || !kCorr.length) return; const gen = Date.parse(Liv.Z.at); if (!(gen > 0) || gen < kCorr[0].t) return;
+  const x = X(Math.floor(gen / D.TFMS[tf]) * D.TFMS[tf]); if (x == null || x < 0 || x > W) return; const yMax = H * (1 - giuFraz);
+  g.save(); g.strokeStyle = 'rgba(246,196,83,.75)'; g.lineWidth = 1.2; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(Math.round(x) + .5, 0); g.lineTo(Math.round(x) + .5, yMax); g.stroke(); g.setLineDash([]);
+  const ora = kCorr[kCorr.length - 1].c, gp = Liv.Z.price; let hi = ora, lo = ora; for (let i = kCorr.length - 1; i >= 0 && kCorr[i].t > gen; i--) { if (kCorr[i].h > hi) hi = kCorr[i].h; if (kCorr[i].l < lo) lo = kCorr[i].l; }
+  const righe = ['Livelli impostati ' + new Date(gen).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })];
+  if (gp > 0) { righe.push('prezzo allora ' + nf(gp, 0) + ' → ora ' + nf(ora, 0) + ' (' + sg((ora - gp) / gp * 100, 2) + '%)'); righe.push('da allora: max ' + nf(hi, 0) + ' · min ' + nf(lo, 0)); }
+  g.font = '600 10px system-ui,sans-serif'; g.textBaseline = 'middle'; const w = Math.max.apply(null, righe.map(r => g.measureText(r).width)) + 12, bx = W - x > w + 10 ? x + 6 : Math.max(4, x - w - 6), by = stretto.matches ? 62 : 46;
+  g.fillStyle = 'rgba(7,10,16,.82)'; g.fillRect(bx, by, w, righe.length * 14 + 6); g.fillStyle = '#f6c453'; g.textAlign = 'left'; righe.forEach((r, i) => g.fillText(r, bx + 6, by + 10 + i * 14)); g.restore();
+}
+function valInd(tipo, t) { const i = idxDi(t); if (i == null) return null; const j = Math.max(0, Math.min(kCorr.length - 1, Math.round(i))), v = tipo === 'RSI' ? rsiA[j] : tipo === 'CVD' ? cvdA[j] : tipo === 'OI' ? (V.oi || [])[j] : NaN; return v === v ? v : null; }
 function disegnaSopra(g, W, H) {
-  copriAsse(H);
+  copriAsse(H); rigaLivelli(g, W, H);
   if (!kCorr.length) return; g.save(); g.textBaseline = 'middle'; const n = kCorr.length;
   etichette.forEach(e => { g.font = e.font; const w = g.measureText(e.txt).width + 8, x = e.dx ? W - 6 - w : 6; g.fillStyle = 'rgba(5,8,13,.72)'; g.fillRect(x, e.y - 7, w, 14); g.fillStyle = e.col; g.textAlign = 'left'; g.fillText(e.txt, x + 4, e.y + .5); });
   for (const id of Object.keys(PAN)) {
     const yT = Math.round(H * PAN[id].top); g.fillStyle = 'rgba(140,175,230,.14)'; g.fillRect(0, yT, W, 1);
-    g.font = '600 10px ' + MONO; g.textAlign = 'left';
-    if (id === 'rsi') { const v = rsiA[n - 1]; g.fillStyle = '#a58bff'; g.fillText('RSI 14' + (v === v ? '   ' + nf(v, 1) : ''), 10, yT + 12);
-      [70, 30].forEach(q => { const y = S.rsi && S.rsi.priceToCoordinate(q); if (y == null) return; g.strokeStyle = 'rgba(165,139,255,.28)'; g.setLineDash([2, 4]); g.lineWidth = 1; g.beginPath(); g.moveTo(0, Math.round(y) + .5); g.lineTo(W, Math.round(y) + .5); g.stroke(); g.setLineDash([]); g.fillStyle = 'rgba(165,139,255,.7)'; g.textAlign = 'right'; g.fillText(String(q), W - 6, y - 7); g.textAlign = 'left'; }); }
-    else if (id === 'cvd') { g.fillStyle = '#62c9ff'; g.fillText((W < 520 ? 'CVD' : 'CVD · acquisti meno vendite a mercato') + (cvdOk ? '   ' + sg(cvdA[n - 1], 0) + ' BTC' : ''), 10, yT + 12);
-      if (!cvdOk) { g.fillStyle = '#8b98ad'; g.font = '12px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText('CVD non disponibile con la fonte ' + (D.fonte() === 'okx' ? 'OKX' : 'attuale') + ': manca il volume degli acquisti a mercato', W / 2, H * (PAN[id].top + (1 - PAN[id].bot - PAN[id].top) / 2) + 6, W - 24); } }
+    if (id === 'rsi') [70, 30].forEach(q => { const y = S.rsi && S.rsi.priceToCoordinate(q); if (y == null) return; g.strokeStyle = 'rgba(165,139,255,.28)'; g.setLineDash([2, 4]); g.lineWidth = 1; g.beginPath(); g.moveTo(0, Math.round(y) + .5); g.lineTo(W, Math.round(y) + .5); g.stroke(); g.setLineDash([]); g.font = '600 10px ' + MONO; g.fillStyle = 'rgba(165,139,255,.7)'; g.textAlign = 'right'; g.fillText(String(q), W - 6, y - 7); });
+    else if (PANI[id].tipo === 'h') { const y = S[id] && S[id].priceToCoordinate(0); if (y != null && y > yT) { g.fillStyle = 'rgba(140,175,230,.1)'; g.fillRect(0, Math.round(y), W, 1); } }
   }
   if (ui.strati.div && zr && zrTf === tf) {
     const yMax = H * (1 - giuFraz);
@@ -249,7 +359,7 @@ function disegnaSopra(g, W, H) {
       g.save(); g.beginPath(); g.rect(0, 0, W, yMax); g.clip(); g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); [[x1, y1], [x2, y2]].forEach(p => { g.beginPath(); g.arc(p[0], p[1], 3, 0, 6.3); g.fill(); });
       g.font = '700 9.5px ' + MONO; g.textAlign = 'center'; const sopra = d.direzione !== 'rialzista', txt = 'DIV ' + d.tipo, tw = g.measureText(txt).width + 10, ty = y2 + (sopra ? -15 : 15);
       g.fillStyle = 'rgba(7,10,16,.85)'; g.fillRect(x2 - tw / 2, ty - 8, tw, 16); g.fillStyle = col; g.fillText(txt, x2, ty + .5); g.restore();
-      const sI = d.tipo === 'RSI' ? S.rsi : d.tipo === 'CVD' ? S.cvd : null; if (!sI) return; const v1 = valInd(d.tipo, d.t1), v2 = valInd(d.tipo, d.t2); if (v1 == null || v2 == null) return;
+      const sI = d.tipo === 'RSI' ? S.rsi : d.tipo === 'CVD' ? S.cvd : d.tipo === 'OI' ? S.oi : null; if (!sI) return; const v1 = valInd(d.tipo, d.t1), v2 = valInd(d.tipo, d.t2); if (v1 == null || v2 == null) return;
       const a = sI.priceToCoordinate(v1), b = sI.priceToCoordinate(v2); if (a == null || b == null) return; g.setLineDash([4, 3]); g.lineWidth = 1.6; g.beginPath(); g.moveTo(x1, a); g.lineTo(x2, b); g.stroke(); g.setLineDash([]); [[x1, a], [x2, b]].forEach(p => { g.beginPath(); g.arc(p[0], p[1], 2.5, 0, 6.3); g.fill(); });
     });
   }
@@ -328,11 +438,17 @@ function cambiaTf(n) {
   if (kCorr.length) { riempi(); inquadra(); primoGrafico('memoria'); strativwap(); pianificaZone(80); }
   else { sCand.setData([]); riempiInd(); $('scheletro').classList.remove('via'); }
   D.apri(tf); D.vivo(tf); if (kCorr.length) D.aggiorna(tf);
+  Object.keys(R).forEach(x => delete R[x]); ORDP.forEach(x => { if (PANI[x].rem) V[x] = []; }); V.liq2 = []; riempiInd(); attivi().forEach(id => { if (PANI[id].rem) caricaRemoto(id); });
   pulsantiTf(); legenda(); App.emit('tf');
 }
 function setScala(m) { ui.scala = m; chart.priceScale('right').applyOptions({ mode: m }); salvaUi(); pulsantiScala(); App.emit('ui'); }
-function setInd(nome, v) { ui.ind[nome] = v; salvaUi(); serieInd(); riempiInd(); legenda(); ridisegna(); App.emit('ui'); }
-function setStrato(nome, v) { ui.strati[nome] = v; salvaUi(); if (nome === 'vwap') strativwap(); if (nome === 'disegni') dis.visibili(v); ridisegna(); App.emit('ui'); }
+function setInd(nome, v) {
+  ui.ind[nome] = !!v;
+  if (PANI[nome]) { ui.ordine = ui.ordine.filter(x => x !== nome); if (v) { ui.ordine.push(nome); let att = attivi(); while (att.length > maxPani()) { const via = att[0]; ui.ind[via] = false; ui.ordine = ui.ordine.filter(x => x !== via); if (via === 'liq') D.liqFerma(); att = attivi(); } }
+    else { delete R[nome]; if (nome === 'liq') D.liqFerma(); } }
+  salvaUi(); serieInd(); riempiInd(); legenda(); ridisegna(); if (v && PANI[nome] && PANI[nome].rem) caricaRemoto(nome); App.emit('ui');
+}
+function setStrato(nome, v) { ui.strati[nome] = v; salvaUi(); if (nome === 'liqmap' && v) liqmap().then(d => { if (!d && ui.strati.liqmap) avviso('La mappa delle liquidazioni usa i dati dei futures di Binance, che ora non rispondono.', true, 5000); }); if (nome === 'vwap') strativwap(); if (nome === 'disegni') dis.visibili(v); ridisegna(); App.emit('ui'); }
 
 /* ---------- barra superiore ---------- */
 function pulsantiTf() { $('tf').innerHTML = D.TFS.map(t => `<button data-t="${t}" aria-pressed="${t === tf}" title="Candele da ${TFLUNGO[t]}" aria-label="Candele da ${TFLUNGO[t]}">${TFNOME[t]}</button>`).join(''); }
@@ -343,12 +459,12 @@ $('scala').addEventListener('click', e => { const b = e.target.closest('button')
 /* legenda: valori della candela sotto il cursore (o dell'ultima) e gettoni degli indicatori */
 let sottoCursore = null;
 function legenda() {
-  const k = kCorr; let h = `<b>BTC/USDT</b> · ${TFNOME[tf]}`;
+  const k = kCorr; let h = `<b>${BASE}/USDT</b> · ${TFNOME[tf]}`;
   const x = sottoCursore || (k.length ? k[k.length - 1] : null);
   if (x) { const v = (x.c - x.o) / x.o * 100, cl = v >= 0 ? 'su' : 'giu';
     h += stretto.matches ? ` · Max ${fp(x.h)} · Min ${fp(x.l)} · <span class="${cl}">${sg(v, 2)}%</span>` : ` · Ap ${fp(x.o)} · Max ${fp(x.h)} · Min ${fp(x.l)} · Ch <b>${fp(x.c)}</b> <span class="${cl}">${sg(v, 2)}%</span>`; }
   $('legR1').innerHTML = h;
-  const g = []; if (ui.ind.vol) g.push(['vol', 'VOLUME']); if (ui.ind.rsi) g.push(['rsi', 'RSI 14']); if (ui.ind.cvd) g.push(['cvd', 'CVD']);
+  const g = []; if (ui.ind.vol) g.push(['vol', 'VOLUME']);
   const html = g.map(x => `<span class="gettone">${x[1]}<button data-i="${x[0]}" aria-label="Togli ${x[1]} dal grafico">${icon('chiudi')}</button></span>`).join('');
   if ($('legR2').dataset.h !== html) { $('legR2').innerHTML = html; $('legR2').dataset.h = html; }
 }
@@ -368,13 +484,21 @@ document.addEventListener('fullscreenchange', () => { if (!document.fullscreenEl
 /* ---------- avvio ---------- */
 Object.assign(App, { D, ui, salvaUi, Liv, dis, chart, nf, fp, sg, esc, icon, stretto, TFNOME, TFLUNGO, SYM, TFC, tfClassico, pigro,
   tf: () => tf, cambiaTf, setScala, setInd, setStrato, avviso, nascondiAvviso, ridisegna, ricalcolaZone: () => pianificaZone(50), strativwap,
-  __X: X, __Y: Y, interagisce, candele: () => kCorr, zone: () => (zrTf === tf ? zr : null), atr: () => atrA, cvd: () => ({ ok: cvdOk, a: cvdA }), rsi: () => rsiA,
-  vantaggio,
+  __X: X, __Y: Y, interagisce, PANI, ORDP, attivi, maxPani, statoPano, BASE, valori: () => V, candele: () => kCorr, zone: () => (zrTf === tf ? zr : null), atr: () => atrA, cvd: () => ({ ok: cvdOk, a: cvdA }), rsi: () => rsiA,
+  vantaggio, carica, liqmap, liqmapStato: () => LMs.stato,
+  /* porta il grafico a un prezzo citato nell'analisi e lo evidenzia per qualche secondo */
+  vai(p) { if (!(p > 0)) return; try { if (App.__segno) { sCand.removePriceLine(App.__segno); App.__segno = null; } } catch (e) {}
+    sCand.applyOptions({ autoscaleInfoProvider: orig => { const r = orig(); if (r && r.priceRange) { r.priceRange.minValue = Math.min(r.priceRange.minValue, p * .995); r.priceRange.maxValue = Math.max(r.priceRange.maxValue, p * 1.005); } return r; } });
+    try { chart.priceScale('right').applyOptions({ autoScale: true }); } catch (e) {}
+    App.__segno = sCand.createPriceLine({ price: p, color: '#62c9ff', lineWidth: 2, lineStyle: 0, axisLabelVisible: true, title: 'dall\'analisi' });
+    clearTimeout(App.__segnoT); App.__segnoT = setTimeout(() => { try { sCand.removePriceLine(App.__segno); } catch (e) {} App.__segno = null; sCand.applyOptions({ autoscaleInfoProvider: undefined }); }, 9000); },
   evidenzia(id) { evidenza = id; ridisegna(); }, arma(f) { armato = f; App.emit('armato'); }, armato: () => !!armato,
   centra(p) { const y = Y(p); if (y == null || y < 30 || y > host.clientHeight * (1 - giuFraz) - 40) { try { chart.priceScale('right').applyOptions({ autoScale: true }); } catch (e) {} } } });
 ts.applyOptions({ timeVisible: !giornaliero() });
-pulsantiTf(); pulsantiScala(); serieInd(); legenda();
-D.apri(tf); D.vivo(tf);
-stretto.addEventListener('change', () => { serieInd(); legenda(); ridisegna(); App.emit('ui'); });
+{ let att = attivi(); while (att.length > maxPani()) { ui.ind[att[0]] = false; att = attivi(); } }
+pulsantiTf(); pulsantiScala(); serieInd(); legenda(); attivi().forEach(id => { if (PANI[id].rem) caricaRemoto(id); });
+try { new ResizeObserver(() => pannelliHtml()).observe(host); } catch (e) {}
+D.apri(tf); D.vivo(tf); if (ui.strati.liqmap) setTimeout(() => liqmap(), 2500);
+stretto.addEventListener('change', () => { let att = attivi(); while (att.length > maxPani()) { ui.ind[att[0]] = false; att = attivi(); } $('pani').dataset.sig = ''; serieInd(); legenda(); ridisegna(); App.emit('ui'); });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 })();

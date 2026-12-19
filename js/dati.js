@@ -7,7 +7,9 @@
    Solo lettura di dati pubblici: nessuna chiave, nessun ordine. */
 (function () {
 'use strict';
-const SYM = 'BTCUSDT', OKX_ID = 'BTC-USDT', OKX_SWAP = 'BTC-USDT-SWAP';
+/* mercato: BTC se non indicato; altri mercati con ?s=ETH (stesso parametro della versione classica) */
+const BASE = (() => { try { const q = (new URLSearchParams(location.search).get('s') || 'BTC').toUpperCase().replace(/USDT$/, '').replace(/[^A-Z0-9]/g, ''); return q || 'BTC'; } catch (e) { return 'BTC'; } })();
+const SYM = BASE + 'USDT', OKX_ID = BASE + '-USDT', OKX_SWAP = BASE + '-USDT-SWAP', HA_STATICO = BASE === 'BTC';
 const TFMS = { '15m': 9e5, '1h': 36e5, '4h': 144e5, '1d': 864e5, '1w': 6048e5, '1M': 2592e6 };
 const TFS = ['15m', '1h', '4h', '1d', '1w', '1M'];
 const B_SPOT = 'https://api.binance.com/api/v3', B_FUT = 'https://fapi.binance.com', OKX = 'https://www.okx.com/api/v5';
@@ -102,10 +104,10 @@ async function avvia(tf) {
   const s = ser(tf);
   try {
     if (tf === '1d') {
-      const [f, c] = await Promise.allSettled([fetch('dati/btc-1d.json').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }), idbGet(SYM + '_1d')]);
+      const [f, c] = await Promise.allSettled([!HA_STATICO ? Promise.reject(new Error('nessun file statico')) : fetch('dati/btc-1d.json').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }), idbGet(SYM + '_1d')]);
       if (f.status === 'fulfilled' && f.value && Array.isArray(f.value.k)) { const d = f.value; statico = { generato: d.generato, n: d.n, primo: d.primo, ultimo: d.ultimo, quadratura: d.quadratura }; s.k = decodificaStatico(d); }
       if (c.status === 'fulfilled' && c.value && c.value.k && c.value.k.length) { if (s.k.length) unisci(s, c.value.k.filter(k => k.t >= s.k[s.k.length - 1].t)); else s.k = c.value.k; }
-      if (s.k.length && s.k[0].t <= INIZIO_STORIA) s.fine = true;
+      if (HA_STATICO && s.k.length && s.k[0].t <= INIZIO_STORIA) s.fine = true;
     } else {
       const c = await idbGet(SYM + '_' + tf).catch(() => null);
       if (c && c.k && c.k.length) s.k = c.k;
@@ -120,6 +122,7 @@ async function aggiornaRete(tf) {
   try {
     const last = s.k.length ? s.k[s.k.length - 1].t : null, gap = last != null ? (Date.now() - last) / TFMS[tf] : Infinity;
     if (last != null && gap < 950) { unisci(s, await kl(tf, { startTime: last, limit: 1000 })); }
+    else if (last == null && tf === '1d' && !HA_STATICO) { const a = await kl(tf, { limit: 1000 }); if (a.length) { s.k = a; s.fine = false; } }
     else if (last != null && tf === '1d') { let da = last; for (let i = 0; i < 5; i++) { const a = await kl(tf, { startTime: da, limit: 1000 }); if (!unisci(s, a)) break; da = s.k[s.k.length - 1].t; } }
     else { const a = await kl(tf, { limit: 1000 }); if (a.length) { s.k = a; s.fine = false; } }
     s.rete = true; s.errore = null; s.aggiornato = Date.now(); deriva(tf); emit('serie', { tf, motivo: 'rete' }); salva(tf);
@@ -253,6 +256,24 @@ async function oiStorico(tf) {
   try { const a = await jget(`${B_FUT}/futures/data/openInterestHist?symbol=${SYM}&period=${tf}&limit=500`); return Array.isArray(a) ? a.map(x => ({ t: Math.floor(+x.timestamp / TFMS[tf]) * TFMS[tf], valore: +x.sumOpenInterest })) : null; }
   catch (e) { futGiuFino = Date.now() + 3 * 60e3; return null; }
 }
+/* ---------- serie dei futures per i pannelli sotto al grafico (solo Binance; caricate solo a pannello aperto) ---------- */
+const perFut = tf => ['15m', '1h', '4h', '1d'].includes(tf) ? tf : '1d';
+async function futGet(u) { if (Date.now() < futGiuFino) throw new Error('futures non raggiungibili'); try { return await jget(u); } catch (e) { futGiuFino = Date.now() + 60e3; throw e; } }
+async function futKlines(tf, limit) { const a = await futGet(`${B_FUT}/fapi/v1/klines?symbol=${SYM}&interval=${tf}&limit=${limit || 1000}`); return a.map(r => ({ t: r[0], o: +r[1], h: +r[2], l: +r[3], c: +r[4], v: +r[5], tb: +r[9] })); }
+async function oiSerie(tf, limit) { const a = await futGet(`${B_FUT}/futures/data/openInterestHist?symbol=${SYM}&period=${perFut(tf)}&limit=${limit || 500}`); return a.map(x => ({ t: +x.timestamp, v: +x.sumOpenInterest })); }
+async function lsSerie(tf) { const a = await futGet(`${B_FUT}/futures/data/globalLongShortAccountRatio?symbol=${SYM}&period=${perFut(tf)}&limit=500`); return a.map(x => ({ t: +x.timestamp, v: +x.longShortRatio })); }
+async function fundingSerie() { const a = await futGet(`${B_FUT}/fapi/v1/fundingRate?symbol=${SYM}&limit=1000`); return a.map(x => ({ t: +x.fundingTime, v: +x.fundingRate * 100 })); }
+/* liquidazioni: non esiste uno storico pubblico, si accumulano da quando il pannello è aperto (come nella versione classica) */
+const liq = []; let wsLiq = null, liqStato = 'fermo';
+function liqAvvia() {
+  if (wsLiq || typeof WebSocket === 'undefined') return; let w; try { w = new WebSocket('wss://fstream.binance.com/ws/' + SYM.toLowerCase() + '@forceOrder'); } catch (e) { liqStato = 'errore'; return; }
+  wsLiq = w; liqStato = 'attesa';
+  w.onopen = () => { liqStato = 'vivo'; emit('liq', null); };
+  w.onmessage = m => { let j; try { j = JSON.parse(m.data); } catch (e) { return; } const o = j && j.o; if (!o) return; const usd = (+o.ap || +o.p) * (+o.z || +o.q); if (!(usd > 0)) return; const x = { t: +o.T, usd, long: o.S === 'SELL' }; liq.push(x); if (liq.length > 5000) liq.shift(); emit('liq', x); };   // SELL = posizione long liquidata
+  w.onerror = () => { try { w.close(); } catch (e) {} };
+  w.onclose = () => { if (wsLiq === w) { wsLiq = null; liqStato = 'errore'; emit('liq', null); } };
+}
+function liqFerma() { if (wsLiq) { const w = wsLiq; wsLiq = null; w.onclose = null; try { w.close(); } catch (e) {} } liqStato = 'fermo'; }
 const FNG_IT = { 'Extreme Fear': 'Paura estrema', 'Fear': 'Paura', 'Neutral': 'Neutro', 'Greed': 'Avidità', 'Extreme Greed': 'Avidità estrema' };
 async function fng() {
   const j = await jget('https://api.alternative.me/fng/?limit=30');
@@ -261,7 +282,7 @@ async function fng() {
 }
 
 window.Dati = {
-  SYM, TFMS, TFS, on, apri, candele, caricaVecchie, vivo, aggiorna: tf => aggiornaRete(baseDi(tf)), ticker, derivati, oiStorico, fng,
+  SYM, BASE, HA_STATICO, futKlines, oiSerie, lsSerie, fundingSerie, liq: () => liq, liqAvvia, liqFerma, liqStato: () => liqStato, TFMS, TFS, on, apri, candele, caricaVecchie, vivo, aggiorna: tf => aggiornaRete(baseDi(tf)), ticker, derivati, oiStorico, fng,
   fonte: () => fonte, stato: () => stato, statico: () => statico, info: tf => { const s = ser(baseDi(tf)); return { fine: ser(tf).fine || s.fine, occupato: s.occupato, rete: s.rete, errore: s.errore, aggiornato: s.aggiornato }; },
   svuotaMemoria: idbClear
 };
