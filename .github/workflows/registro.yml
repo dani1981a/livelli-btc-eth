@@ -4,7 +4,7 @@ name: Registro su carta
 
 on:
   schedule:
-    - cron: '17 * * * *'        # minuto non tondo; i cron di GitHub possono ritardare o saltare: il motore recupera da solo
+    - cron: '23 * * * *'        # minuto non tondo; i cron di GitHub possono ritardare o saltare: il motore recupera da solo
   workflow_dispatch:
 
 permissions:
