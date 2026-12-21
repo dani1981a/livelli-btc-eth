@@ -1,0 +1,262 @@
+{
+ "versioneSchema": 1,
+ "aggiornato": "2026-12-21T10:04:36Z",
+ "avvioRegistro": "2026-12-21T10:04:36Z",
+ "prossimoGiudizio": "2027-12-21T10:04:36Z",
+ "controlli": {
+  "esito": "ok",
+  "dettagli": [
+   "nessuna operazione duplicata: ok — 0 righe",
+   "risultato = lordo − costi − funding su ogni riga: ok",
+   "nessuna operazione con ingresso prima dell'avvio: ok",
+   "premio Coinbase: aperte + da contabilizzare + chiuse = ingressi: ok — 0+0+0 = 0",
+   "premio Coinbase: nessun buco nelle ore elaborate: ok — 1080 ore fino a 2026-12-21T09:00:00Z",
+   "h3_premio_coinbase: curva = capitale composto dalle operazioni chiuse: ok — 100.0000",
+   "els_folla_contro: somma delle operazioni = somma delle righe giornaliere delle settimane chiuse: ok — +0.000000 punti, 0 settimane con posizioni",
+   "els_folla_contro_69: somma delle operazioni = somma delle righe giornaliere delle settimane chiuse: ok — +0.000000 punti, 0 settimane con posizioni",
+   "s5a_1d_con_il_bordo: aperte + chiuse = ingressi: ok — 0+0 = 0",
+   "s5a_1d_con_il_bordo: curva = capitale composto dalle operazioni chiuse: ok — 100.0000",
+   "s5a_4h_controllo: aperte + chiuse = ingressi: ok — 0+0 = 0",
+   "s5a_4h_controllo: curva = capitale composto dalle operazioni chiuse: ok — 100.0000"
+  ]
+ },
+ "avvisi": [],
+ "fonti": {
+  "premioTempoReale": {
+   "fonte": "api.exchange.coinbase.com BTC-USD 1h + www.okx.com BTC-USDT 1h",
+   "fino": "2026-12-21T10:00:00Z",
+   "ritardo": "meno di un'ora"
+  },
+  "premioBinanceAPosteriori": {
+   "fonte": "data.binance.vision spot BTCUSDT 1h",
+   "fino": "2026-12-20",
+   "ritardo": "un giorno"
+  },
+  "follaContro": {
+   "fonte": "data.binance.vision futures um 1d + metrics + fundingRate",
+   "fino": null,
+   "ritardo": "paniere il martedì, risultati due giorni dopo"
+  },
+  "conIlBordo": {
+   "fonte": "data.binance.vision spot 1h (13 mercati)",
+   "fino": "2026-12-21T00:00:00Z",
+   "ritardo": "un giorno"
+  }
+ },
+ "strategie": [
+  {
+   "id": "h3_premio_coinbase",
+   "nome": "Premio Coinbase su BTC",
+   "ruolo": "primaria",
+   "unita": "%",
+   "descrizioneBreve": "Quando il prezzo di Bitcoin su Coinbase (la borsa degli americani) si stacca molto dal prezzo delle altre borse, si segue quella direzione sul perpetual per 24 ore.",
+   "regola": "Ogni ora: premio = chiusura oraria Coinbase BTC-USD / chiusura oraria OKX BTC-USDT − 1 (ore Coinbase con volume zero o assenti escluse; ora OKX mancante = ultima chiusura nota). z = (premio − media delle ultime 720 ore, compresa l'attuale) / deviazione standard campionaria delle stesse ore (minimo 360 valori). Se z > 2: long sul perpetual BTCUSDT dall'apertura dell'ora successiva; se z < −2: short. La posizione dura 24 ore dall'ultimo segnale; un segnale dello stesso segno la prolunga, uno opposto la ribalta. Leva 1. Costo 0,07% per lato; funding reale del perpetual Binance. Contabilità sulle aperture orarie del perpetual Binance BTCUSDT (dump del giorno dopo); risultato = somma dei rendimenti orari apertura-apertura × lato − costi − funding.",
+   "stato": "in attesa",
+   "indicatore": {
+    "nome": "z del premio Coinbase (30 giorni)",
+    "valore": 0.05214881817162957,
+    "soglie": [
+     -2.0,
+     2.0
+    ],
+    "t": "2026-12-21T10:00:00Z"
+   },
+   "ordiniInAttesa": [],
+   "posizioniAperte": [],
+   "daContabilizzare": 0,
+   "statistiche": {
+    "operazioniChiuse": 0,
+    "vincenti": 0,
+    "percVincenti": null,
+    "rNettoMedio": null,
+    "rendimentoMedioPerc": null,
+    "rendimentoCumulatoPerc": 0.0,
+    "perditaMassimaPerc": 0.0,
+    "giorniDiRegistro": 0,
+    "operazioniMancantiAlGiudizio": 60,
+    "periodiChiusi": null,
+    "fundingProvvisorio": 0
+   },
+   "giudizio": {
+    "stato": "in corso",
+    "motivo": "Servono 60 operazioni e 12 mesi (il più lontano dei due). Abbandono se la perdita dal massimo supera il 30%.",
+    "dataMinima": "2027-12-21T10:04:36Z"
+   },
+   "ultimeOperazioni": [],
+   "confrontoBinance": null
+  },
+  {
+   "id": "els_folla_contro",
+   "nome": "Folla contro (altcoin)",
+   "ruolo": "primaria",
+   "unita": "%",
+   "descrizioneBreve": "Ogni lunedì, tra i 30 perpetual più scambiati, si compra il quinto dove i conti sono meno sbilanciati al rialzo e si vende il quinto dove lo sono di più, per una settimana.",
+   "regola": "Ogni lunedì 00:00 UTC. Universo: i 30 perpetual USDT-M di Binance con la media a 30 giorni del controvalore scambiato più alta (giorni fino alla domenica, tutti e 30 presenti), con almeno 60 chiusure giornaliere di storia e quotati il lunedì; esclusi stablecoin e indici dell'elenco. Tra questi, quelli con il rapporto long/short dei conti (count_long_short_ratio) nel dump metrics della domenica: valore dell'ultima riga del file. Rango percentuale di −rapporto: long a pesi uguali i simboli con rango > 0,8 (rapporto più basso), short quelli con rango ≤ 0,2 (rapporto più alto); 0,5 del capitale per lato; nessuna posizione se un lato è vuoto. Fermo fino al lunedì dopo (i pesi derivano con i prezzi; simbolo non più quotato = chiuso). Rendimento del giorno = apertura del giorno dopo / apertura − 1. Costo 0,10% per lato sul giro (0,07% per BTC ed ETH); funding reale di ogni simbolo.",
+   "stato": "in attesa",
+   "indicatore": {
+    "nome": "monete nel paniere della settimana",
+    "valore": 0,
+    "soglie": [],
+    "t": null
+   },
+   "ordiniInAttesa": [],
+   "posizioniAperte": [],
+   "daContabilizzare": 0,
+   "statistiche": {
+    "operazioniChiuse": 0,
+    "vincenti": 0,
+    "percVincenti": null,
+    "rNettoMedio": null,
+    "rendimentoMedioPerc": null,
+    "rendimentoCumulatoPerc": 0.0,
+    "perditaMassimaPerc": 0.0,
+    "giorniDiRegistro": 0,
+    "operazioniMancantiAlGiudizio": null,
+    "periodiChiusi": 0,
+    "fundingProvvisorio": 0
+   },
+   "giudizio": {
+    "stato": "in corso",
+    "motivo": "0 settimane concluse su 52. Abbandono se la perdita dal massimo supera il 35%.",
+    "dataMinima": "2027-12-27T00:00:00Z"
+   },
+   "ultimeOperazioni": [],
+   "confrontoBinance": null
+  },
+  {
+   "id": "els_folla_contro_69",
+   "nome": "Folla contro — controllo sui simboli della ricerca",
+   "ruolo": "controllo",
+   "unita": "%",
+   "descrizioneBreve": "La stessa regola, ma usando il rapporto long/short solo per i 69 simboli che la ricerca aveva scaricato: è il perimetro esatto su cui sono stati misurati i risultati storici.",
+   "regola": "Come «Folla contro», con una sola differenza: tra i 30 dell'universo contano solo i simboli presenti nell'elenco dei 69 per cui la ricerca aveva i metrics (parametri.solo_simboli). Registrata a parte, senza giudizio.",
+   "stato": "in attesa",
+   "indicatore": {
+    "nome": "monete nel paniere della settimana",
+    "valore": 0,
+    "soglie": [],
+    "t": null
+   },
+   "ordiniInAttesa": [],
+   "posizioniAperte": [],
+   "daContabilizzare": 0,
+   "statistiche": {
+    "operazioniChiuse": 0,
+    "vincenti": 0,
+    "percVincenti": null,
+    "rNettoMedio": null,
+    "rendimentoMedioPerc": null,
+    "rendimentoCumulatoPerc": 0.0,
+    "perditaMassimaPerc": 0.0,
+    "giorniDiRegistro": 0,
+    "operazioniMancantiAlGiudizio": null,
+    "periodiChiusi": 0,
+    "fundingProvvisorio": 0
+   },
+   "giudizio": {
+    "stato": "in corso",
+    "motivo": "Regola di controllo: registrata a parte, senza giudizio.",
+    "dataMinima": null
+   },
+   "ultimeOperazioni": [],
+   "confrontoBinance": null
+  },
+  {
+   "id": "s5a_1d_con_il_bordo",
+   "nome": "Con il bordo (giornaliero, 13 mercati)",
+   "ruolo": "primaria",
+   "unita": "R",
+   "descrizioneBreve": "Quando il prezzo arriva vicino al bordo di un range giornaliero, si scommette che il bordo ceda: ordine nella direzione del bordo, stop a metà range, obiettivo pari al rischio.",
+   "regola": "Per ciascuno dei 13 mercati (candele spot Binance a 1 ora, barre giornaliere aggregate a 00:00 UTC). Range: nasce alla chiusura di una barra se le ultime 30 barre stanno in una fascia W = max − min ≤ 0,95 · AL · √30 (AL = media del true range su 100 barre) con almeno 2 visite alternate al quinto alto e 2 al quinto basso; i bordi restano congelati; finisce con una chiusura oltre il bordo di 0,5 · ATR(14). Con range attivo e lato armato: ordine stop di VENDITA a min + 0,15·W e di ACQUISTO a max − 0,15·W, eseguito al livello (o all'apertura dell'ora se apre oltre). Stop a metà range (distanza 0,35·W); obiettivo a 0,35·W oltre il livello d'ingresso (1 R), valido con attraversamento dello 0,02%; uscita alla chiusura dopo 30 barre (720 ore). Nell'ora d'ingresso lo stop può scattare, l'obiettivo no; nella stessa ora vince lo stop. Il lato si riarma quando il prezzo torna a metà range in un'ora in cui non tocca la zona; un nuovo ingresso sullo stesso lato è possibile solo dopo la chiusura dell'operazione precedente e della sua gemella S5b (stop mobile 3·ATR, massimo 180 barre), come nel codice. Lato armato alla nascita: quello distante almeno 0,3·W dalla chiusura. Rischio 1% del capitale per operazione, leva massima 3.",
+   "stato": "in attesa",
+   "indicatore": {
+    "nome": "range attivi su 13 mercati",
+    "valore": 0,
+    "soglie": [],
+    "t": "2026-12-21T00:00:00Z"
+   },
+   "ordiniInAttesa": [],
+   "posizioniAperte": [],
+   "daContabilizzare": 0,
+   "statistiche": {
+    "operazioniChiuse": 0,
+    "vincenti": 0,
+    "percVincenti": null,
+    "rNettoMedio": null,
+    "rendimentoMedioPerc": null,
+    "rendimentoCumulatoPerc": 0.0,
+    "perditaMassimaPerc": 0.0,
+    "giorniDiRegistro": 0,
+    "operazioniMancantiAlGiudizio": 60,
+    "periodiChiusi": null,
+    "fundingProvvisorio": 0
+   },
+   "giudizio": {
+    "stato": "in corso",
+    "motivo": "Servono 60 operazioni concluse e 12 mesi. Abbandono se la perdita cumulata supera 15 R.",
+    "dataMinima": "2027-12-21T10:04:36Z"
+   },
+   "ultimeOperazioni": [],
+   "confrontoBinance": null
+  },
+  {
+   "id": "s5a_4h_controllo",
+   "nome": "Con il bordo (4 ore) — controllo",
+   "ruolo": "controllo",
+   "unita": "R",
+   "descrizioneBreve": "La stessa regola sul grafico a 4 ore, tenuta solo come controllo: nella ricerca si era spenta nell'ultimo tratto.",
+   "regola": "Come «Con il bordo» giornaliero, con barre a 4 ore: range di 60 barre, W ≤ 0,8 · AL · √60, uscita a tempo dopo 60 barre (240 ore), gemella S5b fino a 360 barre. Registrata a parte, senza giudizio.",
+   "stato": "ordine in attesa",
+   "indicatore": {
+    "nome": "range attivi su 13 mercati",
+    "valore": 1,
+    "soglie": [],
+    "t": "2026-12-21T00:00:00Z"
+   },
+   "ordiniInAttesa": [
+    {
+     "mercato": "BCHUSDT",
+     "lato": "short",
+     "livello": 178.13,
+     "stop": 184.5,
+     "obiettivo": 171.76,
+     "rangeMin": 175.4,
+     "rangeMax": 193.6,
+     "nascitaT": "2026-12-16T12:00:00Z"
+    },
+    {
+     "mercato": "BCHUSDT",
+     "lato": "long",
+     "livello": 190.87,
+     "stop": 184.5,
+     "obiettivo": 197.24,
+     "rangeMin": 175.4,
+     "rangeMax": 193.6,
+     "nascitaT": "2026-12-16T12:00:00Z"
+    }
+   ],
+   "posizioniAperte": [],
+   "daContabilizzare": 0,
+   "statistiche": {
+    "operazioniChiuse": 0,
+    "vincenti": 0,
+    "percVincenti": null,
+    "rNettoMedio": null,
+    "rendimentoMedioPerc": null,
+    "rendimentoCumulatoPerc": 0.0,
+    "perditaMassimaPerc": 0.0,
+    "giorniDiRegistro": 0,
+    "operazioniMancantiAlGiudizio": null,
+    "periodiChiusi": null,
+    "fundingProvvisorio": 0
+   },
+   "giudizio": {
+    "stato": "in corso",
+    "motivo": "Regola di controllo: registrata a parte, senza giudizio.",
+    "dataMinima": null
+   },
+   "ultimeOperazioni": [],
+   "confrontoBinance": null
+  }
+ ]
+}
