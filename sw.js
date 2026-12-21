@@ -1,7 +1,7 @@
 /* Service worker: l'app si apre subito e funziona anche con rete lenta.
    File dell'app e librerie: prima la copia in memoria, poi aggiornamento in sottofondo (la volta dopo c'è la versione nuova).
    I dati di mercato (Binance, OKX, ...) non passano di qui: sempre dalla rete. */
-const V = 'livelli-v23';
+const V = 'livelli-v24';
 const SHELL = ['./', 'index.html', 'css/app.css', 'vendor/lightweight-charts-4.1.3.js', 'js/config.js', 'js/dati.js', 'js/disegni2.js', 'js/app.js', 'js/registro.js', 'js/pannelli.js',
   'js/zone-worker.js', 'js/zone-ripiego.js', 'zone-engine.js', 'range-engine.js', 'analisi.js', 'zonetools.js', 'disegni.js', 'classico.html', 'prova.html', 'prova-classica.html', 'css/lab.css', 'dati/btc-1d.json',
   'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];

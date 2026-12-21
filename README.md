@@ -32,3 +32,10 @@ Solo analisi: non invia ordini. Le decisioni di trading restano all'utente.
 
 - `range-engine.js` : range e zone forti per lo swing (4h, 1G, 1S), calcolati nel Web Worker; strato «Range e zone forti» nel pannello Livelli (spento di default) e tessera «Range» nella Panoramica.
 - `js/registro.js` : pannello «Registro» (prova su carta, nessun ordine reale). Legge `registro/stato.json` e `registro/curva.json` dalla rete a ogni apertura; il service worker non li mette in cache.
+
+### Quarta fase: test in avanti con zone aggiornate (laboratorio)
+
+- A test avviato i livelli manuali vivono in una sessione di test (`prova_sessione_<mercato>`), separata dai livelli del grafico principale (`zone_<mercato>`), che non vengono toccati.
+- Ogni livello della sessione ha `da` e `fino`: una modifica fatta in pausa vale dalla candela successiva, mai all'indietro. Dopo ogni modifica un controllo interno verifica che tutto ciò che era già avvenuto sia rimasto identico.
+- Schede «Diario zone» e «Confronto» (zone aggiornate contro sole zone iniziali) compaiono quando durante il test le zone sono state cambiate.
+- `prova-classica.html` resta la versione precedente; senza modifiche durante il test i risultati coincidono.

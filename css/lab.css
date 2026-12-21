@@ -100,3 +100,10 @@ body.lab{overflow:auto;overscroll-behavior:auto;font-size:13.5px;background:radi
   .lab #panel{position:sticky;top:66px;right:auto;bottom:auto;transform:none;visibility:visible;max-height:calc(100dvh - 78px);order:2;box-shadow:none}
   .lab.noimp #panel{display:none}.lab.noimp #app{grid-template-columns:minmax(0,1fr)}
 }
+/* test in avanti con zone aggiornate */
+.lab #play #agg{margin-left:auto}
+.lab.intest #panel input:disabled,.lab.intest #panel select:disabled{opacity:.45}
+.lab #tnow{white-space:nowrap}
+.lab #lvEd .ml{align-items:center}
+.lab #lvEd .alertbox button{margin-top:8px}
+@media (max-width:719px){.lab #lvEd{left:8px!important;right:8px!important;top:auto!important;bottom:64px!important;width:auto!important;max-height:62dvh!important}.lab #play #agg{margin-left:0;flex:1 1 100%;order:-1}}
