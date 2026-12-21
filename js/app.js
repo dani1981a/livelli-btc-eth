@@ -22,7 +22,7 @@ const pigro = (fn, ms) => (window.requestIdleCallback ? requestIdleCallback(fn, 
 
 /* ---------- impostazioni dell'interfaccia (chiave nuova: non tocca quelle esistenti) ---------- */
 const UIK = 'app2_ui';
-const ui = { scala: 0, ind: { vol: true, rsi: false, cvd: false }, strati: { zone: true, liq: true, div: true, miei: true, calc: true, vwap: false, disegni: true, liqmap: false }, magnete: false, pannello: 'auto', ultimi: {} };
+const ui = { scala: 0, ind: { vol: true, rsi: false, cvd: false }, strati: { zone: true, liq: true, div: true, miei: true, calc: true, vwap: false, disegni: true, liqmap: false, range: false }, magnete: false, pannello: 'auto', ultimi: {} };
 try { const s = JSON.parse(localStorage.getItem(UIK) || '{}'); ['scala', 'magnete', 'pannello', 'ordine', 'alt'].forEach(k => { if (s[k] != null) ui[k] = s[k]; }); ['ind', 'strati', 'ultimi'].forEach(k => Object.assign(ui[k], s[k] || {})); } catch (e) {}
 const salvaUi = () => { try { localStorage.setItem(UIK, JSON.stringify(ui)); } catch (e) {} };
 const QS = new URLSearchParams(location.search);
@@ -236,14 +236,17 @@ const Liv = {
 Liv.carica();
 
 /* ---------- motore delle zone (Web Worker) ---------- */
+let rr = null, rrPer = null, rId = 0;
 let zr = null, zrTf = null, zId = 0, zT = 0, lavoratore = null, oiCache = {}, zOcc = false, zAncora = false;
 function calcolaZone() {
   const tfz = tf === '1M' ? '1w' : tf, k = D.candele(tfz); if (k.length < 50) return;   // sul mensile si usano le zone del settimanale
   if (zOcc) { zAncora = true; return; }
   if (!lavoratore) { try { lavoratore = new Worker('js/zone-worker.js'); } catch (e) { lavoratore = false; }
-    if (lavoratore) { lavoratore.onmessage = e => { zOcc = false; const m = e.data; if (m.id === zId) { if (m.ok) { zr = normalizza(m.r); zrTf = lavoratore.tfInCorso; } else { zr = normalizza({ meta: { avvisi: ['Calcolo delle zone non riuscito: ' + m.errore] } }); zrTf = lavoratore.tfInCorso; } ridisegna(); App.emit('zone'); } if (zAncora) { zAncora = false; pianificaZone(200); } };
+    if (lavoratore) { lavoratore.onmessage = e => { const m = e.data; if (m.tipo === 'range') { if (m.id === rId) { rr = m.ok ? m.r : { range: [], zone: [], meta: { avvisi: ['Calcolo dei range non riuscito: ' + m.errore] } }; rrPer = m.per; ridisegna(); App.emit('range'); } return; } zOcc = false; if (m.id === zId) { if (m.ok) { zr = normalizza(m.r); zrTf = lavoratore.tfInCorso; } else { zr = normalizza({ meta: { avvisi: ['Calcolo delle zone non riuscito: ' + m.errore] } }); zrTf = lavoratore.tfInCorso; } ridisegna(); App.emit('zone'); } if (zAncora) { zAncora = false; pianificaZone(200); } };
       lavoratore.onerror = () => { zOcc = false; }; } }
   if (!lavoratore) return;
+  { const tfR = ['4h', '1d', '1w'].includes(tf) ? tf : tf === '1M' ? '1w' : '4h', kr = D.candele(tfR);   // i range sono pensati per 4h, 1G, 1S: sui grafici più brevi si usano quelli del 4h
+    if (kr.length > 140) lavoratore.postMessage({ tipo: 'range', id: ++rId, per: tf, candele: kr.slice(0, -1).map(x => ({ t: x.t, o: x.o, h: x.h, l: x.l, c: x.c, v: x.v })), opzioni: { tf: tfR } }); }   // solo candele chiuse
   const tutte = {}, sup = {}; D.TFS.forEach(t => { const c = D.candele(t); if (!c.length || t === tfz) return; tutte[t] = c.slice(-1500); if (D.TFMS[t] > D.TFMS[tfz] && t !== '1M') sup[t] = tutte[t]; });
   zOcc = true; lavoratore.tfInCorso = tf;
   lavoratore.postMessage({ id: ++zId, usaMotore: !!CFG.motoreZone && D.SYM === 'BTCUSDT', candele: k, opzioni: { tf: tfz, candeleTFSuperiori: sup, candeleTutte: tutte, oi: oiCache[tfz] || undefined, maxZone: (window.innerWidth < 700 ? 6 : 10), maxDivergenze: (window.innerWidth < 700 ? 3 : 6), ultimaAperta: true } });
@@ -293,6 +296,21 @@ function disegnaSotto(g, W, H) {
   const yMinD = W < 420 ? 58 : 18, libero = (lista, y) => { if (y < (lista === etS ? 62 : yMinD) || y > yMax - 6 || lista.some(v => Math.abs(v - y) < 13)) return false; lista.push(y); return true; };
   g.save(); g.beginPath(); g.rect(0, 0, W, yMax); g.clip(); g.textBaseline = 'middle';
   if (ui.strati.liqmap) disegnaLiqmap(g, W, yMax, px);
+  if (ui.strati.range && rr && rrPer === tf) {       // range (scatole) e zone forti: colore sabbia e corallo, niente verde/rosso da segnale
+    const CR = [236, 214, 160], CZ = [255, 170, 120], vis = rr.range.filter(r => r.stato === 'attivo').concat(rr.range.filter(r => r.stato !== 'attivo').slice(-8));
+    vis.forEach(r => { const att = r.stato === 'attivo', xa = X(r.inizioT), xb = att || r.fineT == null ? W : X(r.fineT), y1 = Y(r.max), y2 = Y(r.min); if (xa == null || xb == null || y1 == null || y2 == null) return;
+      const x0 = Math.max(0, xa), x1 = Math.min(W, xb); if (x1 <= 0 || x0 >= W || x1 - x0 < 2) return; const top = Math.min(y1, y2), h = Math.abs(y2 - y1), ev = evidenza === 'rg' + r.inizioT;
+      g.fillStyle = rgba(CR, (att ? .09 : .035) + (ev ? .06 : 0)); g.fillRect(x0, top, x1 - x0, h);
+      g.fillStyle = rgba(CR, att ? .95 : .42); g.fillRect(x0, Math.round(top), x1 - x0, att ? 2 : 1); g.fillRect(x0, Math.round(top + h) - 1, x1 - x0, att ? 2 : 1); if (xa >= 0) g.fillRect(x0, top, 1, h); if (!att && xb <= W) g.fillRect(x1 - 1, top, 1, h);
+      g.strokeStyle = rgba(CR, att ? .6 : .28); g.lineWidth = 1; g.setLineDash([5, 5]); g.beginPath(); g.moveTo(x0, Math.round(top + h / 2) + .5); g.lineTo(x1, Math.round(top + h / 2) + .5); g.stroke(); g.setLineDash([]);
+      bersagli.push({ tipo: 'range', r, y0: top - 4, y1: top + h + 4, x0, x1, h });
+      const ye = Math.max(top + 10, W < 420 ? 96 : 60); if (x1 - x0 > 90 && ye < Math.min(yMax, top + h) - 4) etichette.push({ dx: false, x: x0 + 4, y: ye, col: rgba(CR, att ? 1 : .7), font: '600 10px ' + MONO, txt: 'RANGE ' + (TFNOME[r.tf] || r.tf) + (att ? '' : r.stato === 'rotto_su' ? ' · rotto verso l\'alto' : ' · rotto verso il basso') }); });
+    const nZ = W < 420 ? 2 : 3, zSopra = rr.zone.filter(z => z.min > px).sort((a, b) => a.min - b.min).slice(0, nZ), zSotto = rr.zone.filter(z => z.max < px).sort((a, b) => b.max - a.max).slice(0, nZ);   // solo le più vicine al prezzo, per non coprire il grafico
+    zSopra.concat(rr.zone.filter(z => z.min <= px && z.max >= px), zSotto).forEach(z => { const y1 = Y(z.max), y2 = Y(z.min); if (y1 == null || y2 == null) return; const top = Math.min(y1, y2), h = Math.max(3, Math.abs(y2 - y1)); if (top > yMax || top + h < 0) return;
+      g.fillStyle = rgba(CZ, .07 + .12 * (z.forza || 0)); g.fillRect(0, top, W, h); g.fillStyle = rgba(CZ, .5); for (let x = 0; x < W; x += 8) { g.fillRect(x, Math.round(top), 4, 1); g.fillRect(x, Math.round(top + h) - 1, 4, 1); }
+      bersagli.push({ tipo: 'zonaforte', z, y0: top - 5, y1: top + h + 5, x0: 0, h });
+      const yc = top + h / 2; if (yc > 62 && yc < yMax - 6) etichette.push({ dx: false, x: Math.round(W * .32), y: yc, col: rgba(CZ, 1), font: '600 10px ' + MONO, txt: 'ZONA FORTE · ' + z.tocchi + ' tocchi' }); });
+  }
   if (ui.strati.zone && zr && zrTf === tf) {
     zr.zone.forEach(z => {
       const y1 = Y(z.max), y2 = Y(z.min); if (y1 == null || y2 == null) return; const top = Math.min(y1, y2), h = Math.max(2, Math.abs(y2 - y1)); if (top > yMax || top + h < 0) return;
@@ -345,7 +363,7 @@ function valInd(tipo, t) { const i = idxDi(t); if (i == null) return null; const
 function disegnaSopra(g, W, H) {
   copriAsse(H); rigaLivelli(g, W, H);
   if (!kCorr.length) return; g.save(); g.textBaseline = 'middle'; const n = kCorr.length;
-  etichette.forEach(e => { g.font = e.font; const w = g.measureText(e.txt).width + 8, x = e.dx ? W - 6 - w : 6; g.fillStyle = 'rgba(5,8,13,.72)'; g.fillRect(x, e.y - 7, w, 14); g.fillStyle = e.col; g.textAlign = 'left'; g.fillText(e.txt, x + 4, e.y + .5); });
+  etichette.forEach(e => { g.font = e.font; const w = g.measureText(e.txt).width + 8, x = e.x != null ? Math.min(e.x, W - w - 4) : e.dx ? W - 6 - w : 6; g.fillStyle = 'rgba(5,8,13,.72)'; g.fillRect(x, e.y - 7, w, 14); g.fillStyle = e.col; g.textAlign = 'left'; g.fillText(e.txt, x + 4, e.y + .5); });
   for (const id of Object.keys(PAN)) {
     const yT = Math.round(H * PAN[id].top); g.fillStyle = 'rgba(140,175,230,.14)'; g.fillRect(0, yT, W, 1);
     if (id === 'rsi') [70, 30].forEach(q => { const y = S.rsi && S.rsi.priceToCoordinate(q); if (y == null) return; g.strokeStyle = 'rgba(165,139,255,.28)'; g.setLineDash([2, 4]); g.lineWidth = 1; g.beginPath(); g.moveTo(0, Math.round(y) + .5); g.lineTo(W, Math.round(y) + .5); g.stroke(); g.setLineDash([]); g.font = '600 10px ' + MONO; g.fillStyle = 'rgba(165,139,255,.7)'; g.textAlign = 'right'; g.fillText(String(q), W - 6, y - 7); });
@@ -388,9 +406,9 @@ dis.magnete(ui.magnete); dis.visibili(ui.strati.disegni !== false);
 let armato = null;                                // funzione che riceve il prezzo del prossimo tocco (aggiungi o sposta un livello)
 function toccoGrafico(q) {
   if (armato) { const p = sCand.coordinateToPrice(q.y), f = armato; armato = null; App.emit('armato'); if (p != null && p > 0) f(p); return; }
-  const dentro = b => q.y >= b.y0 && q.y <= b.y1 && q.x >= b.x0;
+  const dentro = b => q.y >= b.y0 && q.y <= b.y1 && q.x >= b.x0 && (b.x1 == null || q.x <= b.x1);
   const b = bersagli.filter(x => x.tipo === 'livello' && dentro(x)).sort((a, c) => Math.abs((a.y0 + a.y1) / 2 - q.y) - Math.abs((c.y0 + c.y1) / 2 - q.y))[0]
-    || bersagli.filter(x => x.tipo === 'liq' && dentro(x))[0] || bersagli.filter(x => x.tipo === 'zona' && dentro(x)).sort((a, c) => a.h - c.h)[0];
+    || bersagli.filter(x => x.tipo === 'liq' && dentro(x))[0] || bersagli.filter(x => x.tipo === 'zona' && dentro(x)).sort((a, c) => a.h - c.h)[0] || bersagli.filter(x => x.tipo === 'zonaforte' && dentro(x)).sort((a, c) => a.h - c.h)[0] || bersagli.filter(x => x.tipo === 'range' && dentro(x)).sort((a, c) => a.h - c.h)[0];
   App.emit('bersaglio', b || null);
 }
 
@@ -432,7 +450,7 @@ function cambiaTf(n) {
   if (n === tf || !D.TFS.includes(n)) return;
   tf = n; try { localStorage.setItem('mercatoTF', tf); } catch (e) {}
   try { const u = new URL(location.href); u.searchParams.set('tf', tf); history.replaceState(null, '', u); } catch (e) {}
-  haDati = false; zr = null; zrTf = null; evidenza = null; App.emit('bersaglio', null); $('carico').hidden = true; dis.strumento(null);
+  haDati = false; zr = null; zrTf = null; rr = null; rrPer = null; evidenza = null; App.emit('bersaglio', null); $('carico').hidden = true; dis.strumento(null);
   ts.applyOptions({ timeVisible: !giornaliero() });
   kCorr = D.candele(tf);
   if (kCorr.length) { riempi(); inquadra(); primoGrafico('memoria'); strativwap(); pianificaZone(80); }
@@ -484,7 +502,12 @@ document.addEventListener('fullscreenchange', () => { if (!document.fullscreenEl
 /* ---------- avvio ---------- */
 Object.assign(App, { D, ui, salvaUi, Liv, dis, chart, nf, fp, sg, esc, icon, stretto, TFNOME, TFLUNGO, SYM, TFC, tfClassico, pigro,
   tf: () => tf, cambiaTf, setScala, setInd, setStrato, avviso, nascondiAvviso, ridisegna, ricalcolaZone: () => pianificaZone(50), strativwap,
-  __X: X, __Y: Y, interagisce, PANI, ORDP, attivi, maxPani, statoPano, BASE, valori: () => V, candele: () => kCorr, zone: () => (zrTf === tf ? zr : null), atr: () => atrA, cvd: () => ({ ok: cvdOk, a: cvdA }), rsi: () => rsiA,
+  __X: X, __Y: Y, __bersagli: () => bersagli, interagisce, PANI, ORDP, attivi, maxPani, statoPano, BASE, valori: () => V, range: () => (rrPer === tf ? rr : null), candele: () => kCorr, zone: () => (zrTf === tf ? zr : null), atr: () => atrA, cvd: () => ({ ok: cvdOk, a: cvdA }), rsi: () => rsiA,
+  /* posizione del registro (prova su carta) sul grafico: ingresso, stop e obiettivo come linee discrete; richiamata di nuovo le toglie */
+  segniRegistro(p) { const giu = App.__rg && App.__rg.length; (App.__rg || []).forEach(l => { try { sCand.removePriceLine(l); } catch (e) {} }); App.__rg = [];
+    if (!p || (giu && App.__rgP === p.ingressoT + '|' + p.ingressoPrezzo)) { App.__rgP = null; return false; }
+    [['ingressoPrezzo', 'ingresso (carta)', '#ecd6a0', 2], ['stop', 'stop (carta)', '#9aa7ba', 1], ['obiettivo', 'obiettivo (carta)', '#9aa7ba', 1]].forEach(x => { const v = +p[x[0]]; if (v > 0) App.__rg.push(sCand.createPriceLine({ price: v, color: x[2], lineWidth: 1, lineStyle: x[3], axisLabelVisible: true, title: x[1] })); });
+    App.__rgP = p.ingressoT + '|' + p.ingressoPrezzo; return App.__rg.length > 0; },
   vantaggio, carica, liqmap, liqmapStato: () => LMs.stato,
   /* porta il grafico a un prezzo citato nell'analisi e lo evidenzia per qualche secondo */
   vai(p) { if (!(p > 0)) return; try { if (App.__segno) { sCand.removePriceLine(App.__segno); App.__segno = null; } } catch (e) {}

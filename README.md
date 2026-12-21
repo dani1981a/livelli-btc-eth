@@ -27,3 +27,8 @@ Solo analisi: non invia ordini. Le decisioni di trading restano all'utente.
 - `prova.html` : laboratorio con la nuova grafica (`css/lab.css`); lo script della logica è identico byte per byte a `prova-classica.html`, che resta raggiungibile da «Versione classica».
 - Nuova app: pannelli sotto al grafico (RSI, CVD, delta, open interest, funding, long/short, delta e CVD futures, liquidazioni) ridimensionabili e ricordati; mappa stimata delle liquidazioni come strato; pannello «Analisi» con la lettura del mercato completa (`Analisi.lettura`, gli stessi dati in ingresso della classica); altri mercati dal selettore del simbolo (`?s=ETH`).
 - Footprint e heatmap del book restano in `classico.html`: funzionano solo con il raccoglitore locale.
+
+### Terza fase
+
+- `range-engine.js` : range e zone forti per lo swing (4h, 1G, 1S), calcolati nel Web Worker; strato «Range e zone forti» nel pannello Livelli (spento di default) e tessera «Range» nella Panoramica.
+- `js/registro.js` : pannello «Registro» (prova su carta, nessun ordine reale). Legge `registro/stato.json` e `registro/curva.json` dalla rete a ogni apertura; il service worker non li mette in cache.

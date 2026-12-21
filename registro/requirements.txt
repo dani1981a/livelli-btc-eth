@@ -1,0 +1,2 @@
+# Unica dipendenza esterna: tutto il resto è libreria standard di Python 3.
+requests>=2.31,<3

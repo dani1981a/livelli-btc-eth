@@ -188,6 +188,33 @@ input,select{font:inherit;color:inherit}
 .anSez .num{color:var(--tx);font-size:.93em}
 .pz2{display:inline;padding:1px 5px;margin:0 -1px;border-radius:5px;background:rgba(98,201,255,.1);color:#bfe6ff;font-size:.93em;line-height:1.3}
 .pz2:hover{background:rgba(98,201,255,.22)}
+/* registro: prova su carta */
+.rgNota{padding:10px 12px;border-radius:10px;border:1px solid var(--riga);background:rgba(255,255,255,.025);font-size:12.5px;color:var(--tx2);margin-bottom:10px;line-height:1.45}
+.rgNota.vec{border-color:rgba(245,184,74,.45);background:rgba(245,184,74,.07);color:#f3d9a6}
+.rgNota.ok b{color:var(--tx)}
+.rgTesta{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.rgS .rgTesta h3{margin:0;flex:1;font:650 16px var(--sans);letter-spacing:0;text-transform:none;color:var(--tx)}
+.rgStato{font:600 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:4px 8px;border-radius:999px;border:1px solid var(--riga2);color:var(--tx3);white-space:nowrap}
+.rgStato.pos{color:#ecd6a0;border-color:rgba(236,214,160,.5)} .rgStato.ord{color:var(--luce);border-color:rgba(98,201,255,.4)}
+.rgDesc{margin:0 0 10px;font-size:13.5px;line-height:1.5;color:var(--tx2)}
+.rgVuoto{margin:6px 0 0;font-size:13px;color:var(--tx3);line-height:1.5}
+.rgInd{margin:4px 0 12px}
+.rgIndT{display:flex;justify-content:space-between;font-size:12.5px;color:var(--tx2)} .rgIndT b{color:var(--tx)}
+.rgBarra{position:relative;height:6px;border-radius:3px;background:rgba(255,255,255,.08);margin:9px 2px 6px}
+.rgBarra i{position:absolute;top:-4px;width:2px;height:14px;transform:translateX(-50%);border-radius:1px}
+.rgBarra .zero{background:rgba(255,255,255,.22);top:-2px;height:10px;width:1px} .rgBarra .soglia{background:#f5b84a} .rgBarra .val{width:10px;height:10px;top:-2px;border-radius:50%;background:#fff;box-shadow:0 0 8px rgba(255,255,255,.6)}
+.rgIndS{font:500 11px var(--mono);color:var(--tx3)}
+.h4r{display:flex;justify-content:space-between;font:700 9.5px var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--tx3);margin:14px 0 8px}
+.h4r span{letter-spacing:.04em;text-transform:none}
+.rgPos{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:9px 10px;border-radius:9px;background:rgba(255,255,255,.035);margin-bottom:6px}
+.rgPos .a{flex:1;min-width:180px} .rgPos b{font:600 13px var(--mono)} .rgPos small{display:block;font-size:12px;color:var(--tx3);line-height:1.45} .rgPos .r{font-weight:650}
+.rgStat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px}
+.rgStat div{padding:8px 10px;border-radius:9px;background:rgba(255,255,255,.035)}
+.rgStat small{display:block;font:600 9px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--tx3)} .rgStat b{font:600 14px var(--mono)}
+.rgAv{margin-top:12px} .rgAv small{display:block;margin-top:6px;font-size:12px;color:var(--tx2)}
+.rgSp{display:block;width:100%;height:44px}
+.rgTab{overflow-x:auto} .rgTab table{border-collapse:collapse;width:100%;font:500 11.5px var(--mono)} .rgTab th,.rgTab td{padding:6px 8px;border-bottom:1px solid var(--riga);text-align:left;white-space:nowrap}
+.rgTab th{font:600 9px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--tx3)}
 /* tessere */
 .griglia{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .tess{position:relative;min-width:0;padding:11px 12px 12px;border-radius:var(--r);background:linear-gradient(180deg,rgba(22,31,48,.75),rgba(12,17,27,.75));border:1px solid var(--riga);box-shadow:inset 0 1px 0 rgba(160,200,255,.05);overflow:hidden}
@@ -346,6 +373,8 @@ input[type=checkbox].sp:checked::after{content:"";width:10px;height:5px;border-l
 }
 @media (min-width:1000px){.bt .lbl{display:inline}}
 @media (min-width:1100px) and (max-width:1380px){#barra .bt .lbl{display:none}}
+@media (min-width:1100px) and (max-width:1699px){#azioni [data-p=registro] .lbl{display:none}}
+@media (min-width:1100px) and (max-width:1519px){#fonteNome{display:none}}
 @media (min-width:1240px){
   #app.aperto #corpo{grid-template-columns:52px minmax(0,1fr) 388px}
   #app.aperto.largo #corpo{grid-template-columns:52px minmax(0,1fr) 560px}

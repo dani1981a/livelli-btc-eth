@@ -9,6 +9,11 @@ function prepara(usaMotore) {
 }
 self.onmessage = e => {
   const m = e.data;
+  if (m.tipo === 'range') {          // range e zone forti (range-engine.js): stesso lavoratore, calcolo separato
+    try { if (!self.RangeEngine) importScripts('../range-engine.js'); self.postMessage({ id: m.id, tipo: 'range', ok: true, r: self.RangeEngine.analizza(m.candele, m.opzioni), per: m.per }); }
+    catch (err) { self.postMessage({ id: m.id, tipo: 'range', ok: false, per: m.per, errore: String(err && err.message || err) }); }
+    return;
+  }
   try {
     prepara(m.usaMotore);
     const t0 = performance.now(), r = motore.analizza(m.candele, m.opzioni) || {};

@@ -1,0 +1,25 @@
+2026-12-21T10:04:36Z AVVIO DEL REGISTRO: 2026-12-21T10:04:36Z — impronta delle regole 0394c2c4316b5375…
+2026-12-21T10:04:36Z H3 segnale short all'ora 2026-11-21T09:00:00Z z=-2.74: ingresso 2026-11-21T10:00:00Z (riscaldamento, non contabile)
+2026-12-21T10:04:36Z H3 uscita (scadenza) alle 2026-11-23T08:00:00Z della posizione short aperta 2026-11-21T10:00:00Z
+2026-12-21T10:04:36Z H3 segnale short all'ora 2026-12-03T07:00:00Z z=-2.53: ingresso 2026-12-03T08:00:00Z (riscaldamento, non contabile)
+2026-12-21T10:04:36Z H3 uscita (scadenza) alle 2026-12-06T03:00:00Z della posizione short aperta 2026-12-03T08:00:00Z
+2026-12-21T10:04:36Z H3 segnale long all'ora 2026-12-07T04:00:00Z z=+2.29: ingresso 2026-12-07T05:00:00Z (riscaldamento, non contabile)
+2026-12-21T10:04:36Z H3 uscita (scadenza) alle 2026-12-11T02:00:00Z della posizione long aperta 2026-12-07T05:00:00Z
+2026-12-21T10:04:36Z H3 segnale long all'ora 2026-12-13T00:00:00Z z=+2.04: ingresso 2026-12-13T01:00:00Z (riscaldamento, non contabile)
+2026-12-21T10:04:36Z H3 uscita (scadenza) alle 2026-12-14T01:00:00Z della posizione long aperta 2026-12-13T01:00:00Z
+2026-12-21T10:04:36Z H3 elaborate 1080 ore (2026-11-06T10:00:00Z → 2026-12-21T09:00:00Z), fonte Coinbase+OKX
+2026-12-21T10:04:36Z H3 confronto Binance: aggiunti 44 giorni fino a 2026-12-20 (spot BTCUSDT 1h, dump)
+2026-12-21T10:04:36Z S5 BTCUSDT: elaborate 81781 ore fino a 2026-12-20T23:00:00Z (spot Binance 1h, dump con sha256); operazioni chiuse 0
+2026-12-21T10:04:36Z S5 ETHUSDT: elaborate 81781 ore fino a 2026-12-20T23:00:00Z (spot Binance 1h, dump con sha256); operazioni chiuse 0
+2026-12-21T10:04:36Z S5 BNBUSDT: elaborate 79845 ore fino a 2026-12-20T23:00:00Z (spot Binance 1h, dump con sha256); operazioni chiuse 0
+2026-12-21T10:04:36Z S5 XRPUSDT: elaborate 75577 ore fino a 2026-12-20T23:00:00Z (spot Binance 1h, dump con sha256); operazioni chiuse 0
+2026-12-21T10:04:36Z S5 SOLUSDT: elaborate 55727 ore fino a 2026-12-20T23:00:00Z (spot Binance 1h, dump con sha256); operazioni chiuse 0
+2026-12-21T10:04:36Z S5 DOGEUSDT: elaborate 65369 ore fino a 2026-12-20T23:00:00Z (spot Binance 1h, dump con sha256); operazioni chiuse 0
+2026-12-21T10:04:36Z S5 ADAUSDT: elaborate 75989 ore fino a 2026-12-20T23:00:00Z (spot Binance 1h, dump con sha256); operazioni chiuse 0
+2026-12-21T10:04:36Z S5 LTCUSDT: elaborate 78957 ore fino a 2026-12-20T23:00:00Z (spot Binance 1h, dump con sha256); operazioni chiuse 0
+2026-12-21T10:04:36Z S5 LINKUSDT: elaborate 69435 ore fino a 2026-12-20T23:00:00Z (spot Binance 1h, dump con sha256); operazioni chiuse 0
+2026-12-21T10:04:36Z S5 TRXUSDT: elaborate 74662 ore fino a 2026-12-20T23:00:00Z (spot Binance 1h, dump con sha256); operazioni chiuse 0
+2026-12-21T10:04:36Z S5 BCHUSDT: elaborate 61879 ore fino a 2026-12-20T23:00:00Z (spot Binance 1h, dump con sha256); operazioni chiuse 0
+2026-12-21T10:04:36Z S5 AVAXUSDT: elaborate 54719 ore fino a 2026-12-20T23:00:00Z (spot Binance 1h, dump con sha256); operazioni chiuse 0
+2026-12-21T10:04:36Z S5 DOTUSDT: elaborate 55542 ore fino a 2026-12-20T23:00:00Z (spot Binance 1h, dump con sha256); operazioni chiuse 0
+2026-12-21T10:04:36Z Esecuzione conclusa: 0 operazioni nuove, 0 totali; file di dati cambiati: 11; controlli ok; richieste di rete 30

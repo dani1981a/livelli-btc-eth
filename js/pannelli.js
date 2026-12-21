@@ -88,6 +88,15 @@ function pPanoramica() {
   { const dv = divRecenti(z); let c; if (!z) c = vuoto('Ricerca in corso…'); else if (!dv.length) c = vuoto('Nessuna divergenza nelle ultime 40 candele.');
     else c = `<div class="righe">${dv.slice(0, 4).map(d => `<div><i style="background:${d.direzione === 'rialzista' ? 'var(--luce)' : 'var(--vio)'}"></i><span><b>${esc(d.tipo)} ${d.direzione}</b>: ${d.direzione === 'rialzista' ? 'il prezzo ha fatto un minimo più basso, l\'indicatore no' : 'il prezzo ha fatto un massimo più alto, l\'indicatore no'} <span class="tenue">· ${quando(d.t2)}</span></span></div>`).join('')}</div><div class="so tenue">Sono descrizioni: nello storico il loro effetto sui rimbalzi non è dimostrato.</div>`;
     t.push(tess('Divergenze attive', c, { larga: true, acc: 'var(--amb)', dx: TFNOME[A.tf()] })); }
+  { const R = A.range(); let c;
+    if (!R) c = vuoto('Calcolo in corso…');
+    else { const att = R.range.filter(r => r.stato === 'attivo').slice(-1)[0], nomeTf = TFNOME[R.meta.tf] || R.meta.tf;
+      if (att && px != null) { const pos = Math.max(0, Math.min(100, (px - att.min) / (att.max - att.min) * 100));
+        c = `<div class="gr" style="font-size:18px">${fp(att.min)} – ${fp(att.max)}</div><div class="so">Range attivo sul ${nomeTf}: il prezzo è al <b class="num">${nf(pos, 0)}%</b> dal bordo basso · ${att.tocchiAlto + att.tocchiBasso} tocchi in ${att.durataBarre} candele</div><div class="intervallo" style="background:rgba(236,214,160,.35)"><i style="left:${pos.toFixed(1)}%"></i></div><div class="estremi"><span>bordo basso</span><span>metà</span><span>bordo alto</span></div>`; }
+      else { const so = px == null ? null : R.zone.filter(z => z.min > px).sort((a, b) => a.min - b.min)[0], st = px == null ? null : R.zone.filter(z => z.max < px).sort((a, b) => b.max - a.max)[0], riga = (z, t) => z ? `<div><i style="background:#ffaa78"></i><span>Zona forte ${t}: <b class="num">${fp(z.min)} – ${fp(z.max)}</b> · ${z.tocchi} tocchi · ${sg(((t === 'sopra' ? z.min : z.max) / px - 1) * 100, 1)}%</span></div>` : `<div><i style="background:#39435a"></i><span class="tenue">Nessuna zona forte ${t}</span></div>`;
+        c = `<div class="so" style="margin-top:0;color:var(--tx)"><b>Nessun range attivo</b> sul ${nomeTf}</div><div class="righe" style="margin-top:8px">${riga(so, 'sopra')}${riga(st, 'sotto')}</div>`; }
+      c += `<div class="fila2"><button class="pls" data-strato="range" role="switch" aria-checked="${!!ui.strati.range}">${ui.strati.range ? 'Nascondi dal grafico' : 'Mostra sul grafico'}</button></div>`; }
+    t.push(tess('Range', c, { larga: true, acc: '#ecd6a0', dx: R ? TFNOME[R.meta.tf] || R.meta.tf : '' })); }
   { let c; if (An.r) { const s0 = An.r.sezioni[0]; c = `<div class="so" style="margin-top:0;color:var(--tx)"><b>Quadro ${esc(An.r.verdetto)}</b> · ${An.r.bull} segnali rialzisti, ${An.r.bear} ribassisti sul ${TFNOME[An.tf] || An.tf}</div>${s0 && s0.righe[1] ? `<div class="so">${esc(s0.righe[1].t)}</div>` : ''}`; }
     else c = vuoto(An.stato === 'nd' ? 'L\'analisi dettagliata usa i dati dei futures di Binance, che ora non rispondono.' : An.stato === 'mensile' ? 'Sul mensile l\'analisi dettagliata non c\'è: scegli 1S o una durata più breve.' : 'In preparazione…');
     t.push(tess('Analisi del mercato', c + `<div class="fila2"><button class="pls pri" data-p="analisi">Leggi l'analisi completa${icon('avanti')}</button></div>`, { larga: true, acc: 'var(--luce)', dx: TFNOME[A.tf()] })); }
@@ -152,6 +161,7 @@ const STRATI = [
   { id: 'liq', n: 'Liquidità', d: 'Massimi e minimi non ancora superati: nello storico il prezzo tende ad andarli a prendere', c: '#f5b84a' },
   { id: 'div', n: 'Divergenze', d: 'Prezzo e indicatore (RSI, CVD, open interest) in direzioni diverse. Effetto non dimostrato', c: '#8fb4ff' },
   { id: 'liqmap', n: 'Mappa delle liquidazioni', d: 'Stima da open interest e leve tipiche degli ultimi 30 giorni: non sono posizioni reali. Rosso = long da liquidare, verde = short', c: 'linear-gradient(90deg,#ff5d6c,#2fd6a0)' },
+  { id: 'range', n: 'Range e zone forti', d: 'Per lo swing su 4h, 1G e 1S: scatole dove il prezzo ha oscillato e le fasce toccate più volte più vicine al prezzo. Descrivono, non prevedono', c: 'linear-gradient(90deg,#ecd6a0,#ffaa78)' },
   { id: 'miei', n: 'I tuoi livelli', d: 'Quelli che hai messo o modificato tu', c: '#f2f2f2' },
   { id: 'calc', n: 'Livelli calcolati', d: 'Quelli del calcolo classico (stelle)', c: '#62c9ff' },
   { id: 'vwap', n: 'VWAP e medie', d: 'Linee dell\'ultimo calcolo classico di questo timeframe', c: '#f6c453' },
@@ -228,6 +238,7 @@ function pMenu() {
     <button class="voce" data-az="schermo">${icon('schermo')}<span class="tx"><b>Schermo intero</b><small>Nasconde le fasce e lascia solo il grafico</small></span></button>
     <button class="voce" data-az="aggiorna">${icon('aggiorna')}<span class="tx"><b>Aggiorna i dati</b><small>Riscarica le ultime candele e la panoramica</small></span></button></div>
   <div class="sez">Altre pagine</div><div class="gruppo">
+    <button class="voce" data-p="registro">${icon('registro')}<span class="tx"><b>Registro</b><small>Prova su carta di tre regole: nessun ordine reale, si giudicano dopo 12 mesi</small></span>${icon('avanti')}</button>
     <a class="voce" href="classico.html?s=${BASE}&tf=${A.tfClassico()}">${icon('orologio')}<span class="tx"><b>Versione classica</b><small>La pagina di prima. Lì restano footprint e heatmap del book, che funzionano solo con il raccoglitore acceso sul PC</small></span>${icon('avanti')}</a>
     <a class="voce" href="prova.html?s=${SYM}&tf=${['15m', '1h', '4h', '1d'].includes(A.tf()) ? A.tf() : '1h'}">${icon('laboratorio')}<span class="tx"><b>Prova strategia</b><small>Il laboratorio: scegli la data, taglia il grafico e simula</small></span>${icon('avanti')}</a></div>
   <div class="sez">Dati</div><div class="gruppo">
@@ -239,7 +250,7 @@ function pMenu() {
 }
 
 /* ================= cassetto ================= */
-const PAN = { panoramica: ['Panoramica', pPanoramica], analisi: ['Analisi', pAnalisi], livelli: ['Livelli', pLivelli], indicatori: ['Indicatori', pIndicatori], menu: ['Altro', pMenu] };
+const PAN = { panoramica: ['Panoramica', pPanoramica], analisi: ['Analisi', pAnalisi], registro: ['Registro', () => A.registro.pannello()], livelli: ['Livelli', pLivelli], indicatori: ['Indicatori', pIndicatori], menu: ['Altro', pMenu] };
 let aperto = null;
 const corpo = $('cassettoCorpo');
 function rendi() {
@@ -249,7 +260,7 @@ function rendi() {
 }
 function apri(nome, forza) {
   if (aperto === nome && !forza) return chiudi();
-  aperto = nome; app.classList.add('aperto'); app.classList.toggle('largo', nome === 'analisi'); if (nome === 'analisi') analizza(true); $('cassetto').setAttribute('aria-hidden', 'false'); $('cassettoTitolo').textContent = PAN[nome][0]; corpo.scrollTop = 0; rendi(); corpo.scrollTop = 0;
+  aperto = nome; app.classList.add('aperto'); app.classList.toggle('largo', nome === 'analisi' || nome === 'registro'); if (nome === 'analisi') analizza(true); if (nome === 'registro') A.registro.leggi();   /* il registro si rilegge dalla rete a ogni apertura */ $('cassetto').setAttribute('aria-hidden', 'false'); $('cassettoTitolo').textContent = PAN[nome][0]; corpo.scrollTop = 0; rendi(); corpo.scrollTop = 0;
   ui.pannello = nome; A.salvaUi(); stati(); chiudiScheda();
 }
 function chiudi() { if (!aperto) return; aperto = null; app.classList.remove('aperto', 'largo'); $('cassetto').setAttribute('aria-hidden', 'true'); ui.pannello = ''; A.salvaUi(); stati(); }
@@ -263,6 +274,8 @@ corpo.addEventListener('click', e => {
   const b = e.target.closest('button,a'); if (!b || b.tagName === 'A') return; const ds = b.dataset;
   if (ds.vai) { A.vai(+ds.vai); if (A.stretto.matches) chiudi(); return A.avviso('Sul grafico: ' + fp(+ds.vai), false, 2500); }
   if (ds.az === 'rianalizza') return analizza(true, true);
+  if (ds.az === 'rgRileggi') return A.registro.leggi();
+  if (ds.rgpos) { const p = A.registro.posizione(ds.rgpos); if (p) { const on = A.segniRegistro(p); if (on && A.stretto.matches) chiudi(); else rendi(); } return; }
   if (ds.strato) return A.setStrato(ds.strato, !ui.strati[ds.strato]);
   if (ds.ind) return A.setInd(ds.ind, !ui.ind[ds.ind]);
   if (ds.scala) return A.setScala(+ds.scala);
@@ -313,6 +326,13 @@ function mostraScheda(b) {
       <div class="sot">${'★'.repeat(st)}${L.name && L.name !== 'livello tuo' ? ' · ' + esc(L.name) : ''}${px ? ' · a ' + sg((L.price / px - 1) * 100, 2) + '% dal prezzo attuale' : ''}</div>
       ${!L.manual && L.reasons && L.reasons.length ? `<div class="h4">Da dove viene${L.score != null ? ' · ' + L.score + ' punti' : ''}</div><ul>${L.reasons.slice(0, 8).map(r => `<li>${esc(r.name)}${r.n > 1 ? ' × ' + r.n : ''} <span class="tenue">· ${r.pts} pt</span></li>`).join('')}</ul>` : ''}
       <div class="fila2"><button class="pls" data-az="sposta" data-lv="${i}">Sposta sul grafico</button><button class="pls" data-az="modifica" data-lv="${i}">Modifica</button></div>`; }
+  else if (b.tipo === 'range') { const r = b.r, att = r.stato === 'attivo', larg = (r.max / r.min - 1) * 100, pos = px ? (px - r.min) / (r.max - r.min) * 100 : null, gg = r.durataBarre * (D.TFMS[r.tf] || 0) / 864e5; A.evidenzia('rg' + r.inizioT);
+    h = `${ch}<div class="et" style="color:#ecd6a0">Range · ${TFNOME[r.tf] || esc(r.tf)} · ${att ? 'attivo' : r.stato === 'rotto_su' ? 'rotto verso l\'alto' : 'rotto verso il basso'}</div><h3>${fp(r.min)} – ${fp(r.max)}</h3>
+      <div class="sot">Largo ${nf(larg, 1)}% · metà a ${fp(r.meta)}${att && pos != null ? ' · prezzo al ' + nf(Math.max(0, Math.min(100, pos)), 0) + '% dal bordo basso' : ''}</div>
+      <div class="dati"><div><small>Durata</small><b>${r.durataBarre} candele</b></div><div><small>Tocchi alto / basso</small><b>${r.tocchiAlto} / ${r.tocchiBasso}</b></div><div><small>${att ? 'Nato il' : 'Dal / al'}</small><b>${new Date(r.inizioT).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', timeZone: 'UTC' })}${!att && r.fineT ? ' – ' + new Date(r.fineT).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', timeZone: 'UTC' }) : ''}</b></div></div>
+      <p class="nota" style="margin-top:10px">${gg ? 'Circa ' + nf(gg, 0) + ' giorni. ' : ''}Nello storico (13 mercati, 2017–2026) il bordo di un range ha tenuto MENO di un livello qualunque: 41% di ritorni a metà range contro 46–47%. Il range descrive dove il prezzo ha oscillato, non dove rimbalzerà.</p>`; }
+  else if (b.tipo === 'zonaforte') { const z = b.z; h = `${ch}<div class="et" style="color:#ffaa78">Zona forte · ${TFNOME[z.tf] || esc(z.tf)}</div><h3>${fp(z.min)} – ${fp(z.max)}</h3><div class="sot">${z.tocchi} massimi o minimi nella stessa fascia${px ? ' · a ' + sg(((z.min > px ? z.min : z.max < px ? z.max : px) / px - 1) * 100, 2) + '% dal prezzo attuale' : ''}</div>
+      <p class="nota" style="margin-top:10px">È una fascia dove il prezzo ha girato più volte nell'ultimo anno di candele. Descrive il passato: non è una probabilità di rimbalzo né un'indicazione di acquisto o vendita.</p>`; }
   else { const q = b.q; h = `${ch}<div class="et amb">Liquidità ${q.lato === 'sopra' ? 'sopra' : 'sotto'} il prezzo</div><h3>${fp(q.prezzo)}</h3><div class="sot">${esc(q.tipo || '')}${px ? ' · a ' + sg((q.prezzo / px - 1) * 100, 2) + '% dal prezzo attuale' : ''}${q.presa ? ' · già presa' : ''}</div>
       <p class="nota" style="margin-top:10px">Vicino a massimi e minimi non ancora superati di solito ci sono molti ordini in attesa. Nello storico questi livelli hanno tenuto meno di una fascia qualunque: il prezzo tende a superarli. È un'osservazione statistica, non un'indicazione.</p>`; }
   scheda.innerHTML = h; scheda.hidden = false; scheda.scrollTop = 0;
@@ -426,9 +446,11 @@ A.on('dati', () => { P.prezzo = null; testata(); trendTra(); if (aperto === 'men
 A.on('tick', () => { if (P.prezzo == null) testata(); sporco(); });
 A.on('altroTf', ev => { if (ev.motivo !== 'tick') trendTra(); });
 A.on('zone', () => { sporco(true); if (aperto === 'livelli') rendi(); });
+A.on('range', () => sporco(true));
 A.on('livelli', () => { if (aperto === 'livelli') rendi(); });
 A.on('ui', () => { strumenti(); if (aperto && aperto !== 'panoramica' && aperto !== 'analisi') rendi(); });
 A.on('liqmap', () => { if (aperto === 'livelli') rendi(); });
+A.on('registro', () => { if (aperto === 'registro') rendi(); });
 A.on('tf', () => { P.prezzo = null; lvAperto = -1; chiudiScheda(); sporco(true); An.r = null; An.stato = 'attesa'; if (aperto) rendi(); setTimeout(() => analizza(aperto === 'analisi'), 1500); });
 A.on('primo', () => {           // dopo il primo grafico: il resto si carica senza fretta
   aggiornaLenti(true); fngCarica(); setTimeout(() => A.pigro(() => analizza(false)), 2500);
