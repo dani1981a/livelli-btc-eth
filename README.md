@@ -39,3 +39,14 @@ Solo analisi: non invia ordini. Le decisioni di trading restano all'utente.
 - Ogni livello della sessione ha `da` e `fino`: una modifica fatta in pausa vale dalla candela successiva, mai all'indietro. Dopo ogni modifica un controllo interno verifica che tutto ciò che era già avvenuto sia rimasto identico.
 - Schede «Diario zone» e «Confronto» (zone aggiornate contro sole zone iniziali) compaiono quando durante il test le zone sono state cambiate.
 - `prova-classica.html` resta la versione precedente; senza modifiche durante il test i risultati coincidono.
+
+### Quinta fase: strumenti di disegno nel laboratorio, magnete, schermo intero, etichette e Fibonacci
+
+- Il laboratorio usa gli stessi strumenti di disegno dell'app (`js/disegni2.js` + `js/lab-strumenti.js`); `disegni.js` resta solo per `classico.html` e `prova-classica.html`.
+- Magnete (aggancio a massimo/minimo/apertura/chiusura) anche per i livelli aggiunti o spostati col tocco; livelli spostabili col dito: si tocca la linea, la si trascina, si conferma.
+- Schermo intero nel laboratorio (pulsante «Schermo intero»), con strumenti, magnete, LIN/LOG e comandi del replay.
+- Storico più lungo nel laboratorio, solo per guardare e disegnare: sul giornaliero di BTC tutto dal 2017, sugli altri timeframe a blocchi scorrendo a sinistra. La simulazione usa le stesse candele di prima.
+- Ogni disegno ricorda il timeframe su cui è stato fatto (`tf`) e lo mostra in un'etichetta; livelli dei Fib personalizzabili (`liv` nel disegno, predefiniti in `disegni_opzioni`). Finestra comune: `js/disegni-opzioni.js`.
+- Nel laboratorio ogni operazione ha un numero (N°) in ordine di apertura: è in tabella, nel Diario zone e accanto a ogni suo segno sul grafico (`#7`, `#7 TP1`, `#7 SL`, `#7 BE`). Si spegne da «Numeri delle operazioni sul grafico».
+- Nell'app principale i «livelli tuoi» si spostano col dito come nel laboratorio: si tocca la linea, la si trascina, si conferma. Il magnete vale anche lì.
+- Piano datato dei livelli tuoi: campi facoltativi `da` (da quando vale) e `fino` (quando è stato spostato o chiuso) dentro `zone_<mercato>`; senza campi il livello vale sempre. Nel laboratorio `da` è l'ultima candela visibile al taglio, nel grafico principale è l'istante di creazione. Il test attiva e spegne i livelli alle loro date («Usa le date dei livelli», acceso di default). I livelli chiusi restano nello «Storico dei livelli». I disegni nuovi hanno anch'essi `da`.

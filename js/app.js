@@ -213,22 +213,32 @@ const TFC = ['15m', '1h', '4h', '1d', '1w'], ZKEY = 'zone_' + SYM, keyOf = t => 
 const tfClassico = () => TFC.includes(tf) ? tf : '1w';
 const Liv = {
   Z: null,
+  /* Piano datato dei livelli tuoi: «da» = da quando vale, «fino» = quando è stato chiuso (campi facoltativi; senza = vale sempre).
+     I livelli chiusi restano salvati nella stessa chiave ma qui stanno a parte (storico): non si disegnano e non entrano nei calcoli. */
+  chiusi: [],
+  dividi() { Liv.chiusi = []; if (!Liv.Z) return; const ora = Date.now(); Liv.chiusi = Liv.Z.levels.filter(L => L.manual && L.fino != null && L.fino <= ora); if (Liv.chiusi.length) Liv.Z.levels = Liv.Z.levels.filter(L => !Liv.chiusi.includes(L)); },
+  chiudi(L) { const i = Liv.Z.levels.indexOf(L); if (i < 0) return; Liv.Z.levels.splice(i, 1); L.fino = Date.now(); Liv.chiusi.push(L); Liv.salva(); },
+  ripristina(L) { const i = Liv.chiusi.indexOf(L); if (i < 0) return; Liv.chiusi.splice(i, 1); delete L.fino; L.on = true; if (!Liv.Z) Liv.Z = { levels: [], at: null, price: null }; Liv.Z.levels.push(L); Liv.salva(); },
+  /* spostare un livello tuo: il prezzo vecchio resta nello storico «fino a adesso», quello nuovo vale «da adesso» (ritocchi entro 5 minuti: stesso momento) */
+  sposta(L, p) { p = +(+p).toPrecision(7); if (!(p > 0) || p === L.price) return; const ora = Date.now();
+    if (L.manual && !(L.da != null && ora - L.da < 3e5)) Liv.chiusi.push(Object.assign({}, L, { fino: ora }));
+    L.price = p; L.da = ora; Liv.rendiManuale(L); Liv.salva(); },
   loadTf(t) { try { return JSON.parse(localStorage.getItem(keyOf(t)) || '[]'); } catch (e) { return []; } },
   saveTf(t, arr) { arr = arr.slice(-8).map((d, i, a) => i < a.length - 3 ? Object.assign({}, d, { vwaps: [] }) : d); for (let i = 0; i < 8; i++) { try { localStorage.setItem(keyOf(t), JSON.stringify(arr)); return arr; } catch (e) { arr = arr.slice(1); } } return arr; },
   tfShow() { try { return JSON.parse(localStorage.getItem('tfshow_' + SYM) || '{}'); } catch (e) { return {}; } },
   setTfShow(t, v) { const sh = Liv.tfShow(); sh[t] = v; try { localStorage.setItem('tfshow_' + SYM, JSON.stringify(sh)); } catch (e) {} },
   carica() {                                      // sola lettura: non scrive nulla finché l'utente non modifica
-    try { const z = JSON.parse(localStorage.getItem(ZKEY) || 'null'); if (z && Array.isArray(z.levels)) { Liv.Z = z; return; } } catch (e) {}
+    try { const z = JSON.parse(localStorage.getItem(ZKEY) || 'null'); if (z && Array.isArray(z.levels)) { Liv.Z = z; Liv.dividi(); return; } } catch (e) {}
     const levels = []; let at = null, price = null;
     TFC.forEach(t => { const arr = Liv.loadTf(t); let f = null; try { f = localStorage.getItem('lvfile_' + keyOf(t)); } catch (e) {} const set = arr.find(x => x.generated === f) || arr[arr.length - 1]; if (!set || !Array.isArray(set.levels)) return;
       set.levels.forEach(L => levels.push(Object.assign({}, L, { tf: L.tf || t }))); if (!at || set.generated > at) { at = set.generated; price = set.price; } });
     Liv.Z = levels.length ? { levels, at, price } : null;
   },
-  salva() { try { localStorage.setItem(ZKEY, JSON.stringify(Liv.Z)); } catch (e) {} ridisegna(); App.emit('livelli'); },
+  salva() { try { localStorage.setItem(ZKEY, JSON.stringify(Liv.Z && Liv.chiusi.length ? Object.assign({}, Liv.Z, { levels: Liv.Z.levels.concat(Liv.chiusi) }) : Liv.Z)); } catch (e) {} ridisegna(); App.emit('livelli'); },
   visibili() { const sh = Liv.tfShow(); return (Liv.Z ? Liv.Z.levels : []).filter(L => sh[L.tf || tfClassico()] !== false); },
   conta() { const h = {}; (Liv.Z ? Liv.Z.levels : []).forEach(L => { const t = L.tf || tfClassico(); h[t] = (h[t] || 0) + 1; }); return h; },
   aggiungi(price, name) { if (!(price > 0)) return; if (!Liv.Z) Liv.Z = { levels: [], at: null, price: null };
-    Liv.Z.levels.push({ price: +(+price).toPrecision(7), score: null, strength: 3, manual: true, tf: tfClassico(), name: (name && name !== 'livello tuo') ? name : '', on: true, col: '', reasons: [{ name: name || 'livello tuo', n: 1, pts: 0 }] }); Liv.salva(); },
+    Liv.Z.levels.push({ price: +(+price).toPrecision(7), score: null, strength: 3, manual: true, tf: tfClassico(), da: Date.now(), name: (name && name !== 'livello tuo') ? name : '', on: true, col: '', reasons: [{ name: name || 'livello tuo', n: 1, pts: 0 }] }); Liv.salva(); },
   rendiManuale(L) { L.manual = true; L.strength = L.strength || 3; if (!L.reasons || !L.reasons.length || L.reasons[0].name !== 'livello tuo') L.reasons = [{ name: 'livello tuo', n: 1, pts: 0 }]; },
   unisciCalcolo(d, t) { if (!Liv.Z) Liv.Z = { levels: [], at: null, price: null };
     Liv.Z.levels = Liv.Z.levels.filter(L => L.manual || L.tf !== t).concat(d.levels.filter(L => !L.manual).map(L => Object.assign({}, L, { tf: t }))); Liv.Z.at = d.generated; Liv.Z.price = d.price; Liv.salva(); }
@@ -326,13 +336,15 @@ function disegnaSotto(g, W, H) {
   }
   if (Liv.Z && (ui.strati.miei || ui.strati.calc)) {
     Liv.visibili().forEach(L => {
-      if (L.on === false || (L.manual ? !ui.strati.miei : !ui.strati.calc)) return; const y = Y(L.price); if (y == null || y < 0 || y > yMax) return;
+      const mio = L === selLiv, mosso = (trascLiv && trascLiv.L === L) ? trascLiv : (confLiv && confLiv.L === L) ? confLiv : null;
+      if (L.on === false || (L.manual ? !ui.strati.miei : !ui.strati.calc)) return; const y = Y(mosso ? mosso.a : L.price); if (y == null || y < 0 || y > yMax) return;
       const res = L.price > px, col = L.col || (L.manual ? '#f2f2f2' : res ? GIU : SU), st = L.strength || (L.manual ? 3 : 1);
-      g.strokeStyle = col; g.globalAlpha = L.manual ? .95 : .5; g.lineWidth = L.manual ? Math.max(1, Math.min(3, st)) * .75 : st >= 3 ? 1.5 : 1; g.setLineDash(L.manual ? [2, 3] : st >= 3 ? [] : [6, 4]);
+      g.strokeStyle = col; g.globalAlpha = L.manual ? .95 : .5; g.lineWidth = mio ? 3 : L.manual ? Math.max(1, Math.min(3, st)) * .75 : st >= 3 ? 1.5 : 1; g.setLineDash(mio ? [] : L.manual ? [2, 3] : st >= 3 ? [] : [6, 4]);
+      if (mosso) etichette.push({ dx: true, y: y - 10, col: '#ffffff', font: '700 11px ' + MONO, txt: '↕ ' + fp(mosso.a) });   // l'etichetta del prezzo segue il dito
       g.beginPath(); g.moveTo(0, Math.round(y) + .5); g.lineTo(W, Math.round(y) + .5); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
       bersagli.push({ tipo: 'livello', L, y0: y - 7, y1: y + 7, x0: 0 });
       if (libero(etS, y - 8)) { const nm = L.name && L.name !== 'livello tuo' && L.name !== '★'.repeat(st) ? L.name + ' ' : '';
-        etichette.push({ dx: false, y: y - 8, col, font: '600 10px system-ui,sans-serif', txt: (L.manual ? 'TUO · ' : '') + nm + '★'.repeat(st) + ' ' + (L.tf || '') }); }
+        etichette.push({ dx: false, y: y - 8, col, font: '600 10px system-ui,sans-serif', txt: (mio ? '◆ ' : '') + (L.manual ? 'TUO · ' : '') + nm + '★'.repeat(st) + ' ' + (TFNOME[L.tf] || L.tf || '') + (mio && !mosso ? ' · trascina per spostare' : '') }); }
     });
   }
   if (ui.strati.liq && zr && zrTf === tf) {
@@ -397,18 +409,37 @@ function strativwap() {
     const s = chart.addLineSeries({ color: cols[i % cols.length], lineWidth: 1, lineStyle: v.kind === 'M' ? 0 : 3, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, autoscaleInfoProvider: () => null, priceFormat: { type: 'custom', minMove: .01, formatter: fp } }); s.setData(pts); sVwap.push(s); });
 }
 
+/* ---------- spostare un «livello tuo» col dito (stesso gesto del laboratorio) ----------
+   Prima si TOCCA la linea (selezione, presa 18 px), poi la si TRASCINA; al rilascio si conferma o si annulla: scorrere il grafico non sposta mai nulla.
+   Con il magnete acceso il prezzo si aggancia a massimo/minimo/apertura/chiusura. I livelli calcolati non si trascinano. */
+let selLiv = null, trascLiv = null, confLiv = null, fermoLiv = false;
+const paneW = () => host.clientWidth - chart.priceScale('right').width();
+function mostraConfLiv() { const b = $('confLiv'); if (!confLiv) { b.hidden = true; return; } b.innerHTML = `<span>Spostare da <b class="num">${fp(confLiv.da)}</b> a <b class="num">${fp(confLiv.a)}</b>?</span><button data-x="si" class="si">Conferma</button><button data-x="no">Annulla</button>`; b.hidden = false; }
+function chiudiConfLiv(si) { const t = confLiv; confLiv = null; $('confLiv').hidden = true; if (!t) return; selLiv = null; host.classList.remove('livsel'); if (si) { Liv.sposta(t.L, t.a); avviso('Livello spostato a ' + fp(t.a) + '.', false, 2500); } ridisegna(); }
+$('confLiv').addEventListener('click', e => { const b = e.target.closest('button'); if (b) chiudiConfLiv(b.dataset.x === 'si'); });
+host.addEventListener('pointerdown', e => { if (!selLiv || e.button > 0 || !e.isPrimary || confLiv || armato || dis.occupato()) return; const r = host.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; if (x > paneW()) return;
+  const yy = Y(selLiv.price); if (yy == null || Math.abs(yy - y) > 22) return;
+  trascLiv = { L: selLiv, da: selLiv.price, a: selLiv.price, pid: e.pointerId, y0: y, mosso: false }; fermoLiv = true; e.preventDefault(); e.stopImmediatePropagation(); try { host.setPointerCapture(e.pointerId); } catch (err) { console.warn(err); } chart.applyOptions({ handleScroll: false, handleScale: false }); App.emit('bersaglio', null); }, true);
+['mousedown', 'touchstart'].forEach(ev => host.addEventListener(ev, e => { if (fermoLiv) e.stopPropagation(); }, true));
+host.addEventListener('pointermove', e => { if (!trascLiv || e.pointerId !== trascLiv.pid) return; const r = host.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; if (Math.abs(y - trascLiv.y0) > 3) trascLiv.mosso = true;
+  const a = dis.aggancia(x, y); if (a && a.p > 0) { trascLiv.a = +a.p.toPrecision(7); dis.segno(a.agg ? { x: a.x, y: a.y } : null); } e.preventDefault(); e.stopImmediatePropagation(); ridisegna(); }, true);
+const fineLiv = e => { if (!trascLiv || e.pointerId !== trascLiv.pid) return; const t = trascLiv; trascLiv = null; setTimeout(() => { fermoLiv = false; }, 0); dis.segno(null); try { host.releasePointerCapture(e.pointerId); } catch (err) { console.warn(err); } chart.applyOptions({ handleScroll: true, handleScale: true }); e.stopImmediatePropagation();
+  if (!t.mosso || e.type === 'pointercancel' || t.a === t.da) { ridisegna(); return; } confLiv = t; mostraConfLiv(); ridisegna(); };
+host.addEventListener('pointerup', fineLiv, true); host.addEventListener('pointercancel', fineLiv, true);
+
 /* ---------- disegni ---------- */
-const dis = window.Disegni2.crea({ chart, serie: sCand, host, candele: () => kCorr, tfms: () => D.TFMS[tf], chiave: 'disegni_' + SYM, vecchieChiavi: TFC.map(t => 'disegni_' + SYM + '_' + t), formato: fp,
+const dis = window.Disegni2.crea({ sospeso: () => !!trascLiv || !!confLiv, chart, serie: sCand, host, candele: () => kCorr, tfms: () => D.TFMS[tf], chiave: 'disegni_' + SYM, vecchieChiavi: TFC.map(t => 'disegni_' + SYM + '_' + t), formato: fp, tfCorrente: () => tf,
   onCambia: () => App.emit('disegni'), onTocco: q => toccoGrafico(q), chiediTesto: (v, cb) => App.chiediTesto(v, cb) });
 dis.magnete(ui.magnete); dis.visibili(ui.strati.disegni !== false);
 
 /* ---------- tocco su zona / livello / liquidità ---------- */
 let armato = null;                                // funzione che riceve il prezzo del prossimo tocco (aggiungi o sposta un livello)
 function toccoGrafico(q) {
-  if (armato) { const p = sCand.coordinateToPrice(q.y), f = armato; armato = null; App.emit('armato'); if (p != null && p > 0) f(p); return; }
+  if (armato) { const ag = dis.aggancia(q.x, q.y), p = ag && ag.agg ? ag.p : sCand.coordinateToPrice(q.y), f = armato;   /* con il magnete acceso anche i livelli scelti col tocco si agganciano */ armato = null; App.emit('armato'); if (p != null && p > 0) f(p); return; }
   const dentro = b => q.y >= b.y0 && q.y <= b.y1 && q.x >= b.x0 && (b.x1 == null || q.x <= b.x1);
   const b = bersagli.filter(x => x.tipo === 'livello' && dentro(x)).sort((a, c) => Math.abs((a.y0 + a.y1) / 2 - q.y) - Math.abs((c.y0 + c.y1) / 2 - q.y))[0]
     || bersagli.filter(x => x.tipo === 'liq' && dentro(x))[0] || bersagli.filter(x => x.tipo === 'zona' && dentro(x)).sort((a, c) => a.h - c.h)[0] || bersagli.filter(x => x.tipo === 'zonaforte' && dentro(x)).sort((a, c) => a.h - c.h)[0] || bersagli.filter(x => x.tipo === 'range' && dentro(x)).sort((a, c) => a.h - c.h)[0];
+  const nuovoSel = b && b.tipo === 'livello' && b.L.manual ? b.L : null; if (nuovoSel !== selLiv && !confLiv) { selLiv = nuovoSel; host.classList.toggle('livsel', !!selLiv); ridisegna(); }
   App.emit('bersaglio', b || null);
 }
 
@@ -502,7 +533,7 @@ document.addEventListener('fullscreenchange', () => { if (!document.fullscreenEl
 /* ---------- avvio ---------- */
 Object.assign(App, { D, ui, salvaUi, Liv, dis, chart, nf, fp, sg, esc, icon, stretto, TFNOME, TFLUNGO, SYM, TFC, tfClassico, pigro,
   tf: () => tf, cambiaTf, setScala, setInd, setStrato, avviso, nascondiAvviso, ridisegna, ricalcolaZone: () => pianificaZone(50), strativwap,
-  __X: X, __Y: Y, __bersagli: () => bersagli, interagisce, PANI, ORDP, attivi, maxPani, statoPano, BASE, valori: () => V, range: () => (rrPer === tf ? rr : null), candele: () => kCorr, zone: () => (zrTf === tf ? zr : null), atr: () => atrA, cvd: () => ({ ok: cvdOk, a: cvdA }), rsi: () => rsiA,
+  __X: X, __Y: Y, __bersagli: () => bersagli, __livSel: () => selLiv, interagisce, PANI, ORDP, attivi, maxPani, statoPano, BASE, valori: () => V, range: () => (rrPer === tf ? rr : null), candele: () => kCorr, zone: () => (zrTf === tf ? zr : null), atr: () => atrA, cvd: () => ({ ok: cvdOk, a: cvdA }), rsi: () => rsiA,
   /* posizione del registro (prova su carta) sul grafico: ingresso, stop e obiettivo come linee discrete; richiamata di nuovo le toglie */
   segniRegistro(p) { const giu = App.__rg && App.__rg.length; (App.__rg || []).forEach(l => { try { sCand.removePriceLine(l); } catch (e) {} }); App.__rg = [];
     if (!p || (giu && App.__rgP === p.ingressoT + '|' + p.ingressoPrezzo)) { App.__rgP = null; return false; }

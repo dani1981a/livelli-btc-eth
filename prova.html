@@ -7,6 +7,51 @@
 <link rel="stylesheet" href="css/app.css"><link rel="stylesheet" href="css/lab.css">
 </head><body class="lab">
 <!-- Grafica rifatta nel linguaggio della nuova app. La logica (lo script in fondo) è identica a prova-classica.html. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-cursore" viewBox="0 0 24 24"><path d="M12 3v7M12 14v7M3 12h7M14 12h7"/></symbol>
+    <symbol id="i-trend" viewBox="0 0 24 24"><path d="M6.5 17.5l11-11"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/></symbol>
+    <symbol id="i-ray" viewBox="0 0 24 24"><path d="M6.5 17.5L21 3"/><circle cx="5" cy="19" r="2"/><path d="M15 3h6v6"/></symbol>
+    <symbol id="i-hline" viewBox="0 0 24 24"><path d="M3 12h6M15 12h6"/><circle cx="12" cy="12" r="2.2"/></symbol>
+    <symbol id="i-vline" viewBox="0 0 24 24"><path d="M12 3v6M12 15v6"/><circle cx="12" cy="12" r="2.2"/></symbol>
+    <symbol id="i-rect" viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="10" rx="1.5"/></symbol>
+    <symbol id="i-canale" viewBox="0 0 24 24"><path d="M3 14L15 4M9 20L21 10"/><path d="M6 17l12-10" stroke-dasharray="2 3"/></symbol>
+    <symbol id="i-fibr" viewBox="0 0 24 24"><path d="M4 5h16M4 10h16M4 14h16M4 19h16"/><path d="M6 19L18 5" stroke-dasharray="2 3"/></symbol>
+    <symbol id="i-fibe" viewBox="0 0 24 24"><path d="M11 5h10M11 10h10M11 15h10"/><path d="M3 19l4-9 4 5"/></symbol>
+    <symbol id="i-testo" viewBox="0 0 24 24"><path d="M5 6V5h14v1M12 5v14M9 19h6"/></symbol>
+    <symbol id="i-misura" viewBox="0 0 24 24"><path d="M3.5 16.5l13-13 4 4-13 13z"/><path d="M7.5 12.5l2 2M10.5 9.5l2 2M13.5 6.5l2 2"/></symbol>
+    <symbol id="i-magnete" viewBox="0 0 24 24"><path d="M6 4v8a6 6 0 0012 0V4h-4v8a2 2 0 01-4 0V4z"/><path d="M6 8h4M14 8h4"/></symbol>
+    <symbol id="i-lucchetto" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></symbol>
+    <symbol id="i-aperto" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 017.5-2"/></symbol>
+    <symbol id="i-occhio" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol>
+    <symbol id="i-occhio-no" viewBox="0 0 24 24"><path d="M4 4l16 16M9.5 6A9.6 9.6 0 0112 5.5c6 0 9.500 6.500 9.500 6.500a17 17 0 01-3 3.700M14.500 18A9.500 9.500 0 0112 18.500C6 18.500 2.500 12 2.500 12a17 17 0 013.600-4.200"/></symbol>
+    <symbol id="i-cestino" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.500h6V7M6.500 7l1 12.500h9l1-12.500M10 11v5M14 11v5"/></symbol>
+    <symbol id="i-annulla" viewBox="0 0 24 24"><path d="M8 5L4 9l4 4"/><path d="M4 9h10a6 6 0 010 12h-3"/></symbol>
+    <symbol id="i-ripeti" viewBox="0 0 24 24"><path d="M16 5l4 4-4 4"/><path d="M20 9H10a6 6 0 000 12h3"/></symbol>
+    <symbol id="i-panoramica" viewBox="0 0 24 24"><rect x="3.500" y="3.500" width="7" height="9" rx="1.500"/><rect x="13.500" y="3.500" width="7" height="5" rx="1.500"/><rect x="13.500" y="11.500" width="7" height="9" rx="1.500"/><rect x="3.500" y="15.500" width="7" height="5" rx="1.500"/></symbol>
+    <symbol id="i-livelli" viewBox="0 0 24 24"><path d="M12 3.500l9 4.500-9 4.500-9-4.500z"/><path d="M3 12l9 4.500 9-4.500M3 16l9 4.500 9-4.500"/></symbol>
+    <symbol id="i-indicatori" viewBox="0 0 24 24"><path d="M3 12h4l2.500-6 4 12 2.500-6h5"/></symbol>
+    <symbol id="i-matita" viewBox="0 0 24 24"><path d="M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19z"/><path d="M14 6.500l3.500 3.500"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.300"/><circle cx="12" cy="12" r="1.300"/><circle cx="19" cy="12" r="1.300"/></symbol>
+    <symbol id="i-schermo" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+    <symbol id="i-chiudi" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-su" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
+    <symbol id="i-giu" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-lato" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-avanti" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-fine" viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-tutto" viewBox="0 0 24 24"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></symbol>
+    <symbol id="i-piu" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-stella" viewBox="0 0 24 24"><path d="M12 4l2.400 5 5.600.700-4.100 3.800 1.100 5.500L12 16.300 7 19l1.100-5.500L4 9.700 9.600 9z"/></symbol>
+    <symbol id="i-aggiorna" viewBox="0 0 24 24"><path d="M20 12a8 8 0 11-2.300-5.700M20 4v5h-5"/></symbol>
+    <symbol id="i-laboratorio" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 001.800 3h10.400a2 2 0 001.800-3l-5-9V3M7.500 15h9"/></symbol>
+    <symbol id="i-orologio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/></symbol>
+    <symbol id="i-analisi" viewBox="0 0 24 24"><path d="M6 3.5h9l4 4V20.5H6z"/><path d="M14.500 3.500V8H19M9 12h7M9 15.500h7M9 8.500h2.500"/></symbol>
+    <symbol id="i-registro" viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M5 17a3 3 0 013-3h11M9 8h6"/></symbol>
+    <symbol id="i-opzioni" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></symbol>
+    <symbol id="i-livello" viewBox="0 0 24 24"><path d="M3 12h18"/><path d="M3 7h4M3 17h4" opacity=".5"/></symbol>
+  </defs>
+</svg>
 <header id="barra">
   <a href="index.html" id="back" title="Torna al grafico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Grafico</a><h1>Prova strategia</h1>
   <select id="sym" aria-label="Mercato"></select><span id="tfb" role="group" aria-label="Durata di ogni candela"></span>
@@ -16,8 +61,9 @@
 </header>
 <div id="app">
 <main>
- <div id="bar"><button id="run" class="go">▶ Avvia strategia</button><button id="back2" disabled>⟲ Torna alla preparazione</button><button id="edBtn">✎ Modifica livelli</button><span id="tool" class="k"></span></div>
- <div id="chartwrap"><div id="chart"></div><canvas id="vpc"></canvas><div id="hint" style="display:none"></div></div>
+ <div id="bar"><button id="run" class="go">▶ Avvia strategia</button><button id="back2" disabled>⟲ Torna alla preparazione</button><button id="edBtn">✎ Modifica livelli</button><button id="bPieno" title="Grafico a tutto schermo, con gli strumenti di disegno">⛶ Schermo intero</button><span id="tool" class="k"></span></div>
+ <div id="labAvviso" hidden></div>
+<div id="chartwrap"><div id="chart"></div><canvas id="vpc"></canvas><div id="hint" style="display:none"></div><div id="labConf" hidden></div><div id="labAngolo"><button id="tuttoLab" title="Mostra tutto lo storico prima del taglio">↔ Tutto</button><button id="logPieno" title="Scala lineare o logaritmica">LIN</button><button id="esciPieno" title="Esci dallo schermo intero">✕ Esci</button></div><div id="labCarico" hidden>Carico le candele precedenti</div></div>
  <div id="play" style="display:none"><button id="pp" title="Play / Pausa">⏸</button><button id="st1" title="Avanti di una candela">▶| 1 candela</button><button id="agg" class="go" title="Mette in pausa e apre i livelli: quello che cambi vale da adesso in poi">✎ Aggiorna zone</button><input type="range" id="slider" step="300000"><span id="tnow" class="k"></span>
    <select id="spd"><option value="300000">lento</option><option value="1800000" selected>medio</option><option value="7200000">veloce</option><option value="21600000">molto veloce</option></select><button id="end">⏭ fine</button></div>
  <canvas id="eqc" style="display:none;width:100%;height:100px"></canvas>
@@ -30,6 +76,7 @@
   <div class="row"><label>Calcola i livelli alla data (UTC)<br><input type="datetime-local" id="cutDt" data-np="1"></label></div>
   <div class="row"><button id="cutM">◀ 1 giorno</button><button id="cutP">1 giorno ▶</button><button id="cutClick" title="Poi tocca una candela: il grafico viene tagliato dopo di lei">✂ Taglia sul grafico</button></div>
   <div class="row"><label>Durata del test <input type="number" id="days" value="7" min="1" max="60" data-reload="1"> giorni</label></div>
+  <div class="note soloTest">Test in corso: per cambiare data, durata, mercato o timeframe serve «Nuovo test». SL, TP e le altre condizioni si possono cambiare quando vuoi: il test si ricalcola da capo sulle stesse zone.</div>
   <div class="note">Il grafico mostra solo ciò che era noto alla data scelta: il futuro resta nascosto finché non premi «Avvia strategia».</div>
  </div></details>
  <details open><summary>2 · Livelli</summary><div class="sec">
@@ -41,6 +88,8 @@
     <div class="row"><button id="autoCopy" title="Li trasforma in livelli tuoi, che poi puoi modificare uno a uno">Copia nei miei e spegni gli automatici</button><button id="autoReset">Ripristina</button></div></div></details>
   <div class="row"><label><input type="checkbox" id="useDraw" checked> Usa come livelli le linee e i Fib che hai disegnato sul grafico</label></div>
   <div class="row"><label><input type="checkbox" id="useMan" checked> Livelli manuali</label></div>
+  <div class="row"><label><input type="checkbox" id="usaDate" checked> Usa le date dei livelli</label></div>
+  <div class="alertbox" id="usaDateNota" hidden>Date spente: tutti i tuoi livelli valgono dall'inizio del test, anche quelli che hai messo guardando candele successive (senno di poi).</div>
   <div class="row"><button data-tool="lvl">Livello</button><button data-tool="fib">Fib retr.</button><button data-tool="ext">Fib ext.</button><button data-tool="mis">Misura</button></div>
   <div class="note">Scegli lo strumento e tocca il grafico (prima di avviare). Fib retr.: 2 punti (inizio, fine gamba) → livelli .382 .5 .618 .786 .886. Fib ext.: 3 punti A, B, C → C + (B−A)×0,618 / 1 / 1,272 / 1,618.</div>
   <div id="manList"></div>
@@ -58,6 +107,7 @@
   <div class="row k">Open del periodo in corso:
    <label><input type="checkbox" id="opD"> D</label><label><input type="checkbox" id="opW"> W</label><label><input type="checkbox" id="opM"> M</label></div>
   <div class="row"><label><input type="checkbox" id="useInd" checked> Usa pivot, open/close e volume profile (POC, VAH, VAL) come livelli operativi</label></div>
+  <div class="row"><label><input type="checkbox" id="numTr" checked> Numeri delle operazioni sul grafico (#1, #2 SL, #2 BE…)</label></div>
   <div class="note">Il VWAP è solo da guardare (si muove), gli altri indicatori sono livelli fissi calcolati alla data scelta, o ogni giorno se è attivo il ricalcolo.</div>
  </div></details>
  <details open><summary>4 · Regole della strategia</summary><div class="sec">
@@ -99,6 +149,17 @@
   $('nRis').onclick=function(){ imp(false); $('res').scrollIntoView({behavior:'smooth',block:'start'}); };
   document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&b.classList.contains('imp')) imp(false); });
   stato();
+  /* schermo intero per disegnare: il grafico copre tutta la finestra, con strumenti, magnete e comandi del replay.
+     Dove il dispositivo lo permette si usa anche lo schermo intero vero; su iPhone resta la modalità «a tutta pagina». */
+  var casaPlay=null;
+  function pieno(on){ if(on===b.classList.contains('pieno')) return; b.classList.toggle('pieno',on); var pl=$('play'), cw=$('chartwrap');
+    if(on){ casaPlay=pl.nextSibling; cw.appendChild(pl); b.classList.remove('imp'); window.scrollTo(0,0);
+      try{ var de=document.documentElement; if(de.requestFullscreen) de.requestFullscreen({navigationUI:'hide'}).catch(function(){}); }catch(e){ console.warn(e); } }
+    else { cw.parentNode.insertBefore(pl,casaPlay); try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){ console.warn(e); } }
+    $('bPieno').classList.toggle('on',on); }
+  $('bPieno').onclick=function(){ pieno(true); }; $('esciPieno').onclick=function(){ pieno(false); };
+  $('logPieno').onclick=function(){ var log=document.querySelector('#scalaLab [data-m="1"]').getAttribute('aria-pressed')==='true'; document.querySelector('#scalaLab [data-m="'+(log?0:1)+'"]').click(); $('logPieno').textContent=log?'LIN':'LOG'; };   // scala LIN/LOG anche a schermo intero
+  document.addEventListener('fullscreenchange',function(){ if(!document.fullscreenElement&&b.classList.contains('pieno')&&window.__pienoVero) pieno(false); window.__pienoVero=!!document.fullscreenElement; });
   /* scala dei prezzi: si aggancia al grafico quando la logica lo crea, senza modificarla */
   window.__labScala=function(LW){ var crea=LW.createChart, primo=true, copia={}; for(var k in LW) copia[k]=LW[k]; window.LightweightCharts=copia; copia.createChart=function(){ var c=crea.apply(LW,arguments); if(primo){ primo=false; var set=function(m){ ui.scala=m; salva(); try{ c.priceScale('right').applyOptions({mode:m}); }catch(e){} [].forEach.call(document.querySelectorAll('#scalaLab button'),function(x){ x.setAttribute('aria-pressed',String(+x.dataset.m===m)); }); };
       $('scalaLab').onclick=function(e){ var x=e.target.closest('button'); if(x) set(+x.dataset.m); }; if(ui.scala===1) setTimeout(function(){ set(1); },0); } return c; }; };
@@ -107,7 +168,9 @@
 <script src="vendor/lightweight-charts-4.1.3.js"></script>
 <script>window.__labScala(window.LightweightCharts);</script>
 <script src="analisi.js"></script>
-<script src="disegni.js"></script>
+<script src="js/disegni2.js"></script>
+<script src="js/disegni-opzioni.js"></script>
+<script src="js/lab-strumenti.js"></script>
 <script src="zonetools.js"></script>
 <script>
 (()=>{
@@ -130,7 +193,7 @@ TFS.forEach(t=>{ if(t===TF) $('lt'+t).checked=true; });
 const saveCfg=()=>{ const s={}; FIELDS.forEach(e=>s[e.id]=e.type==='checkbox'?e.checked:e.value); localStorage.setItem('prova_cfg',JSON.stringify(s)); };
 const num=id=>+$(id).value, chk=id=>$(id).checked;
 function readCfg(){ const g=(p)=>({D:chk(p+'D'),W:chk(p+'W'),M:chk(p+'M')});
-  return {ltf:TFS.filter(t=>chk('lt'+t)),useAuto:chk('useAuto'),minStars:num('minStars'),daily:chk('daily'),useMan:chk('useMan'),useDraw:chk('useDraw'),useInd:chk('useInd'),vp:chk('vp'),vpDays:num('vpDays'),vpBars:chk('vpBars'),
+  return {ltf:TFS.filter(t=>chk('lt'+t)),useAuto:chk('useAuto'),minStars:num('minStars'),daily:chk('daily'),useMan:chk('useMan'),usaDate:!$('usaDate')||chk('usaDate'),useDraw:chk('useDraw'),useInd:chk('useInd'),vp:chk('vp'),vpDays:num('vpDays'),vpBars:chk('vpBars'),
     vw:{D:chk('vwD'),W:chk('vwW'),M:chk('vwM'),A:chk('vwA')},anch:fromLocal($('anchDt').value),piv:g('pv'),oc:g('oc'),op:g('op'),
     p:{slPct:num('sl'),tpPct:num('tp'),quotaTp:Math.min(1,num('quota')/100),tp2Pct:num('tp2'),beAtPct:num('beAt'),margin:num('margin'),lev:Math.max(1,num('lev')),runnerTarget:$('runner').value,runnerMaxHours:num('rh'),oneTouch:chk('one'),
       feeMakerPct:0,feeTakerPct:0,slipStopPct:0,capitale:num('cap'),q2:(num('tp2')>num('tp')?Math.min(1-Math.min(1,num('quota')/100),Math.max(0,num('quota2')/100)):0),usataTolPct:0.2,usataScadenzaGiorni:1e9}}; }
@@ -168,18 +231,70 @@ const saveMan=()=>{ man.forEach(m=>{ m.reasons=[{name:m.name||'livello tuo',n:1,
 { const z=readZ(); if(z) man=z.levels.filter(L=>L.manual).map(normM); let mig=false;
   try{ if(!localStorage.getItem('prova_man_migrata_'+SYM)){ JSON.parse(localStorage.getItem('prova_man_'+SYM)||'[]').forEach(o=>{ if(o&&o.price>0&&!man.some(m=>Math.abs(m.price/o.price-1)<1e-9)) man.push(normM(o)); }); localStorage.setItem('prova_man_migrata_'+SYM,'1'); mig=true; } }catch(e){}
   if(mig&&man.length) saveMan(); }
+/* Piano datato: «da» = ultima candela visibile quando il livello è stato deciso, «fino» = quando è stato spostato o chiuso. Senza date = vale sempre. */
+const conDate=()=>!$('usaDate')||$('usaDate').checked;
+const mStato=(m,C)=>{ if(!conDate()) return m.fino!=null?'chiuso':'attivo'; if(m.fino!=null&&m.fino<=C) return 'chiuso'; if(m.da!=null&&m.da>C) return 'attesa'; return 'attivo'; };
+const mVecchio=m=>m.da==null||m.da<cutT;                    // deciso prima di questo taglio: una modifica fatta ora non deve valere all'indietro
+function manSposta(m,p){ p=+(+p).toPrecision(7); if(!(p>0)||p===m.price) return; if(mVecchio(m)){ man.push(Object.assign({},m,{fino:cutT})); m.da=cutT; } m.price=p; saveMan(); drawMan(); }
+function manTogli(m){ if(mVecchio(m)) m.fino=cutT; else man.splice(man.indexOf(m),1); saveMan(); drawMan(); }
+const dtb=t=>dts(t)+' UTC'; let valAperto=-1;
 const status=(t,err)=>{ $('status').textContent=t||''; $('status').style.color=err?'#ef5350':''; };
 /* ---------- grafico ---------- */
 ch=LightweightCharts.createChart($('chart'),{layout:{background:{color:'transparent'},textColor:'#8591a3'},grid:{vertLines:{color:'#1c222c'},horzLines:{color:'#1c222c'}},rightPriceScale:{borderColor:'#242b36'},timeScale:{borderColor:'#242b36',timeVisible:true,rightOffset:10},autoSize:true,crosshair:{mode:0}});
 cs=ch.addCandlestickSeries({upColor:'#26a69a',downColor:'#ef5350',borderVisible:false,wickUpColor:'#26a69a',wickDownColor:'#ef5350',priceLineVisible:false});
 window._ch=ch; const readCfgOne=()=>chk('one');
-const dsg=Disegni.init({host:$('chartwrap'),panel:$('chartwrap'),chart:ch,series:cs,getCands:()=>shownArr,tfms:()=>MS[TF],key:'disegni_'+SYM,oldKeys:TFS.map(t=>'disegni_'+SYM+'_'+t),pf:fp,label:SYM,enabled:()=>true,isDead:p=>!!(sim&&mode==='run'&&readCfgOne()&&sim.consumed.some(x=>x.t<=revealT&&x.t>=cutT&&Math.abs(x.p/p-1)<=0.002)),deadKey:()=>sim&&mode==='run'?sim.consumed.filter(x=>x.t<=revealT).length+'|'+revealT:'',onLevels:L=>L.forEach(x=>addLv(x.p,x.n))});
-ZoneTools.drag({wrap:$('chart'),chart:ch,series:cs,blocked:()=>mode!=='prep'||clickAdd||cutPick||!!tool||dsg.isDrawing(),
-  items:()=>plm.map(x=>({price:()=>x.m.price,set:p=>{ x.m.price=p; x.line.applyOptions({price:p}); },end:()=>{ saveMan(); drawMan(); lastKey=''; redraw(true); }}))});
+ch.applyOptions({timeScale:{minBarSpacing:.02}});   // per poter inquadrare tutto lo storico
+/* ---------- spostare un livello col dito ----------
+   Gesto scelto per il telefono: prima si TOCCA la linea (selezione, area di presa 18 px), poi la si TRASCINA; al rilascio si conferma o si annulla.
+   Così scorrere il grafico non sposta mai un livello per sbaglio. Con il magnete acceso il prezzo si aggancia a massimo/minimo/apertura/chiusura.
+   In preparazione cambia il livello tuo; a test avviato vale la regola della sessione: il vecchio prezzo fino a ora, il nuovo da ora (Diario zone). */
+let selL=null, trascL=null, confL=null, fermoL=false;
+const CH=$('chart'), prezzoL=x=>x.m?x.m.price:x.l.price, chiaveL=x=>x.m?'m'+man.indexOf(x.m):'s'+x.l.id, paneW=()=>CH.clientWidth-ch.priceScale('right').width();
+function vicinoL(y,rag){ let best=null,bd=rag; plm.forEach(x=>{ const yy=cs.priceToCoordinate(prezzoL(x)); if(yy==null) return; const d=Math.abs(yy-y); if(d<=bd){ bd=d; best=x; } }); return best; }
+function toccoLivello(q){ if(clickAdd||cutPick||tool||sesMuovi!=null||confL||(playing&&mode==='run')) return; const x=q.x<paneW()?vicinoL(q.y,18):null, k=x?chiaveL(x):null; if(k===selL) return; selL=k; CH.classList.toggle('livsel',!!k); lastKey=''; redraw(true);
+  if(k){ $('hint').style.display=''; $('hint').textContent='Livello selezionato a '+fp(prezzoL(x))+': trascinalo per spostarlo'+(mode==='run'?' (vale da adesso in poi)':'')+'. Tocca altrove per lasciarlo.'; } else syncBar(); }
+function mostraConf(){ const t=confL, b=$('labConf'); if(!t){ b.hidden=true; return; } b.innerHTML=`<span>Spostare da <b>${fp(t.da)}</b> a <b>${fp(t.a)}</b>?${mode==='run'?' <span class="k">Vale da adesso in poi.</span>':''}</span><button id="confSi" class="go">Conferma</button><button id="confNo">Annulla</button>`; b.hidden=false; }
+function chiudiConf(si){ const t=confL; confL=null; $('labConf').hidden=true; if(!t) return; selL=null; CH.classList.remove('livsel'); syncBar();
+  if(si){ if(t.c.m){ manSposta(t.c.m,t.a); } else { sesCambia(t.c.l.id,{price:t.a},'spostato'); } } lastKey=''; redraw(true); }
+$('labConf').addEventListener('click',e=>{ if(e.target.id==='confSi') chiudiConf(true); else if(e.target.id==='confNo') chiudiConf(false); });
+CH.addEventListener('pointerdown',e=>{ if(!selL||e.button>0||!e.isPrimary||confL||dis2.occupato()||clickAdd||cutPick||tool) return; const r=CH.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top; if(x>paneW()) return;
+  const c=plm.find(z=>chiaveL(z)===selL); if(!c) return; const yy=cs.priceToCoordinate(prezzoL(c)); if(yy==null||Math.abs(yy-y)>22) return;
+  if(mode==='run'){ if(!sesPuo()) return; if(playing) play(false); }
+  trascL={c,da:prezzoL(c),a:prezzoL(c),pid:e.pointerId,y0:y,mosso:false}; fermoL=true; e.preventDefault(); e.stopImmediatePropagation(); try{ CH.setPointerCapture(e.pointerId); }catch(err){ console.warn(err); } ch.applyOptions({handleScroll:false,handleScale:false}); },true);
+['mousedown','touchstart'].forEach(ev=>CH.addEventListener(ev,e=>{ if(fermoL) e.stopPropagation(); },true));
+CH.addEventListener('pointermove',e=>{ if(!trascL||e.pointerId!==trascL.pid) return; const r=CH.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top; if(Math.abs(y-trascL.y0)>3) trascL.mosso=true;
+  const a=dis2.aggancia(x,y); if(a&&a.p>0){ trascL.a=+a.p.toPrecision(7); trascL.c.line.applyOptions({price:trascL.a,title:'↕ '+fp(trascL.a)}); dis2.segno(a.agg?{x:a.x,y:a.y}:null); }   // l'etichetta del prezzo segue il dito
+  e.preventDefault(); e.stopImmediatePropagation(); },true);
+const fineL=e=>{ if(!trascL||e.pointerId!==trascL.pid) return; const t=trascL; trascL=null; setTimeout(()=>{ fermoL=false; },0); dis2.segno(null); try{ CH.releasePointerCapture(e.pointerId); }catch(err){ console.warn(err); } ch.applyOptions({handleScroll:true,handleScale:true}); e.stopImmediatePropagation();
+  if(!t.mosso||e.type==='pointercancel'||t.a===t.da){ lastKey=''; redraw(true); return; } confL=t; mostraConf(); };
+CH.addEventListener('pointerup',fineL,true); CH.addEventListener('pointercancel',fineL,true);
+/* ---------- strumenti di disegno: gli stessi della nuova app (js/disegni2.js), con magnete, selezione e spostamento ---------- */
+const dis2=Disegni2.crea({chart:ch,serie:cs,host:CH,candele:()=>shownArr,tfms:()=>MS[TF],chiave:'disegni_'+SYM,vecchieChiavi:TFS.map(t=>'disegni_'+SYM+'_'+t),formato:fp,tfCorrente:()=>TF,adesso:()=>mode==='run'?revealT:cutT,
+  morto:p=>!!(sim&&mode==='run'&&readCfgOne()&&sim.consumed.some(x=>x.t<=revealT&&x.t>=cutT&&Math.abs(x.p/p-1)<=0.002)),   // le linee già toccate restano, in grigio
+  sospeso:()=>cutPick||clickAdd||!!tool||sesMuovi!=null||!!trascL||!!confL, onCambia:()=>LS.aggiorna(), onTocco:q=>toccoLivello(q), chiediTesto:(v,cb)=>LS.testo(v,cb)});
+const LS=LabStrumenti.crea({dis:dis2,contenitore:$('chartwrap'),onLivelli:L=>L.forEach(x=>addLv(x.p,x.n))});
+/* stessa interfaccia che la logica del laboratorio usava con disegni.js */
+const dsg={levels:()=>dis2.livelli(),isDrawing:()=>dis2.occupato(),setTool:k=>{ if(dis2.strumentoAttivo()!==k) dis2.strumento(k); LS.aggiorna(); },count:()=>dis2.conta()};
+{ const u=$('usaDate'), f=()=>{ $('usaDateNota').hidden=u.checked; }; u.addEventListener('change',()=>{ f(); drawMan(); lastKey=''; redraw(true); }); setTimeout(f,0); }
+window.__lab={man:()=>man,consumati:()=>sim?sim.consumed.slice():[],segni:()=>ultimiSegni,operazioni:()=>sim?sim.trades.map(r=>({n:r.n,seq:r.seq,t0:r.t0,tx:r.tx,side:r.side,level:r.level,entry:r.entry,why:r.why,t1:r.t1,t2:r.t2,tbe:r.tbe})):[],mostrate:()=>shownArr,istante:()=>revealT,taglio:()=>cutT,modo:()=>mode,dis:dis2,linee:()=>plm.map(x=>({k:chiaveL(x),p:prezzoL(x),y:cs.priceToCoordinate(prezzoL(x))})),y:p=>cs.priceToCoordinate(p),storia:()=>storia.length};
 const toC=k=>({time:k.t/1000,open:k.o,high:k.h,low:k.l,close:k.c});
 function candlesAtRaw(t){ const m=MS[TF], arr=hist[TF].filter(k=>k.t+m<=t), b=Math.floor(t/m)*m; if(t>b){ let p=null;
   for(const k of ex5){ if(k.t<b) continue; if(k.t+3e5>t) break; p=p?{t:b,o:p.o,h:Math.max(p.h,k.h),l:Math.min(p.l,k.l),c:k.c,v:p.v+k.v}:{t:b,o:k.o,h:k.h,l:k.l,c:k.c,v:k.v}; } if(p) arr.push(p); } return arr; }
-function candlesAt(t){ return candlesAtRaw(t); }
+/* Storico più vecchio di quello che serve ai calcoli: si carica a blocchi scorrendo a sinistra (sul giornaliero di BTC tutto dal 2017, dal file statico).
+   Sono candele PRIMA del taglio, quindi non mostrano mai il futuro; «hist», usato da livelli e simulazione, non cambia. */
+let storia=[], storiaFine=false, storiaOcc=false, storiaVer=0;
+function candlesAt(t){ const a=candlesAtRaw(t); return storia.length?storia.concat(a):a; }
+async function caricaStoria(tutto){ if(storiaOcc||storiaFine||!hist||!hist[TF]||!hist[TF].length) return 0; storiaOcc=true; const my=storiaVer; $('labCarico').hidden=false;
+  try{ const primo=(storia.length?storia[0]:hist[TF][0]).t, m=MS[TF]; let nuovi, fine=false;
+    if(TF==='1d'&&SYM==='BTCUSDT'){ const r=await fetch('dati/btc-1d.json'); if(!r.ok) throw new Error('storico giornaliero non raggiungibile ('+r.status+')'); const d=await r.json(); nuovi=d.k.map(x=>({t:d.t0+x[0]*d.passo,o:x[1],h:x[2],l:x[3],c:x[4],v:x[5]})).filter(k=>k.t<primo); fine=true; }
+    else { nuovi=(await fr(SYM,TF,primo-1000*m,primo-1)).filter(k=>k.t<primo); if(nuovi.length<50) fine=true; }
+    if(my!==storiaVer) return 0; storiaFine=fine; if(!nuovi.length) return 0;
+    const r=ch.timeScale().getVisibleLogicalRange(); storia=nuovi.concat(storia); prevLen=0; renderAt(revealT||cutT,true);
+    if(r&&!tutto) ch.timeScale().setVisibleLogicalRange({from:r.from+nuovi.length,to:r.to+nuovi.length});   // la posizione non salta
+    return nuovi.length; }
+  catch(e){ status('Non riesco a caricare altre candele: '+(e.message||e),true); return 0; } finally{ storiaOcc=false; $('labCarico').hidden=true; } }
+ch.timeScale().subscribeVisibleLogicalRangeChange(r=>{ if(r&&hist&&r.from<25&&!fitPend&&!storiaOcc&&!storiaFine) caricaStoria(false); });
+$('tuttoLab').onclick=async()=>{ if(TF==='1d') await caricaStoria(true); const f=()=>ch.timeScale().fitContent(); f(); requestAnimationFrame(()=>{ f(); requestAnimationFrame(f); }); };
 /* ---------- periodi, pivot, VP, VWAP ---------- */
 const wk0=d=>d-(((d+3)%7)+7)%7;
 function pkey(t,u){ const d=Math.floor(t/DAY); if(u==='D') return d; if(u==='W') return wk0(d); const x=new Date(t); return x.getUTCFullYear()*12+x.getUTCMonth(); }
@@ -219,14 +334,14 @@ const sesLivelli=(dis,soloIniziali)=>ses.liv.filter(l=>!!l.dis===dis&&(!soloIniz
 const levelsFor=(s,c,soloIniziali)=>{ const L=[], inTest=mode==='run'&&!!ses;
   if(inTest) sesLivelli(true,soloIniziali).forEach(x=>L.push(x)); else if(c.useDraw) drawLv().forEach(x=>L.push({price:x.p,strength:3,src:'man',name:'disegno '+x.n}));
   if(c.useAuto) s.auto.forEach(l=>{ if(l.strength>=c.minStars&&!isEx(l.price)) L.push(l); }); if(c.useInd) indAll(s).forEach(l=>L.push(l));
-  if(inTest) sesLivelli(false,soloIniziali).forEach(x=>L.push(x)); else if(c.useMan) man.filter(m=>m.on).forEach(m=>L.push({price:m.price,strength:m.strength||3,src:'man',name:(m.name||'livello')+(m.tf?' '+m.tf:'')})); return L; };
+  if(inTest) sesLivelli(false,soloIniziali).forEach(x=>L.push(x)); else if(c.useMan) man.filter(m=>m.on&&mStato(m,cutT)==='attivo').forEach(m=>L.push({price:m.price,strength:m.strength||3,src:'man',name:(m.name||'livello')+(m.tf?' '+m.tf:'')})); return L; };
 /* ---------- simulazione ---------- */
-function simula(P,ex,sets){ const trades=[],consumed=[]; let eq=P.capitale,ps=[],si=0,used=[];
+function simula(P,ex,sets){ const trades=[],consumed=[]; let eq=P.capitale,ps=[],si=0,used=[],seq=0;
   const tol=P.usataTolPct/100,exp=P.usataScadenzaGiorni*DAY, q1=P.quotaTp, q2=P.q2, be=P.beAtPct/100;
   const isUsed=(p,t)=>P.oneTouch&&used.some(u=>Math.abs(u.p/p-1)<=tol&&t-u.t<=exp);
   const attivo=(L,t)=>(L.da==null||t>=L.da)&&(L.fino==null||t<L.fino);   // livello valido in questo istante del replay (senza «da»/«fino» vale sempre: comportamento di prima)
   const fin=(p,k)=>{ const lev=P.lev, net=Math.max(p.net,-1/lev), liq=p.net<-1/lev-1e-12, pnl=P.margin*lev*net; eq+=pnl; ps=ps.filter(x=>x!==p);
-    trades.push({sid:p.sid,t0:p.t0,tx:k.t,side:p.side,str:p.str,src:p.src,name:p.name,level:p.level,entry:p.entry,exit:p.exit,why:liq?'liquidata':p.why,tp1:p.phase>=2,tp2:p.phase>=3,t1:p.t1||null,t2:p.t2||null,tbe:p.tbe||null,beEarly:p.why==='pareggio'&&p.phase===1,net,pnl,eq,margin:P.margin,lev}); };
+    trades.push({seq:p.seq,sid:p.sid,t0:p.t0,tx:k.t,side:p.side,str:p.str,src:p.src,name:p.name,level:p.level,entry:p.entry,exit:p.exit,why:liq?'liquidata':p.why,tp1:p.phase>=2,tp2:p.phase>=3,t1:p.t1||null,t2:p.t2||null,tbe:p.tbe||null,beEarly:p.why==='pareggio'&&p.phase===1,net,pnl,eq,margin:P.margin,lev}); };
   const close=(p,k,why,px)=>{ const dir=p.side==='L'?1:-1, g=dir*(px-p.entry)/p.entry; p.net=p.part+p.rem*g; p.exit=px; p.why=why; fin(p,k); };
   for(let e=1;e<ex.length;e++){ const k=ex[e],prev=ex[e-1]; while(si+1<sets.length&&sets[si+1].T<=k.t) si++;
     const lv=sets[si]&&sets[si].T<=k.t?sets[si].levels:null;
@@ -249,13 +364,15 @@ function simula(P,ex,sets){ const trades=[],consumed=[]; let eq=P.capitale,ps=[]
       touched.sort((a,b)=>Math.abs(a.L.price-prev.c)-Math.abs(b.L.price-prev.c));
       touched.forEach(c=>{ used.push({p:c.L.price,t:k.t}); consumed.push({p:c.L.price,t:k.t}); });
       touched.forEach(c=>{ const long=c.side==='L',en=c.fill, d=long?1:-1;
-        const pos={sid:c.L.sid,side:c.side,str:c.L.strength,src:c.L.src,name:c.L.name||('★'.repeat(c.L.strength)),level:c.L.price,entry:en,e0:e,t0:k.t,phase:1,part:0,rem:1,beArmed:false,tp:en*(1+d*P.tpPct/100),tp2:en*(1+d*P.tp2Pct/100),sl:en*(1-d*P.slPct/100)};
+        const pos={seq:++seq,sid:c.L.sid,side:c.side,str:c.L.strength,src:c.L.src,name:c.L.name||('★'.repeat(c.L.strength)),level:c.L.price,entry:en,e0:e,t0:k.t,phase:1,part:0,rem:1,beArmed:false,tp:en*(1+d*P.tpPct/100),tp2:en*(1+d*P.tp2Pct/100),sl:en*(1-d*P.slPct/100)};
         ps.push(pos); if(long?k.l<=pos.sl:k.h>=pos.sl){ close(pos,k,'stop',pos.sl); } }); } }
-  ps.forEach(pos=>{ const k=ex[ex.length-1],long=pos.side==='L',g=(long?k.c-pos.entry:pos.entry-k.c)/pos.entry; trades.push({sid:pos.sid,t0:pos.t0,tx:null,side:pos.side,str:pos.str,src:pos.src,name:pos.name,level:pos.level,entry:pos.entry,why:'aperta',tp1:pos.phase>=2,tp2:pos.phase>=3,t1:pos.t1||null,t2:pos.t2||null,tbe:pos.tbe||null,net:null,pnl:null,eq,margin:P.margin,lev:P.lev,apertaPct:+(g*100).toFixed(2)}); });
+  ps.forEach(pos=>{ const k=ex[ex.length-1],long=pos.side==='L',g=(long?k.c-pos.entry:pos.entry-k.c)/pos.entry; trades.push({seq:pos.seq,sid:pos.sid,t0:pos.t0,tx:null,side:pos.side,str:pos.str,src:pos.src,name:pos.name,level:pos.level,entry:pos.entry,why:'aperta',tp1:pos.phase>=2,tp2:pos.phase>=3,t1:pos.t1||null,t2:pos.t2||null,tbe:pos.tbe||null,net:null,pnl:null,eq,margin:P.margin,lev:P.lev,apertaPct:+(g*100).toFixed(2)}); });
   trades.sort((a,b)=>a.t0-b.t0); return {trades,consumed}; }
-function runSim(){ const c=readCfg(), s2=sets.map(s=>({T:s.T,levels:levelsFor(s,c)})), i0=ex5.findIndex(k=>k.t>=cutT), ex=ex5.slice(Math.max(0,i0-1)); sim=simula(c.p,ex,s2); sim.P=c.p; simBase=null; }
+function runSim(){ const c=readCfg(), s2=sets.map(s=>({T:s.T,levels:levelsFor(s,c)})), i0=ex5.findIndex(k=>k.t>=cutT), ex=ex5.slice(Math.max(0,i0-1)); sim=simula(c.p,ex,s2); sim.P=c.p; simBase=null; numera(sim); }
+/* N° di ogni operazione: progressivo in ordine di apertura (a parità di candela, l'ordine con cui la simulazione le ha aperte). Stabile per tutto il test. */
+function numera(sm){ sm.trades.slice().sort((a,b)=>a.t0-b.t0||a.seq-b.seq).forEach((r,i)=>{ r.n=i+1; }); }
 /* stesso test con le SOLE zone iniziali, mai aggiornate: serve al confronto finale. Calcolato solo quando serve. */
-function baseSim(){ if(!simBase&&ses&&sets.length){ const c=readCfg(), i0=ex5.findIndex(k=>k.t>=cutT), ex=ex5.slice(Math.max(0,i0-1)); simBase=simula(c.p,ex,sets.map(s=>({T:s.T,levels:levelsFor(s,c,true)}))); simBase.P=c.p; } return simBase; }
+function baseSim(){ if(!simBase&&ses&&sets.length){ const c=readCfg(), i0=ex5.findIndex(k=>k.t>=cutT), ex=ex5.slice(Math.max(0,i0-1)); simBase=simula(c.p,ex,sets.map(s=>({T:s.T,levels:levelsFor(s,c,true)}))); simBase.P=c.p; numera(simBase); } return simBase; }
 /* ---------- sessione di test: zone aggiornate durante il replay ----------
    I livelli modificati durante un test appartengono a quel test (chiave prova_sessione_<mercato>): non toccano i livelli del grafico principale.
    Ogni modifica vale dall'istante del replay in cui è fatta, mai all'indietro: aggiungere = «da» adesso; spegnere/eliminare = «fino» adesso;
@@ -266,10 +383,14 @@ const salvaSes=()=>{ if(!ses) return; try{ localStorage.setItem(KS,JSON.stringif
 const salvaSesTra=()=>{ clearTimeout(sesSalvT); sesSalvT=setTimeout(salvaSes,800); };
 const leggiSes=()=>{ try{ const x=JSON.parse(localStorage.getItem(KS)||'null'); if(x&&x.v===1&&Array.isArray(x.liv)&&Array.isArray(x.diario)&&x.cutT>0) return x; }catch(e){ console.warn('sessione di test non leggibile',e); } return null; };
 function nuovaSes(){ const c=readCfg(); ses={v:1,sym:SYM,tf:TF,cutT,cfg:localStorage.getItem('prova_cfg'),liv:[],diario:[],n:0,t:cutT,tMax:cutT,creata:Date.now()};
-  if(c.useDraw) drawLv().forEach(x=>ses.liv.push({id:++ses.n,price:x.p,strength:3,name:'disegno '+x.n,dis:true,da:cutT,fino:null,org:'iniziale'}));
-  if(c.useMan) man.filter(m=>m.on).forEach(m=>ses.liv.push({id:++ses.n,price:m.price,strength:m.strength||3,name:m.name||'',tf:m.tf||'',col:m.col||'',da:cutT,fino:null,org:'iniziale'}));
+  const dt=conDate(), att=x=>dt&&x!=null&&x>cutT;      // «in attesa»: entra in gioco quando il replay raggiunge la sua data (dalla candela successiva, come le modifiche della fase 4)
+  if(c.useDraw) drawLv().forEach(x=>{ const l={id:++ses.n,price:x.p,strength:3,name:'disegno '+x.n,dis:true,da:att(x.da)?x.da+1:cutT,fino:null,org:att(x.da)?'data':'iniziale'}; ses.liv.push(l); if(l.org==='data') ses.diario.push({t:x.da,tipo:'attivato per data',id:l.id,prezzo:l.price,mercato:null}); });
+  if(c.useMan) man.forEach(m=>{ if(!m.on) return; const st=mStato(m,cutT); if(st==='chiuso') return; const pf=dt&&m.fino!=null?m.fino:null;
+    const l={id:++ses.n,price:m.price,strength:m.strength||3,name:m.name||'',tf:m.tf||'',col:m.col||'',da:st==='attesa'?m.da+1:cutT,fino:pf!=null?pf+1:null,org:st==='attesa'?'data':'iniziale',zp:m.price,zd:m.da==null?null:m.da,pf}; ses.liv.push(l);
+    if(st==='attesa') ses.diario.push({t:m.da,tipo:'attivato per data',id:l.id,prezzo:l.price,mercato:null}); if(pf!=null) ses.diario.push({t:pf,tipo:'chiuso per data',id:l.id,prezzo:l.price,mercato:null}); });
+  ses.diario.sort((a,b)=>a.t-b.t);
   sesErr=''; salvaSes(); }
-function chiudiSes(){ ses=null; simBase=null; sesErr=''; sesMuovi=null; try{ localStorage.removeItem(KS); }catch(e){ console.warn(e); } bloccaCampi(false); }
+function chiudiSes(){ $('labAvviso').hidden=true; ses=null; simBase=null; sesErr=''; sesMuovi=null; try{ localStorage.removeItem(KS); }catch(e){ console.warn(e); } bloccaCampi(false); }
 /* Il laboratorio mostra un'operazione già all'apertura della sua candela da 5 minuti: all'istante revealT sono quindi «già avvenute» tutte le candele
    con inizio <= revealT. Una modifica fatta adesso vale perciò dalla candela SUCCESSIVA: «da»/«fino» = revealT+1 ms. */
 const sesOra=()=>revealT+1;
@@ -279,37 +400,59 @@ const sesTrades=(l,t)=>sim?sim.trades.filter(r=>r.sid===l.id&&r.t0<=t):[];
 /* un livello nuovo entro la tolleranza (0,2%) di un prezzo già toccato nasce già usato: va detto subito */
 const sesGiaUsato=(l,t)=>!!sim&&readCfgOne()&&!sesTrades(l,t).length&&sim.consumed.some(x=>x.t<=t&&Math.abs(x.p/l.price-1)<=0.002);
 /* impronta di tutto ciò che è già avvenuto prima dell'istante T: dopo una modifica deve restare identica */
-const firmaPassato=(sm,T)=>JSON.stringify([sm.trades.filter(r=>r.t0<=T).map(r=>[r.t0,r.side,r.level,r.entry,r.name,r.t1&&r.t1<=T?r.t1:0,r.t2&&r.t2<=T?r.t2:0,r.tbe&&r.tbe<=T?r.tbe:0,r.tx&&r.tx<=T?[r.tx,r.why,r.pnl,r.eq]:0]),sm.consumed.filter(x=>x.t<=T)]);
+const firmaPassato=(sm,T)=>JSON.stringify([sm.trades.filter(r=>r.t0<=T).map(r=>[r.n,r.t0,r.side,r.level,r.entry,r.name,r.t1&&r.t1<=T?r.t1:0,r.t2&&r.t2<=T?r.t2:0,r.tbe&&r.tbe<=T?r.tbe:0,r.tx&&r.tx<=T?[r.tx,r.why,r.pnl,r.eq]:0]),sm.consumed.filter(x=>x.t<=T)]);
 function sesApplica(){ const T=revealT, prima=sim?firmaPassato(sim,T):null; runSim();
   if(prima!=null&&firmaPassato(sim,T)!==prima){ sesErr='ERRORE DI COERENZA: la modifica del '+dts(T)+' UTC ha cambiato operazioni già avvenute. I numeri non sono affidabili: chiudi questo test e segnalalo.'; console.error(sesErr); }
   salvaSes(); lastKey=''; markKey=''; renderEd(); redraw(true); }
 function sesPuo(){ if(!ses||mode!=='run') return false; if(!sesAvanti()){ status('Sei tornato indietro nel replay: per modificare le zone torna al punto più avanzato ('+dts(ses.tMax)+' UTC).',true); return false; } return true; }
 function sesAdd(price,name,extra){ if(!sesPuo()||!(price>0)) return null; const l=Object.assign({id:++ses.n,price:+(+price).toPrecision(7),strength:3,name:name||'',tf:TF,col:'',da:sesOra(),fino:null,org:'aggiunto'},extra||{});
   ses.liv.push(l); ses.diario.push({t:revealT,tipo:l.dis?'disegnato':'aggiunto',id:l.id,prezzo:l.price,mercato:priceAt(revealT)}); sesApplica(); return l; }
-function sesChiudi(id,tipo){ if(!sesPuo()) return; const l=ses.liv.find(x=>x.id===id&&x.fino==null); if(!l) return; l.fino=sesOra(); ses.diario.push({t:revealT,tipo,id,prezzo:l.price,mercato:priceAt(revealT)}); sesApplica(); }
-function sesCambia(id,campi,tipo){ if(!sesPuo()) return; const l=ses.liv.find(x=>x.id===id&&x.fino==null); if(!l) return;
+function sesChiudi(id,tipo){ if(!sesPuo()) return; const l=ses.liv.find(x=>x.id===id&&(x.fino==null||x.fino>sesOra())); if(!l) return; l.fino=sesOra(); ses.diario.push({t:revealT,tipo,id,prezzo:l.price,mercato:priceAt(revealT)}); sesApplica(); }
+function sesCambia(id,campi,tipo){ if(!sesPuo()) return; const l=ses.liv.find(x=>x.id===id&&(x.fino==null||x.fino>sesOra())); if(!l) return; const finoPrevisto=l.fino;
   if(campi.price!=null){ campi.price=+(+campi.price).toPrecision(7); if(!(campi.price>0)||campi.price===l.price) return; }
   if(l.da===sesOra()&&l.org!=='iniziale'){ const da=l.price; Object.assign(l,campi); ses.diario.push({t:revealT,tipo,id,prezzo:l.price,da:campi.price!=null?da:undefined,mercato:priceAt(revealT)}); }   // creato in questo stesso istante: si corregge sul posto
-  else { l.fino=sesOra(); const n=Object.assign({},l,campi,{id:++ses.n,da:sesOra(),fino:null,org:'modificato',daId:id}); ses.liv.push(n); ses.diario.push({t:revealT,tipo,id:n.id,daId:id,prezzo:n.price,da:campi.price!=null?l.price:undefined,mercato:priceAt(revealT)}); }
+  else { l.fino=sesOra(); const n=Object.assign({},l,campi,{id:++ses.n,da:sesOra(),fino:finoPrevisto!=null?finoPrevisto:null,org:'modificato',daId:id}); ses.liv.push(n); ses.diario.push({t:revealT,tipo,id:n.id,daId:id,prezzo:n.price,da:campi.price!=null?l.price:undefined,mercato:priceAt(revealT)}); }
   sesApplica(); }
 /* le linee e i Fib disegnati durante il test valgono come livelli dal momento in cui sono disegnati; se li togli smettono di valere da quel momento */
-function sesSincDisegni(){ if(!ses||mode!=='run'||!chk('useDraw')||!sesAvanti()) return; let cur; try{ cur=dsg.levels().filter(x=>x.p>0); }catch(e){ console.warn(e); return; }
+function sesSincDisegni(){ if(!ses||mode!=='run'||!chk('useDraw')||!sesAvanti()||dsg.isDrawing()) return; let cur; try{ cur=dsg.levels().filter(x=>x.p>0); }catch(e){ console.warn(e); return; }
   const att=ses.liv.filter(l=>l.dis&&l.fino==null), stesso=(a,b)=>Math.abs(a/b-1)<1e-9, nuovi=cur.filter(x=>!att.some(l=>stesso(l.price,x.p))&&!ses.liv.some(l=>!l.dis&&l.fino==null&&Math.abs(l.price/x.p-1)<1e-6)), via=att.filter(l=>!cur.some(x=>stesso(l.price,x.p)));
   if(!nuovi.length&&!via.length) return;
+  if(nuovi.length===1&&via.length===1){ const v=via[0], x=nuovi[0]; v.fino=sesOra(); const l={id:++ses.n,price:x.p,strength:3,name:'disegno '+x.n,dis:true,da:sesOra(),fino:null,org:'modificato',daId:v.id}; ses.liv.push(l);   // un solo disegno spostato: vecchio prezzo fino a ora, nuovo da ora
+    ses.diario.push({t:revealT,tipo:'disegno spostato',id:l.id,daId:v.id,prezzo:l.price,da:v.price,mercato:priceAt(revealT)}); sesApplica(); return; }
   nuovi.forEach(x=>{ const l={id:++ses.n,price:x.p,strength:3,name:'disegno '+x.n,dis:true,da:sesOra(),fino:null,org:'aggiunto'}; ses.liv.push(l); ses.diario.push({t:revealT,tipo:'disegnato',id:l.id,prezzo:l.price,mercato:priceAt(revealT)}); });
   via.forEach(l=>{ l.fino=sesOra(); ses.diario.push({t:revealT,tipo:'disegno tolto',id:l.id,prezzo:l.price,mercato:priceAt(revealT)}); });
   sesApplica(); }
 setInterval(()=>{ try{ sesSincDisegni(); }catch(e){ console.error(e); } },700);
 /* i parametri che entrano nella simulazione restano fermi a test avviato: cambiarli riscriverebbe il passato */
-const CAMPI_SIM=['days','useAuto','minStars','lt15m','lt1h','lt4h','lt1d','daily','useDraw','useMan','vp','vpDays','pvD','pvW','pvM','ocD','ocW','ocM','opD','opW','opM','useInd','sl','beAt','tp','quota','tp2','quota2','runner','rh','margin','lev','one','cap'];
-function bloccaCampi(on){ CAMPI_SIM.forEach(id=>{ const e=$(id); if(e) e.disabled=on; }); document.body.classList.toggle('intest',on); $('back2').textContent=on?'⟲ Nuovo test':'⟲ Torna alla preparazione'; }
+const CAMPI_SIM=['days','useAuto','minStars','lt15m','lt1h','lt4h','lt1d','daily','useDraw','useMan','usaDate','vp','vpDays','pvD','pvW','pvM','ocD','ocW','ocM','opD','opW','opM','useInd','sl','beAt','tp','quota','tp2','quota2','runner','rh','margin','lev','one','cap'];
+/* A test avviato restano fermi solo i comandi che cambiano i dati o la linea del tempo delle zone (durata, quali livelli/disegni di partenza, date):
+   le condizioni della strategia (SL, TP, quote, BE, runner, leva, capitale…) si possono cambiare sempre e il test si ricalcola da capo sulle stesse zone. */
+const CAMPI_FERMI=['days','useMan','useDraw','usaDate'];
+function bloccaCampi(on){ CAMPI_SIM.forEach(id=>{ const e=$(id); if(e) e.disabled=false; }); CAMPI_FERMI.forEach(id=>{ const e=$(id); if(e) e.disabled=on; }); document.body.classList.toggle('intest',on); $('back2').textContent=on?'⟲ Nuovo test':'⟲ Torna alla preparazione'; }
 /* porta sul grafico principale i livelli aggiunti o modificati in questo test: aggiunge soltanto, non sostituisce e non cancella nulla */
-function sesPorta(){ if(!ses) return; const nuovi=ses.liv.filter(l=>!l.dis&&l.fino==null&&l.org!=='iniziale'&&!man.some(m=>Math.abs(m.price/l.price-1)<1e-9));
-  if(!nuovi.length){ status('Non ci sono livelli nuovi da portare sul grafico principale.'); return; }
-  if(!confirm('Aggiungere '+nuovi.length+(nuovi.length===1?' livello':' livelli')+' ai tuoi livelli del grafico principale? Quelli che hai già non vengono toccati.')) return;
-  nuovi.forEach(l=>man.push(normM({price:l.price,name:l.name||'',on:true,tf:l.tf||TF,strength:l.strength||3,col:l.col||''}))); saveMan(); status(nuovi.length+(nuovi.length===1?' livello aggiunto':' livelli aggiunti')+' al grafico principale.'); renderEd(); }
+function sesPorta(){ if(!ses) return; const T1=x=>x-1, stesso=(a,b)=>Math.abs(a/b-1)<1e-9;
+  const nuovi=ses.liv.filter(l=>!l.dis&&l.org!=='iniziale'&&l.org!=='data'&&(l.fino==null||l.fino>l.da)&&!man.some(m=>stesso(m.price,l.price)&&m.da===T1(l.da)));
+  const chiusi=ses.liv.filter(l=>!l.dis&&(l.org==='iniziale'||l.org==='data')&&l.fino!=null&&l.fino!==(l.pf!=null?l.pf+1:null)).map(l=>({l,m:man.find(m=>m.fino==null&&stesso(m.price,l.zp)&&(m.da==null?null:m.da)===l.zd)})).filter(x=>x.m);
+  if(!nuovi.length&&!chiusi.length){ status('Non ci sono modifiche da portare sul grafico principale.'); return; }
+  const riga=l=>'  '+fp(l.price)+(l.name?' '+l.name:'')+' · dal '+dtb(T1(l.da))+(l.fino!=null?' · fino al '+dtb(T1(l.fino)):'');
+  if(!confirm('Portare sul grafico principale, con le loro date?\n\n'+(nuovi.length?'DA AGGIUNGERE ('+nuovi.length+'):\n'+nuovi.map(riga).join('\n')+'\n\n':'')+(chiusi.length?'DA CHIUDERE ('+chiusi.length+'), restano nello storico:\n'+chiusi.map(x=>'  '+fp(x.m.price)+(x.m.name?' '+x.m.name:'')+' · fino al '+dtb(T1(x.l.fino))).join('\n')+'\n\n':'')+'Nessun livello viene cancellato. Il prossimo test li rigioca alle loro date.')) return;
+  nuovi.forEach(l=>{ const m=normM({price:l.price,name:l.name||'',on:true,tf:l.tf||TF,strength:l.strength||3,col:l.col||'',da:T1(l.da)}); if(l.fino!=null) m.fino=T1(l.fino); man.push(m); });
+  chiusi.forEach(x=>{ x.m.fino=T1(x.l.fino); }); saveMan(); status(nuovi.length+' aggiunti e '+chiusi.length+' chiusi sul grafico principale, con le loro date.'); renderEd(); }
+/* cambio delle condizioni a test avviato: «e se» sulle stesse zone. Il test si ricalcola dall'inizio; il controllo di coerenza vale solo per le modifiche alle zone. */
+function sesCondizioni(t){ if(!ses||!t||!t.id||!CAMPI_SIM.includes(t.id)||CAMPI_FERMI.includes(t.id)) return; let prima; try{ prima=JSON.parse(ses.cfg||'{}')[t.id]; }catch(e){ console.warn(e); }
+  const dopo=t.type==='checkbox'?t.checked:t.value, lab=t.closest('label'), nome=(lab?lab.textContent.replace(/\s+/g,' ').trim():t.id).slice(0,40);
+  ses.cfg=localStorage.getItem('prova_cfg'); sesErr=''; if(String(prima)!==String(dopo)) ses.diario.push({t:revealT,tipo:'condizioni cambiate',reale:Date.now(),campo:nome,prima,dopo}); salvaSes(); }
+const condInUso=()=>{ const v=id=>$(id)?$(id).value:'', n=id=>(+v(id)||0).toLocaleString('it-IT'); return 'Condizioni in uso: SL '+n('sl')+'% · TP1 '+n('tp')+'% ('+n('quota')+'%)'+(+v('tp2')>0?' · TP2 '+n('tp2')+'% ('+n('quota2')+'%)':'')+' · BE '+(+v('beAt')>0?'a +'+n('beAt')+'%':'no')+' · runner '+({none:'no',nextLevel:'al livello successivo'}[v('runner')]||v('runner'))+' · leva '+n('lev')+'× · margine '+n('margin'); };
+/* Livelli che per la loro data non sono attivi dall'inizio: quanti entreranno durante il test e quanti sono datati dopo la fine (qui non apriranno mai operazioni). */
+const sesInAttesaDate=()=>{ const L=ses?ses.liv.filter(l=>l.org==='data'):[], dentro=L.filter(l=>l.da-1<endT), dopo=L.filter(l=>l.da-1>=endT); return {n:L.length,dentro,dopo}; };
+const fraseDate=x=>x.n+(x.n===1?' livello ha':' livelli hanno')+' una data successiva al taglio: '+[x.dentro.length?x.dentro.length+(x.dentro.length===1?' si attiverà il ':' si attiveranno dal ')+dts(Math.min(...x.dentro.map(l=>l.da-1)))+' UTC':'',x.dopo.length?x.dopo.length+(x.dopo.length===1?' è datato':' sono datati')+' dopo la fine del test e qui non '+(x.dopo.length===1?'aprirà':'apriranno')+' operazioni':''].filter(Boolean).join(', ')+'.';
+function avvisoDate(){ const b=$('labAvviso'), x=sesInAttesaDate(); if(mode!=='run'||!ses||!x.n||ses.avvisoOk){ b.hidden=true; b.innerHTML=''; return; }
+  b.innerHTML=`<span>${esc(fraseDate(x))}</span><button id="avvTutti" title="Spegne «Usa le date dei livelli»: così i livelli messi dopo valgono anche prima (senno di poi)">Usa tutti i livelli dall'inizio</button><button id="avvOk">Va bene così</button>`; b.hidden=false; }
+$('labAvviso').addEventListener('click',e=>{ const t=e.target; if(t.id==='avvOk'&&ses){ ses.avvisoOk=true; salvaSes(); avvisoDate(); return; }
+  if(t.id==='avvTutti'&&ses){ if(ses.diario.some(d=>!/per data$/.test(d.tipo))&&!confirm('Per usare tutti i livelli dall\'inizio il test riparte con le zone di partenza: le modifiche fatte con «Aggiorna zone» in questo test andranno perse. Continuare?')) return;
+    const t0=revealT; $('usaDate').checked=false; $('usaDateNota').hidden=false; saveCfg(); nuovaSes(); ses.tMax=t0; runSim(); lastKey=''; markKey=''; renderAt(t0,true); avvisoDate(); status('Date dei livelli spente: tutti i tuoi livelli valgono dall\'inizio del test (senno di poi).'); } });
 function sesRiprendi(x){ mode='run'; ses=x; bloccaCampi(true); runSim(); setTools(false); $('run').disabled=true; $('back2').disabled=false; $('play').style.display='flex'; lastKey=''; markKey=''; renderAt(Math.min(Math.max(x.t||cutT,cutT),+$('slider').max),true); fit(true);
-  status('Test ripreso dal punto in cui eri: '+dts(revealT)+' UTC · '+ses.diario.length+' modifiche alle zone'); }
+  avvisoDate(); status('Test ripreso dal punto in cui eri: '+dts(revealT)+' UTC · '+ses.diario.length+' modifiche alle zone'); }
 const byTx=a=>a.slice().sort((x,y)=>x.tx-y.tx||x.t0-y.t0);
 function stat(tr,eq0){ tr=byTx(tr.filter(t=>t.net!=null)); if(!tr.length) return {n:0,eq:eq0,pnl:0}; const w=tr.filter(t=>t.pnl>0),l=tr.filter(t=>t.pnl<=0),sw=w.reduce((a,t)=>a+t.pnl,0),sl=-l.reduce((a,t)=>a+t.pnl,0);
   let pk=eq0,dd=0; tr.forEach(t=>{ pk=Math.max(pk,t.eq); dd=Math.max(dd,pk-t.eq); });
@@ -326,25 +469,39 @@ function renderAt(t,full){ revealT=t; const c=readCfg(), arr=candlesAt(t); if(!a
   // livelli (linee)
   let si=0; for(let i=0;i<sets.length;i++) if(sets[i].T<=t) si=i; const s=sets[si]; if(!s) return; const last=arr[arr.length-1].c;
   const cons=sim?sim.consumed.filter(x=>x.t<=t):[]; const tol=0.002;
-  const key=[mode==='run'&&ses?'S'+ses.n+'|'+sesAttivi(t).map(l=>l.id).join():'',c.ltf.join(),si,excl.length,cons.length,JSON.stringify(c.p.oneTouch),JSON.stringify(man),c.useAuto,c.minStars,c.useMan,Math.round(last/last*1)].join('|')+'|'+indAll(s).length+'|'+JSON.stringify(c.piv)+JSON.stringify(c.oc)+JSON.stringify(c.op)+c.vp;
+  const key=[selL,mode==='run'&&ses?'S'+ses.n+'|'+sesAttivi(t).map(l=>l.id).join():'',c.ltf.join(),si,excl.length,cons.length,JSON.stringify(c.p.oneTouch),JSON.stringify(man),c.useAuto,c.minStars,c.useMan,Math.round(last/last*1)].join('|')+'|'+indAll(s).length+'|'+JSON.stringify(c.piv)+JSON.stringify(c.oc)+JSON.stringify(c.op)+c.vp;
   if(full||key!==lastKey){ lastKey=key; plines.forEach(l=>cs.removePriceLine(l)); plines=[]; plm=[];
     const dead=p=>c.p.oneTouch&&cons.some(x=>x.t>=s.T&&Math.abs(x.p/p-1)<=tol), grey='#6b7280',
       add=(p,col,title,w,st)=>{ const l=cs.createPriceLine({price:p,color:col,lineWidth:w,lineStyle:st,axisLabelVisible:true,title}); plines.push(l); return l; };
     if(c.useAuto) s.auto.forEach(l=>{ if(l.strength>=c.minStars&&!isEx(l.price)&&l.kind!=='V'&&l.kind!=='M'){ if(dead(l.price)) add(l.price,grey,'✓ '+l.name,1,3); else add(l.price,l.price>last?'#ef5350':'#26a69a',(l.price>last?'R ':'S ')+l.name,l.strength>=3?2:1,2); } });
     indAll(s).forEach(l=>{ if(dead(l.price)) add(l.price,grey,'✓ '+l.name,1,3); else add(l.price,l.col,l.name,1,1); });
     if(mode==='run'&&ses) sesAttivi(t).filter(l=>!l.dis).forEach(l=>{ const nuovo=l.org!=='iniziale', ttl=(nuovo?'＋ ':'✎ ')+(l.name?l.name+' ':'')+'★'.repeat(l.strength||3)+(l.tf?' '+l.tf:'')+(nuovo?' · dal '+dts(l.da):'');   // ＋ e azzurro = aggiunto o cambiato durante il test
-      if(dead(l.price)) add(l.price,grey,'✓ '+ttl,1,3); else add(l.price,nuovo?'#62c9ff':(l.col||'#ffffff'),ttl,l.strength||3,nuovo?1:0); });
-    else if(c.useMan) man.forEach(m=>{ if(!m.on) return; const ttl='✎ '+(m.name?m.name+' ':'')+'★'.repeat(m.strength||3)+(m.tf?' '+m.tf:'');   // un livello toccato resta visibile, in grigio: non viene cancellato
-      const l=dead(m.price)?add(m.price,grey,'✓ '+ttl,1,3):add(m.price,m.col||'#ffffff',ttl,m.strength||3,0); plm.push({line:l,m}); }); }
+      const ln=dead(l.price)?add(l.price,grey,'✓ '+ttl,1,3):add(l.price,nuovo?'#62c9ff':(l.col||'#ffffff'),ttl,l.strength||3,nuovo?1:0); plm.push({line:ln,l}); if(selL==='s'+l.id) ln.applyOptions({lineWidth:4,title:'◆ '+ttl}); });
+    if(mode==='run'&&ses){ ses.liv.filter(l=>!l.dis&&l.da>t+1&&(l.fino==null||l.fino>l.da)).forEach(l=>add(l.price,'#5b6676','⏳ '+(l.name?l.name+' ':'')+'attivo dal '+dts(l.da-1),1,2)); }
+    else if(c.useMan) man.forEach(m=>{ if(!m.on) return; const stM=mStato(m,cutT); if(stM==='chiuso') return; if(stM==='attesa'){ add(m.price,'#5b6676','⏳ '+(m.name?m.name+' ':'')+'attivo dal '+dts(m.da),1,2); return; } const ttl='✎ '+(m.name?m.name+' ':'')+'★'.repeat(m.strength||3)+(m.tf?' '+m.tf:'');   // un livello toccato resta visibile, in grigio: non viene cancellato
+      const l=dead(m.price)?add(m.price,grey,'✓ '+ttl,1,3):add(m.price,m.col||'#ffffff',ttl,m.strength||3,0); plm.push({line:l,m}); if(selL==='m'+man.indexOf(m)) l.applyOptions({lineWidth:4,title:'◆ '+ttl}); }); }
   if(mode==='run'&&ses){ if(t>ses.tMax) ses.tMax=t; ses.t=t; salvaSesTra(); }
-  drawMarkers(t); drawResults(t); drawVP(); $('slider').value=t; $('tnow').textContent=(mode==='run'?'sei al ':'')+dts(t)+' UTC'; if(ed.style.display==='block'&&mode==='run'&&!playing) renderEd(); }
-function drawMarkers(t){ const mk=[]; if(sim){ const b=x=>Math.floor(x/MS[TF])*MS[TF]/1000;
-  sim.trades.forEach(r=>{ if(r.t0>t) return; mk.push({time:b(r.t0),position:r.side==='L'?'belowBar':'aboveBar',color:r.side==='L'?'#26a69a':'#ef5350',shape:r.side==='L'?'arrowUp':'arrowDown',text:(r.side==='L'?'L ':'S ')+fp(r.level)});
-    if(r.t1&&r.t1<=t) mk.push({time:b(r.t1),position:r.side==='L'?'aboveBar':'belowBar',color:'#f6c453',shape:'circle',text:r.t2?'TP1':'TP'});
-    if(r.t2&&r.t2<=t) mk.push({time:b(r.t2),position:r.side==='L'?'aboveBar':'belowBar',color:'#ffd77a',shape:'circle',text:'TP2'});
-    if(r.tbe&&r.tbe<=t&&!(r.t1&&r.t1<=r.tbe)) mk.push({time:b(r.tbe),position:r.side==='L'?'aboveBar':'belowBar',color:'#8591a3',shape:'circle',text:'→BE'});
-    if(r.tx&&r.tx<=t) mk.push({time:b(r.tx),position:r.side==='L'?'aboveBar':'belowBar',color:r.why==='stop'?'#ef5350':'#8591a3',shape:'square',text:r.why==='stop'?'SL':r.why==='livello'?'runner':r.why==='tp'?'fine':'BE'}); });
-  mk.sort((a,b)=>a.time-b.time); } const k=JSON.stringify(mk); if(k!==markKey){ markKey=k; cs.setMarkers(mk); } }
+  dis2.ridisegna(); drawMarkers(t); drawResults(t); drawVP(); $('slider').value=t; $('tnow').textContent=(mode==='run'?'sei al ':'')+dts(t)+' UTC'; if(ed.style.display==='block'&&mode==='run'&&!playing) renderEd(); }
+/* Segni sul grafico. Con «Numeri sul grafico» acceso ogni segno porta il N° dell'operazione (#7 all'ingresso, #7 SL, #7 BE, #7 TP1…):
+   così si vede quale operazione è stata chiusa in quel punto. Segni uguali sulla stessa candela si raggruppano (#7 #8 SL). Colori invariati. */
+let evidN=null, ultimiSegni=[];
+function drawMarkers(t){ const mk=[], conN=!$('numTr')||$('numTr').checked; if(sim){ const b=x=>Math.floor(x/MS[TF])*MS[TF]/1000;
+  const metti=(r,tm,position,color,shape,sigla,vecchio)=>mk.push({time:b(tm),position,color,shape,n:r.n,sigla,vecchio,grande:evidN===r.n});
+  sim.trades.forEach(r=>{ if(r.t0>t) return; const L=r.side==='L', su=L?'aboveBar':'belowBar';
+    metti(r,r.t0,L?'belowBar':'aboveBar',L?'#26a69a':'#ef5350',L?'arrowUp':'arrowDown',L?'L':'S',(L?'L ':'S ')+fp(r.level));
+    if(r.t1&&r.t1<=t) metti(r,r.t1,su,'#f6c453','circle',r.t2?'TP1':'TP',r.t2?'TP1':'TP');
+    if(r.t2&&r.t2<=t) metti(r,r.t2,su,'#ffd77a','circle','TP2','TP2');
+    if(r.tbe&&r.tbe<=t&&!(r.t1&&r.t1<=r.tbe)) metti(r,r.tbe,su,'#8591a3','circle','→BE','→BE');
+    if(r.tx&&r.tx<=t){ const v=r.why==='stop'?'SL':r.why==='livello'?'runner':r.why==='tp'?'fine':'BE'; metti(r,r.tx,su,r.why==='stop'?'#ef5350':'#8591a3','square',conN?(r.why==='liquidata'?'LIQ':r.why==='tempo'?'tempo':v):v,v); } });
+  mk.sort((a,b)=>a.time-b.time||a.n-b.n); }
+  let out;
+  if(conN){ const gr=new Map(); mk.forEach(m=>{ const k=[m.time,m.position,m.shape,m.color,m.sigla].join('|'), g=gr.get(k); if(g){ g.nn.push(m.n); g.grande=g.grande||m.grande; } else gr.set(k,{time:m.time,position:m.position,color:m.color,shape:m.shape,sigla:m.sigla,nn:[m.n],grande:m.grande}); });
+    out=[...gr.values()].map(g=>({time:g.time,position:g.position,color:g.color,shape:g.shape,size:g.grande?2:1,id:'n'+g.nn[0],text:g.nn.map(n=>'#'+n).join(' ')+' '+g.sigla})); }
+  else out=mk.map(m=>({time:m.time,position:m.position,color:m.color,shape:m.shape,text:m.vecchio}));
+  ultimiSegni=out; const k=JSON.stringify(out); if(k!==markKey){ markKey=k; cs.setMarkers(out); } }
+/* collegamento tabella <-> grafico: tocco su una riga = il grafico va all'ingresso e ingrandisce i segni di quell'operazione; tocco su un segno = riga evidenziata */
+function evidenziaOp(n,sposta){ evidN=evidN===n&&!sposta?null:n; markKey=''; drawMarkers(revealT); if(resTab!=='ops'){ resTab='ops'; } drawResults(revealT);
+  if(sposta&&evidN!=null){ const r=sim&&sim.trades.find(x=>x.n===n); if(r){ const bt=Math.floor(r.t0/MS[TF])*MS[TF], i=shownArr.findIndex(k=>k.t>=bt); if(i>=0) ch.timeScale().setVisibleLogicalRange({from:i-45,to:i+45}); } } }
 const usd=x=>(x>=0?'+':'−')+Math.abs(x).toLocaleString('it-IT',{maximumFractionDigits:2,minimumFractionDigits:2});
 const trState=(r,t,P)=>{ const full=r.margin*r.lev; let real=0,rem=1; if(r.t1&&r.t1<=t){ real+=P.quotaTp*P.tpPct/100*full; rem-=P.quotaTp; } if(r.t2&&r.t2<=t){ real+=P.q2*P.tp2Pct/100*full; rem-=P.q2; } return {real,rem,full}; };
 function floating(r,t){ const P=sim.P, st=trState(r,t,P), px=shownArr.length?shownArr[shownArr.length-1].c:r.entry, dir=r.side==='L'?1:-1, g=Math.max((px-r.entry)/r.entry*dir,-1/r.lev), cur=st.rem*g*st.full; return {real:st.real,cur,rem:st.rem,pnl:st.real+cur}; }
@@ -367,10 +524,10 @@ function conto(t){ const P=sim.P, cap=P.capitale, full=P.margin*P.lev, days=[]; 
   return days; }
 function renderOps(tr,t,P){ if(!tr.length) return '<div class="k">Nessun livello ancora toccato.</div>';
   const c=x=>x==null?'–':`<span class="${x>=0?'up':'dn'}">${usd(x)}</span>`;
-  return '<table><tr><th>Ingresso (UTC)</th><th>Lato</th><th>Livello</th><th>Posizione attiva</th><th>TP/SL realizzato</th><th>TP/SL in corso</th><th>Stato</th><th>Uscita (UTC)</th><th>P&amp;L totale</th><th>Capitale alla chiusura</th></tr>'+tr.slice().reverse().map(r=>{ const open=!(r.tx&&r.tx<=t), full=r.margin*r.lev; let att,real,cur,tot;
+  return '<table class="ops"><tr><th>N°</th><th>Ingresso (UTC)</th><th>Lato</th><th>Livello</th><th>Posizione attiva</th><th>TP/SL realizzato</th><th>TP/SL in corso</th><th>Stato</th><th>Uscita (UTC)</th><th>P&amp;L totale</th><th>Capitale alla chiusura</th></tr>'+tr.slice().reverse().map(r=>{ const open=!(r.tx&&r.tx<=t), full=r.margin*r.lev; let att,real,cur,tot;
     if(open){ const f=floating(r,t); att=Math.round(full*f.rem).toLocaleString('it-IT')+' ('+Math.round(f.rem*100)+'%)'; real=f.real; cur=f.cur; tot=f.pnl; }
     else { att='chiusa'; real=r.pnl; cur=null; tot=r.pnl; }
-    return `<tr><td>${dts(r.t0)}</td><td class="${r.side==='L'?'up':'dn'}">${r.side==='L'?'LONG':'SHORT'}</td><td>${fp(r.level)} <span class="k">${esc(r.name)}</span></td><td>${att}</td><td>${open&&!real?'–':c(real)}${open&&real?' <span class="k">'+(r.t2&&r.t2<=t?'TP1+TP2':'TP1')+'</span>':''}</td><td>${c(cur)}${open?' <span class="k">flott.</span>':''}</td><td>${open?'aperta'+(r.t1&&r.t1<=t?' · runner a BE':(r.tbe&&r.tbe<=t?' · stop a BE':'')):r.why+(r.beEarly?' (BE anticipato)':'')}</td><td>${open?'–':dts(r.tx)}</td><td>${c(tot)}</td><td>${open?'–':Math.round(r.eq).toLocaleString('it-IT')}</td></tr>`; }).join('')+'</table>'; }
+    return `<tr data-n="${r.n}" class="${evidN===r.n?'evid':''}"><td class="nop">#${r.n}</td><td>${dts(r.t0)}</td><td class="${r.side==='L'?'up':'dn'}">${r.side==='L'?'LONG':'SHORT'}</td><td>${fp(r.level)} <span class="k">${esc(r.name)}</span></td><td>${att}</td><td>${open&&!real?'–':c(real)}${open&&real?' <span class="k">'+(r.t2&&r.t2<=t?'TP1+TP2':'TP1')+'</span>':''}</td><td>${c(cur)}${open?' <span class="k">flott.</span>':''}</td><td>${open?'aperta'+(r.t1&&r.t1<=t?' · runner a BE':(r.tbe&&r.tbe<=t?' · stop a BE':'')):r.why+(r.beEarly?' (BE anticipato)':'')}</td><td>${open?'–':dts(r.tx)}</td><td>${c(tot)}</td><td>${open?'–':Math.round(r.eq).toLocaleString('it-IT')}</td></tr>`; }).join('')+'</table>'; }
 function renderMonths(cl,P,days){ if(!cl.length) return '<div class="k">Nessuna operazione chiusa.</div>'; const M={}, srt=byTx(cl); let run=P.capitale;
   srt.forEach(r=>{ const k=mkey(r.tx), m=M[k]||(M[k]={k,n:0,w:0,st:0,tp:0,L:0,S:0,pnl:0,best:-1e18,worst:1e18,start:run}); m.n++; if(r.pnl>0) m.w++; if(r.why==='stop'||r.why==='liquidata') m.st++; if(r.tp1) m.tp++; r.side==='L'?m.L++:m.S++; m.pnl+=r.pnl; m.best=Math.max(m.best,r.pnl); m.worst=Math.min(m.worst,r.pnl); run+=r.pnl; m.end=run; });
   const dm={}; days.forEach(d=>{ const k=mkey(d.m-1); const x=dm[k]||(dm[k]={w:0,dd:0}); x.w=Math.min(x.w,d.chg); x.dd=Math.max(x.dd,d.dd); });
@@ -386,7 +543,8 @@ function renderConto(days,P){ const lim={d:num('ddD'),a:num('ddA')}; if(!days.le
 function drawResults(t){ const R=$('res'); if(!sim){ R.innerHTML=''; $('eqc').style.display='none'; return; } const zoneCambiate=!!ses&&ses.diario.length>0; const P=sim.P, tr=sim.trades.filter(r=>r.t0<=t), cl=byTx(tr.filter(r=>r.tx&&r.tx<=t)), op=tr.filter(r=>!(r.tx&&r.tx<=t)), s=stat(cl,P.capitale);
   const fl=op.map(r=>floating(r,t)), flT=fl.reduce((a,x)=>a+x.pnl,0), now=P.capitale+(s.pnl||0)+flT, days=conto(t), lost=days.find(d=>d.eq<=0), nbad=days.filter(d=>d.al.length).length;
   const tab=(k,l)=>`<button data-rt="${k}" class="${resTab===k?'on':''}">${l}</button>`;
-  R.innerHTML=(sesErr?`<div class="alertbox"><b>⛔ ${esc(sesErr)}</b></div>`:'')+(lost?`<div class="alertbox"><b>⛔ CONTO PERSO il ${new Date(lost.m-1).toISOString().slice(0,10)}</b> — il valore del conto a mezzanotte è sceso a zero o sotto.</div>`:'')+
+  const mai=mode==='run'&&ses&&t>=+$('slider').max?sesInAttesaDate().dopo.length:0;
+  R.innerHTML=(mode==='run'?`<div class="cond" data-t="${esc(condInUso())}"></div>`:'')+(mai?`<div class="note">${mai} ${mai===1?'livello tuo non è mai entrato':'livelli tuoi non sono mai entrati'} in gioco in questo test: ${mai===1?'ha':'hanno'} una data successiva alla fine del test.</div>`:'')+(sesErr?`<div class="alertbox"><b>⛔ ${esc(sesErr)}</b></div>`:'')+(lost?`<div class="alertbox"><b>⛔ CONTO PERSO il ${new Date(lost.m-1).toISOString().slice(0,10)}</b> — il valore del conto a mezzanotte è sceso a zero o sotto.</div>`:'')+
    `<div class="stat"><span>Capitale <b class="${now>=P.capitale?'up':'dn'}">${Math.round(now).toLocaleString('it-IT')}</b> USDT (${((now/P.capitale-1)*100).toFixed(1)}%)</span><span>P&amp;L chiuso <b class="${(s.pnl||0)>=0?'up':'dn'}">${usd(s.pnl||0)}</b></span>${op.length?`<span>Aperte <b>${op.length}</b> (flottante <b class="${flT>=0?'up':'dn'}">${usd(flT)}</b>)</span>`:''}</div>`+
    `<div class="stat"><span>Chiuse <b>${s.n}</b></span><span>In profitto <b>${s.w||0}</b></span><span>Incasso al target <b>${s.tp1||0}</b></span><span>Stop <b>${s.stop||0}</b></span>${s.liq?`<span>Liquidate <b class="dn">${s.liq}</b></span>`:''}`+
    (s.n?`<span>PF <b>${s.pf==null?'–':s.pf.toFixed(2)}</b></span><span>Miglior <b class="up">${usd(s.best)}</b></span><span>Peggior <b class="dn">${usd(s.worst)}</b></span><span>Calo max sulle chiusure <b>${Math.round(s.dd).toLocaleString('it-IT')}</b> USDT</span>`:'')+`</div>`+
@@ -394,17 +552,17 @@ function drawResults(t){ const R=$('res'); if(!sim){ R.innerHTML=''; $('eqc').st
    (resTab==='mesi'?renderMonths(cl,P,days):resTab==='conto'?renderConto(days,P):resTab==='diario'&&zoneCambiate?renderDiario(t):resTab==='conf'&&zoneCambiate?renderConfronto(t,P):renderOps(tr,t,P)); drawEq(cl,P.capitale,t); }
 /* esito di un livello del test fino all'istante t */
 function esitoLivello(l,t){ const tr=sesTrades(l,t); if(!tr.length) return sesGiaUsato(l,t)?'<span class="dn">troppo vicino a un livello già toccato: non apre operazioni</span>':'mai toccato'; const ch=tr.filter(r=>r.tx&&r.tx<=t), pn=ch.reduce((a,r)=>a+r.pnl,0);
-  return 'ha aperto '+tr.length+(tr.length===1?' operazione':' operazioni')+(ch.length?': <span class="'+(pn>=0?'up':'dn')+'">'+usd(pn)+'</span> USDT':' (ancora aperta)'); }
-function renderDiario(t){ const D=ses.diario.filter(d=>d.t<=t), nomi={aggiunto:'aggiunto','disegnato':'disegnato sul grafico',spostato:'spostato',modificato:'cambiato (forza o nome)',spento:'spento',eliminato:'eliminato','disegno tolto':'disegno tolto'}, liv=id=>ses.liv.find(l=>l.id===id);
-  const righe=D.slice().reverse().map(d=>{ const l=liv(d.id); return `<tr><td>${dts(d.t)}</td><td>${nomi[d.tipo]||esc(d.tipo)}</td><td>${d.da!=null?fp(d.da)+' → ':''}${fp(d.prezzo)}${l&&l.name?' <span class="k">'+esc(l.name)+'</span>':''}</td><td>${d.mercato!=null?fp(d.mercato):'–'}</td><td>${l&&['aggiunto','disegnato','spostato','modificato'].includes(d.tipo)?esitoLivello(l,t):'–'}</td></tr>`; }).join('');
-  const tutti=ses.liv.filter(l=>l.da<=t+1).slice().sort((a,b)=>b.price-a.price).map(l=>`<tr><td>${fp(l.price)} <span class="k">${esc(l.dis?l.name:(l.name||''))}</span></td><td>${l.org==='iniziale'?'iniziale':l.org==='modificato'?'cambiato durante il test':'aggiunto durante il test'}</td><td>${dts(l.da)}</td><td>${l.fino!=null&&l.fino<=t+1?dts(l.fino):'ancora attivo'}</td><td>${esitoLivello(l,t)}</td></tr>`).join('');
+  return 'ha aperto '+tr.length+(tr.length===1?' operazione':' operazioni')+' ('+tr.map(r=>'#'+r.n).join(', ')+')'+(ch.length?': <span class="'+(pn>=0?'up':'dn')+'">'+usd(pn)+'</span> USDT':' (ancora aperta)'); }
+function renderDiario(t){ const D=ses.diario.filter(d=>d.t<=t).sort((a,b)=>a.t-b.t), nomi={'attivato per data':'attivato per data','chiuso per data':'chiuso per data',aggiunto:'aggiunto','disegnato':'disegnato sul grafico',spostato:'spostato',modificato:'cambiato (forza o nome)',spento:'spento',eliminato:'eliminato','disegno tolto':'disegno tolto','disegno spostato':'disegno spostato'}, liv=id=>ses.liv.find(l=>l.id===id);
+  const righe=D.slice().reverse().map(d=>{ if(d.tipo==='condizioni cambiate') return `<tr><td>${dts(d.t)}</td><td>condizioni cambiate <span class="k">(${new Date(d.reale).toLocaleString('it-IT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})})</span></td><td colspan="3">${esc(d.campo)}: ${esc(d.prima)} → ${esc(d.dopo)} · test ricalcolato dall'inizio sulle stesse zone</td></tr>`; const l=liv(d.id); return `<tr><td>${dts(d.t)}</td><td>${nomi[d.tipo]||esc(d.tipo)}</td><td>${d.da!=null?fp(d.da)+' → ':''}${fp(d.prezzo)}${l&&l.name?' <span class="k">'+esc(l.name)+'</span>':''}</td><td>${d.mercato!=null?fp(d.mercato):'–'}</td><td>${l&&['aggiunto','disegnato','spostato','modificato','disegno spostato'].includes(d.tipo)?esitoLivello(l,t):'–'}</td></tr>`; }).join('');
+  const tutti=ses.liv.filter(l=>l.da<=t+1).slice().sort((a,b)=>b.price-a.price).map(l=>`<tr><td>${fp(l.price)} <span class="k">${esc(l.dis?l.name:(l.name||''))}</span></td><td>${l.org==='iniziale'?'iniziale':l.org==='data'?'attivato per data':l.org==='modificato'?'cambiato durante il test':'aggiunto durante il test'}</td><td>${dts(l.da)}</td><td>${l.fino!=null&&l.fino<=t+1?dts(l.fino):'ancora attivo'}</td><td>${esitoLivello(l,t)}</td></tr>`).join('');
   return `<div class="note">Ogni modifica vale dall'istante del replay in cui l'hai fatta, mai all'indietro. Orari UTC del replay.</div>`+
    (D.length?`<table><tr><th>Quando (replay)</th><th>Cosa</th><th>Livello</th><th>Prezzo di mercato</th><th>Esito del livello</th></tr>${righe}</table>`:'<div class="k">Nessuna modifica fino a questo istante.</div>')+
    `<div class="note" style="margin-top:10px">Tutti i livelli di questo test</div><table><tr><th>Livello</th><th>Origine</th><th>Attivo dal</th><th>Fino al</th><th>Esito</th></tr>${tutti}</table>`; }
 function renderConfronto(t,P){ const b=baseSim(); if(!b) return '<div class="k">Confronto non disponibile.</div>'; const fino=sm=>byTx(sm.trades.filter(r=>r.t0<=t&&r.tx&&r.tx<=t)), A1=fino(sim), B1=fino(b), sa=stat(A1,P.capitale), sb=stat(B1,P.capitale);
   const nuoviId=new Set(ses.liv.filter(l=>l.org!=='iniziale').map(l=>l.id)), N=A1.filter(r=>nuoviId.has(r.sid)), nW=N.filter(r=>r.pnl>0).length, nP=N.reduce((a,r)=>a+r.pnl,0);
   const pv=x=>x.n?Math.round((x.w||0)/x.n*100)+'%':'–', col=x=>`<span class="${x>=0?'up':'dn'}">${usd(x)}</span>`, riga=(e,a,c)=>`<tr><td>${e}</td><td>${a}</td><td>${c}</td></tr>`;
-  return `<div class="note">Lo stesso periodo e le stesse regole, giocati due volte: con le zone come le hai aggiornate tu durante il test, e con le sole zone che c'erano all'avvio, mai toccate. È un confronto, non un giudizio.</div>
+  return `<div class="note">Lo stesso periodo e le stesse regole, giocati due volte: con le zone come le hai aggiornate tu durante il test, e con le sole zone che c'erano all'avvio, mai toccate. È un confronto, non un giudizio. I livelli entrati per data («attivato per data») contano come aggiornamenti. Un piano costruito tagliando il grafico a date successive vale come test in avanti solo se ogni livello è stato deciso guardando il grafico fino alla sua data: in preparazione il laboratorio mostra solo le candele fino al taglio.</div>
    <table><tr><th></th><th>Con le zone aggiornate</th><th>Solo zone iniziali</th></tr>
    ${riga('Operazioni chiuse',sa.n,sb.n)}${riga('P&amp;L chiuso (USDT)',col(sa.pnl||0),col(sb.pnl||0))}${riga('In profitto',pv(sa),pv(sb))}${riga('Perdita massima sulle chiusure (USDT)',Math.round(sa.dd||0).toLocaleString('it-IT'),Math.round(sb.dd||0).toLocaleString('it-IT'))}${riga('Capitale',Math.round(sa.eq).toLocaleString('it-IT'),Math.round(sb.eq).toLocaleString('it-IT'))}
    ${riga('Differenza di P&amp;L',col((sa.pnl||0)-(sb.pnl||0)),'')}</table>
@@ -417,7 +575,7 @@ function drawVP(){ const w=vpc.clientWidth,h=vpc.clientHeight,d=devicePixelRatio
     const inVA=p.lo+i*p.st>=p.val-1e-9&&p.lo+(i+1)*p.st<=p.vah+1e-9; vctx.fillStyle=inVA?'rgba(246,196,83,.35)':'rgba(133,145,163,.28)'; vctx.fillRect(0,y1,p.v[i]/p.max*mw,Math.max(1,y0-y1-1)); } }
 (function loop(){ if(hist&&readCfg().vp) drawVP(); requestAnimationFrame(loop); })();
 /* ---------- caricamento ---------- */
-async function reload(){ netN=0; cacheN=0; const my=++ver; status('Scarico i dati…'); playing=false; $('pp').textContent='▶'; mode='prep'; sim=null; markKey=''; const daRiprendere=sesInAttesa; sesInAttesa=null; if(!daRiprendere&&ses) chiudiSes(); try{
+async function reload(){ netN=0; cacheN=0; const my=++ver; status('Scarico i dati…'); playing=false; $('pp').textContent='▶'; mode='prep'; sim=null; markKey=''; const daRiprendere=sesInAttesa; sesInAttesa=null; storia=[]; storiaFine=false; storiaVer++; { const v=storiaVer; let n=0; const prova=()=>{ if(v!==storiaVer||TF!=='1d'||storiaFine||++n>20) return; if(hist&&hist[TF]&&hist[TF].length&&!storiaOcc) caricaStoria(true); else setTimeout(prova,700); }; setTimeout(prova,900); }   /* sul giornaliero lo storico completo si carica da solo */ selL=null; CH.classList.remove('livsel'); confL=null; $('labConf').hidden=true; if(!daRiprendere&&ses) chiudiSes(); try{
   const c=readCfg(), m=MS[TF], now=Date.now(); cutT=Math.floor(Math.min(cutT,now-m*2)/m)*m; endT=Math.min(now,cutT+num('days')*DAY); $('cutDt').value=toLocal(cutT);
   needBy={}; [...new Set([TF,...c.ltf])].forEach(t=>needBy[t]=A.richieste(t)); need={}; Object.values(needBy).forEach(n=>Object.entries(n).forEach(([t,l])=>{ need[t]=Math.max(need[t]||0,l); })); const h={}; await Promise.all(Object.entries(need).map(async([t,lim])=>{ h[t]=await fr(SYM,t,cutT-Math.min(1000,lim)*MS[t]-2*MS[t],endT); }));
   const b0=Math.floor(cutT/m)*m; const [e5,dd,v1]=await Promise.all([fr(SYM,'5m',b0,endT),fr(SYM,'1d',cutT-130*DAY,endT),fr(SYM,'1h',cutT-num('vpDays')*DAY-DAY,endT)]);
@@ -437,11 +595,17 @@ function exChanged(){ saveExcl(); lastKey=''; if(mode==='run') runSim(); drawAut
 function setTools(on){ document.querySelectorAll('#manClr,#cutClick,#cutM,#cutP,#cutDt').forEach(b=>b.disabled=!on); if(!on){ tool=null; cutPick=false; } syncBar(); drawMan(); }   // Livello, Fib e «Aggiungi» restano usabili durante il test: aggiungono livelli alla sessione, da adesso in poi
 function syncBar(){ document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===tool)); $('cutClick').classList.toggle('on',cutPick);
   const need={lvl:1,fib:2,ext:3,mis:2}; const h=cutPick?'Tocca la candela dopo cui tagliare':tool?`${{lvl:'Livello',fib:'Fib retracement',ext:'Fib extension',mis:'Misura'}[tool]}: punto ${pts.length+1} di ${need[tool]} (Esc annulla)`:''; $('hint').style.display=h?'':'none'; $('hint').textContent=h; }
-const manRow=(m,i)=>`<div class="ml"><input type="checkbox" data-mi="${i}" ${m.on?'checked':''} title="Mostra e usa"><input type="color" data-mc="${i}" value="${m.col||'#ffffff'}" title="Colore della linea"><select data-ms="${i}" title="Stelle">${[1,2,3].map(n=>`<option value="${n}" ${n===(m.strength||3)?'selected':''}>${'★'.repeat(n)}</option>`).join('')}</select><input type="text" data-mn="${i}" value="${esc(m.name)}" placeholder="etichetta" style="width:90px"><input type="number" step="any" value="${m.price}" data-mp="${i}" style="width:92px"><span class="k">${m.tf||''}</span><button data-md="${i}" title="Elimina">✕</button></div>`;
-function drawMan(){ setTimeout(renderEd,0); $('manList').innerHTML=mode==='run'?'<div class="note">Test in corso: i livelli si aggiornano con «Aggiorna zone» (valgono da quel momento in poi). I tuoi livelli del grafico principale non vengono toccati.</div>':man.length?man.map(manRow).join(''):'<div class="note">Nessun livello manuale.</div>'; }
+const manRow=(m,i)=>`<div class="ml"><input type="checkbox" data-mi="${i}" ${m.on?'checked':''} title="Mostra e usa"><input type="color" data-mc="${i}" value="${m.col||'#ffffff'}" title="Colore della linea"><select data-ms="${i}" title="Stelle">${[1,2,3].map(n=>`<option value="${n}" ${n===(m.strength||3)?'selected':''}>${'★'.repeat(n)}</option>`).join('')}</select><input type="text" data-mn="${i}" value="${esc(m.name)}" placeholder="etichetta" style="width:90px"><input type="number" step="any" value="${m.price}" data-mp="${i}" style="width:92px"><span class="k">${m.tf||''}</span><button data-md="${i}" title="Togli da questa data">✕</button><span class="val" role="button" tabindex="0" data-mval="${i}" data-t="${mStato(m,cutT)==='attesa'?'⏳ attivo dal '+dtb(m.da):m.da==null&&m.fino==null?'':'dal '+(m.da==null?'sempre':dtb(m.da))+(m.fino!=null?' · fino al '+dtb(m.fino):'')}"></span>${valAperto===i?`<span class="vd" data-t="dal"></span><input type="datetime-local" data-mda="${i}" value="${m.da!=null?toLocal(m.da):''}" title="Vale dal (UTC). Vuoto = da sempre"><span class="vd" data-t="fino al"></span><input type="datetime-local" data-mfi="${i}" value="${m.fino!=null?toLocal(m.fino):''}" title="Vale fino al (UTC). Vuoto = senza fine">`:''}</div>`;
+const manStorico=(m,i)=>`<div class="ml st"><span class="k">${fp(m.price)}${m.name?' '+esc(m.name):''} · ${m.da!=null?'dal '+dtb(m.da)+' · ':''}fino al ${dtb(m.fino)}</span><button data-mrip="${i}" title="Toglie la data di fine: torna attivo">ripristina</button><button data-mdef="${i}" title="Elimina per sempre">elimina</button></div>`;
+const manElenco=()=>{ const ix=man.map((m,i)=>i), di=s=>ix.filter(i=>mStato(man[i],cutT)===s), ch=di('chiuso'), at=di('attesa');
+  return (at.length?`<div class="alertbox">${at.length} ${at.length===1?'livello è':'livelli sono'} in attesa rispetto al taglio scelto: ${at.length===1?'entra':'entrano'} in gioco solo alla ${at.length===1?'sua':'loro'} data (${at.filter(i=>man[i].da>=endT).length} dopo la fine del test).</div>`:'')+di('attivo').map(i=>manRow(man[i],i)).join('')+(at.length?`<div class="note">In attesa: entrano in gioco quando il test arriva alla loro data (${at.length})</div>`+at.map(i=>manRow(man[i],i)).join(''):'')+(ch.length?`<details class="stor"><summary>Storico dei livelli (${ch.length})</summary>${ch.map(i=>manStorico(man[i],i)).join('')}</details>`:''); };
+
+function drawMan(){ setTimeout(renderEd,0); $('manList').innerHTML=mode==='run'?'<div class="note">Test in corso: i livelli si aggiornano con «Aggiorna zone» (valgono da quel momento in poi). I tuoi livelli del grafico principale non vengono toccati.</div>':man.length?manElenco():'<div class="note">Nessun livello manuale.</div>'; }
 const addLv=(price,name)=>mode==='run'?sesAdd(price,name):addMan(price,name);   // in preparazione: livello del grafico principale; a test avviato: livello della sessione di test
-function addMan(price,name){ man.push(normM({price:+(+price).toPrecision(7),name:name||'',on:true,tf:TF,strength:3})); saveMan(); drawMan(); lastKey=''; redraw(true); }
-ch.subscribeClick(p=>{ if(!p.point||!hist) return; const price=cs.coordinateToPrice(p.point.y), time=p.time||ch.timeScale().coordinateToTime(p.point.x);
+function addMan(price,name){ man.push(normM({price:+(+price).toPrecision(7),name:name||'',on:true,tf:TF,strength:3,da:cutT})); saveMan(); drawMan(); lastKey=''; redraw(true); }
+ch.subscribeClick(p=>{ if(p&&typeof p.hoveredObjectId==='string'&&/^n\d+$/.test(p.hoveredObjectId)&&!tool&&!clickAdd&&!cutPick&&sesMuovi==null){ evidenziaOp(+p.hoveredObjectId.slice(1),false); return; }
+  if(!p.point||!hist) return; let price=cs.coordinateToPrice(p.point.y); if(clickAdd||tool||sesMuovi!=null){ const ag=dis2.aggancia(p.point.x,p.point.y); if(ag&&ag.agg) price=ag.p; }   // magnete
+  const time=p.time||ch.timeScale().coordinateToTime(p.point.x);
   if(sesMuovi!=null&&mode==='run'&&price!=null){ const id=sesMuovi; sesMuovi=null; sesCambia(id,{price},'spostato'); return; }
   if(clickAdd&&price!=null&&(mode==='prep'||mode==='run')){ clickAdd=false; addLv(price,''); renderEd(); return; }
   if(cutPick){ if(mode!=='prep'||time==null) return; cutT=time*1000+MS[TF]; cutPick=false; syncBar(); reload(); return; }
@@ -456,19 +620,24 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ tool=null; cutPic
 /* ---------- eventi ---------- */
 function manEdit(t){ const k=['mc','ms','mn'].find(x=>t.dataset[x]!=null); if(!k) return false; if(mode==='run') return true; const m=man[+t.dataset[k]]; if(!m) return true;
   if(k==='mc') m.col=t.value; else if(k==='ms') m.strength=+t.value; else m.name=t.value; saveMan(); lastKey=''; if(mode==='run') runSim(); redraw(true); return true; }
-function panelChange(e){ const t=e.target; if(sesEvento(t,'change')) return; if(manEdit(t)) return; if(mode==='run'&&(t.dataset.mi!=null||t.dataset.mp!=null)) return; if(t.dataset.mi!=null){ man[+t.dataset.mi].on=t.checked; saveMan(); lastKey=''; if(mode==='run') runSim(); redraw(true); return; }
-  if(t.dataset.mp!=null){ man[+t.dataset.mp].price=+t.value; saveMan(); lastKey=''; if(mode==='run') runSim(); redraw(true); return; }
+function panelChange(e){ const t=e.target; if(sesEvento(t,'change')) return; if(manEdit(t)) return; if(mode==='run'&&(t.dataset.mi!=null||t.dataset.mp!=null)) return; if(t.dataset.mda!=null||t.dataset.mfi!=null){ const m=man[+(t.dataset.mda!=null?t.dataset.mda:t.dataset.mfi)], v=t.value?fromLocal(t.value):null, k=t.dataset.mda!=null?'da':'fino'; if(!m||(v!=null&&!isFinite(v))) return; if(v==null) delete m[k]; else m[k]=v; saveMan(); drawMan(); lastKey=''; redraw(true); return; }
+  if(t.dataset.mi!=null){ const m=man[+t.dataset.mi]; if(!t.checked&&m.on&&mVecchio(m)&&mStato(m,cutT)==='attivo'){ manTogli(m); lastKey=''; redraw(true); return; } m.on=t.checked; saveMan(); lastKey=''; if(mode==='run') runSim(); redraw(true); return; }
+  if(t.dataset.mp!=null){ manSposta(man[+t.dataset.mp],+t.value); lastKey=''; if(mode==='run') runSim(); redraw(true); return; }
   if(t.id==='cutDt'){ const v=fromLocal(t.value); if(isFinite(v)){ cutT=v; reload(); } return; }
-  saveCfg(); if(t.dataset.reload){ reload(); return; }
+  saveCfg(); if(t.dataset.reload){ reload(); return; } if(mode==='run') sesCondizioni(t);
   const lvl=['useAuto','minStars','daily','useMan','useDraw','useInd','vp','pvD','pvW','pvM','ocD','ocW','ocM','opD','opW','opM'].includes(t.id);
   if(lvl){ recompute(); return; } if(mode==='run') runSim(); lastKey=''; redraw(true); }
 $('panel').addEventListener('change',panelChange);
 function panelClick(e){ const t=e.target;
   if(sesEvento(t,'click')) return;
   if(t.dataset.rt){ resTab=t.dataset.rt; drawResults(revealT); return; }
+  { const riga=t.closest&&t.closest('#res tr[data-n]'); if(riga){ evidenziaOp(+riga.dataset.n,true); return; } }
   if(t.dataset.ax!=null&&mode==='prep'){ const p=+t.dataset.ax; if(isEx(p)) excl=excl.filter(x=>Math.abs(x/p-1)>0.002); else excl.push(p); exChanged(); return; }
   if(t.id==='autoReset'){ excl=[]; exChanged(); return; }
-  if(t.id==='autoCopy'&&mode==='prep'){ const c=readCfg(); sets[0].auto.filter(l=>l.strength>=c.minStars&&!isEx(l.price)&&l.kind!=='V'&&l.kind!=='M').forEach(l=>man.push(normM({price:l.price,name:'★'.repeat(l.strength)+' '+l.tf,on:true,tf:l.tf,strength:l.strength}))); saveMan(); drawMan(); $('useAuto').checked=false; saveCfg(); $('useMan').checked=true; recompute(); return; } if(t.dataset.md!=null&&mode==='prep'){ man.splice(+t.dataset.md,1); saveMan(); drawMan(); lastKey=''; if(mode==='run') runSim(); redraw(true); return; }
+  if(t.id==='autoCopy'&&mode==='prep'){ const c=readCfg(); sets[0].auto.filter(l=>l.strength>=c.minStars&&!isEx(l.price)&&l.kind!=='V'&&l.kind!=='M').forEach(l=>man.push(normM({price:l.price,name:'★'.repeat(l.strength)+' '+l.tf,on:true,tf:l.tf,strength:l.strength}))); saveMan(); drawMan(); $('useAuto').checked=false; saveCfg(); $('useMan').checked=true; recompute(); return; } if(t.dataset.mval!=null){ valAperto=valAperto===+t.dataset.mval?-1:+t.dataset.mval; drawMan(); return; }
+  if(t.dataset.mrip!=null&&mode==='prep'){ delete man[+t.dataset.mrip].fino; saveMan(); drawMan(); lastKey=''; redraw(true); return; }
+  if(t.dataset.mdef!=null&&mode==='prep'){ const m=man[+t.dataset.mdef]; if(m&&confirm('Eliminare PER SEMPRE dallo storico il livello a '+fp(m.price)+'? Non si può annullare.')){ man.splice(+t.dataset.mdef,1); saveMan(); drawMan(); } return; }
+  if(t.dataset.md!=null&&mode==='prep'){ manTogli(man[+t.dataset.md]); lastKey=''; if(mode==='run') runSim(); redraw(true); return; }
   if(t.dataset.tool==='mis'){ tool=null; pts=[]; syncBar(); dsg.setTool('misura'); return; }
   if(t.dataset.tool){ tool=tool===t.dataset.tool?null:t.dataset.tool; cutPick=false; pts=[]; syncBar(); } }
 $('panel').addEventListener('click',panelClick); $('res').addEventListener('click',panelClick);
@@ -478,7 +647,7 @@ $('cutM').onclick=()=>{ cutT-=DAY; reload(); }; $('cutP').onclick=()=>{ cutT+=DA
 $('cutClick').onclick=()=>{ cutPick=!cutPick; tool=null; pts=[]; syncBar(); };
 $('sym').onchange=e=>{ const u=new URL(location.href); u.searchParams.set('s',e.target.value); location.href=u; };
 $('tfb').onclick=e=>{ const t=e.target.dataset.t; if(!t||t===TF) return; $('lt'+t).checked=true; saveCfg(); const u=new URL(location.href); u.searchParams.set('tf',t); u.searchParams.set('c',cutT); location.href=u; };
-$('run').onclick=()=>{ if(!hist) return; mode='run'; nuovaSes(); bloccaCampi(true); runSim(); setTools(false); $('run').disabled=true; $('back2').disabled=false; $('play').style.display='flex'; revealT=cutT; lastKey=''; renderAt(cutT,true); fit(true); setTimeout(()=>play(true),80); };
+$('run').onclick=()=>{ if(!hist) return; mode='run'; nuovaSes(); bloccaCampi(true); runSim(); setTools(false); $('run').disabled=true; $('back2').disabled=false; $('play').style.display='flex'; revealT=cutT; lastKey=''; renderAt(cutT,true); fit(true); avvisoDate(); setTimeout(()=>play(true),80); };
 $('back2').onclick=()=>{ if(ses&&ses.diario.length&&!confirm('Chiudere questo test? Le zone aggiunte o cambiate durante il test restano solo nel diario di questo test e andranno perse (prima puoi portarle sul grafico principale).')) return; chiudiSes(); ed.style.display='none'; clickAdd=false; playing=false; mode='prep'; sim=null; markKey=''; lastKey=''; $('play').style.display='none'; $('run').disabled=false; $('back2').disabled=true; setTools(true); revealT=cutT; renderAt(cutT,true); fit(); };
 function play(on){ playing=on; $('pp').textContent=on?'⏸':'▶'; if(on) step(); }
 function step(){ if(!playing) return; const max=+$('slider').max; let t=Math.min(max,revealT+num('spd')); renderAt(t); if(t>=max){ playing=false; $('pp').textContent='▶'; return; } setTimeout(step,140); }
@@ -491,7 +660,7 @@ ed.style.cssText='display:none;position:fixed;right:10px;top:64px;width:340px;ma
 document.body.appendChild(ed);
 const sesRiga=l=>{ const nuovo=l.org!=='iniziale', usato=sesGiaUsato(l,revealT), fatti=sesTrades(l,revealT).length;
   return `<div class="ml" data-riga="${l.id}"><input type="checkbox" data-son="${l.id}" checked title="Spegni da adesso"><select data-sst="${l.id}" title="Stelle">${[1,2,3].map(n=>`<option value="${n}" ${n===(l.strength||3)?'selected':''}>${'★'.repeat(n)}</option>`).join('')}</select><input type="text" data-snm="${l.id}" value="${esc(l.name)}" placeholder="etichetta" style="width:90px"><input type="number" step="any" value="${l.price}" data-spr="${l.id}" style="width:92px"><button data-smv="${l.id}" class="${sesMuovi===l.id?'on':''}" title="Poi tocca il grafico nel nuovo punto">${sesMuovi===l.id?'tocca il grafico…':'sposta'}</button><button data-sdel="${l.id}" title="Elimina da adesso">✕</button>
-   <span class="k" style="flex-basis:100%">${nuovo?'<b style="color:#62c9ff">＋ dal '+dts(l.da)+'</b>':'iniziale'}${fatti?' · ha già aperto '+fatti+(fatti===1?' operazione':' operazioni'):''}</span>${usato?'<span class="dn" style="flex-basis:100%">⚠ troppo vicino a un livello già toccato: non aprirà operazioni</span>':''}</div>`; };
+   <span class="k" style="flex-basis:100%">${nuovo?'<b style="color:#62c9ff">＋ dal '+dts(l.da)+'</b>':'iniziale'}${fatti?' · ha già aperto '+fatti+(fatti===1?' operazione':' operazioni')+' ('+sesTrades(l,revealT).map(r=>'#'+r.n).join(', ')+')':''}</span>${usato?'<span class="dn" style="flex-basis:100%">⚠ troppo vicino a un livello già toccato: non aprirà operazioni</span>':''}</div>`; };
 function renderEdTest(){ const att=sesAttivi(revealT).filter(l=>!l.dis).sort((a,b)=>b.price-a.price), dis=sesAttivi(revealT).filter(l=>l.dis), avanti=sesAvanti(), px=priceAt(revealT);
   ed.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b>✎ Aggiorna zone</b><button id="edX">✕</button></div>
    <div class="k" style="margin:4px 0">Sei al <b style="color:var(--tx,#fff)">${dts(revealT)} UTC</b>${px!=null?' · prezzo '+fp(px):''}. Quello che cambi vale da questo momento in poi, mai all'indietro.</div>
@@ -519,7 +688,7 @@ function renderEd(){ if(ed.style.display!=='block') return; if(mode==='run'&&ses
    <div class="row" style="margin:6px 0"><input id="edP" type="number" step="any" placeholder="prezzo tuo" style="width:100px"><button id="edA">+ Aggiungi (${TF})</button><button id="edC" class="${clickAdd?'on':''}">${clickAdd?'Tocca il grafico…':'+ clic sul grafico'}</button></div>
    <div class="row" style="margin:6px 0"><button id="edOff">Spegni le calcolate</button><button id="edSave">⬇ Salva copia</button><button id="edLoad">⬆ Carica copia</button><button id="autoReset">Ripristina</button></div>
    <table>${A2.sort((a,b)=>b.price-a.price).map(l=>`<tr style="${isEx(l.price)?'opacity:.35;text-decoration:line-through':''}"><td>${'★'.repeat(l.strength)} <span class="k">${l.tf}</span></td><td>${fp(l.price)}</td><td><button data-ax="${l.price}">${isEx(l.price)?'↺':'✕'}</button></td></tr>`).join('')}
-   </table>${man.map(manRow).join('')}
+   </table>${manElenco()}
    ${IND.length?`<div class="note" style="margin-top:6px">Indicatori attivi (${IND.length} livelli): si gestiscono dalla sezione 3.</div>`:''}`; }
 $('edBtn').onclick=()=>{ ed.style.display=ed.style.display==='block'?'none':'block'; if(ed.style.display==='block'&&mode==='run'&&playing) play(false); renderEd(); };
 $('agg').onclick=()=>{ if(playing) play(false); ed.style.display='block'; document.body.classList.remove('imp'); renderEd(); };   // «Aggiorna zone»: mette in pausa e apre l'editor

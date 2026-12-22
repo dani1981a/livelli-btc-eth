@@ -125,6 +125,10 @@ input,select{font:inherit;color:inherit}
 /* barra dell'oggetto selezionato e suggerimento dello strumento */
 #barraSel,#suggerimento{position:absolute;left:50%;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:2px;padding:4px;border-radius:13px;background:rgba(14,20,32,.94);border:1px solid var(--riga2);box-shadow:0 12px 34px rgba(0,0,0,.5);backdrop-filter:blur(8px);max-width:calc(100% - 16px)}
 #barraSel{top:42px}
+#confLiv{position:absolute;left:50%;transform:translateX(-50%);bottom:72px;z-index:7;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;padding:8px 8px 8px 14px;border-radius:13px;background:rgba(14,20,32,.96);border:1px solid var(--riga2);box-shadow:0 12px 34px rgba(0,0,0,.5);font-size:13.5px;max-width:calc(100% - 16px)}
+#confLiv[hidden]{display:none}
+#confLiv button{height:var(--tocco);padding:0 14px;border-radius:10px;background:rgba(255,255,255,.07);font:600 13px var(--sans)}
+#confLiv button.si{background:linear-gradient(180deg,#39e0aa,#22b98a);color:#04201a;font-weight:700}
 #barraSel button{width:var(--tocco);height:var(--tocco);display:grid;place-items:center;border-radius:9px;color:var(--tx2)}
 #barraSel button:hover{background:rgba(255,255,255,.06);color:var(--tx)}
 #barraSel button.on{color:var(--amb)}
@@ -143,6 +147,7 @@ input,select{font:inherit;color:inherit}
 .ut{position:relative;width:var(--tocco);height:var(--tocco);flex:none;display:grid;place-items:center;border-radius:10px;color:var(--tx2);transition:background var(--vel),color var(--vel)}
 .ut:hover{background:rgba(255,255,255,.05);color:var(--tx)}
 .ut[aria-pressed="true"]{background:var(--luce2);color:var(--luce);box-shadow:inset 0 0 0 1px rgba(98,201,255,.35)}
+.ut.mag[aria-pressed="true"]{background:rgba(245,184,74,.18);color:var(--amb);box-shadow:inset 0 0 0 1px rgba(245,184,74,.55)}
 .ut.fam::after{content:"";position:absolute;right:5px;bottom:5px;border:3px solid transparent;border-right-color:currentColor;border-bottom-color:currentColor;opacity:.55}
 #strumenti .sep{margin:0 5px}
 #ventaglio{position:absolute;z-index:8;min-width:230px;padding:6px;border-radius:13px;background:rgba(14,20,32,.97);border:1px solid var(--riga2);box-shadow:0 18px 44px rgba(0,0,0,.55)}
@@ -335,6 +340,17 @@ input[type=checkbox].sp:checked::after{content:"";width:10px;height:5px;border-l
 #scheda .dati b{font:600 13.5px var(--mono)}
 #scheda .h4{font:700 10px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--tx3);margin-top:14px}
 
+/* opzioni dei disegni (etichetta, livelli di Fibonacci) */
+.finOpz{position:fixed;inset:0;z-index:95;display:flex;align-items:flex-end;justify-content:center;background:rgba(2,4,8,.55)}
+.finOpz .foglio{width:min(520px,100%);max-height:88dvh;display:flex;flex-direction:column;border-radius:18px 18px 0 0;background:linear-gradient(180deg,#0f1622,#0a0f18);border:1px solid var(--riga2);border-bottom:0;box-shadow:0 -20px 60px rgba(0,0,0,.6);padding-bottom:env(safe-area-inset-bottom)}
+.finOpz header{display:flex;align-items:center;padding:10px 8px 6px 18px;flex:none}
+.finOpz header h3{margin:0;flex:1;font:700 12px var(--mono);letter-spacing:.2em;text-transform:uppercase}
+.finOpz .corpo{overflow-y:auto;padding:0 14px 8px;overscroll-behavior:contain}
+.finOpz footer{padding:10px 14px 14px;display:flex;justify-content:flex-end;flex:none;border-top:1px solid var(--riga)}
+.finOpz .fibRiga{min-height:52px;gap:8px;padding:5px 6px 5px 12px}
+.finOpz .fibMsg{margin:8px 2px 0;color:#ffc2c7;font-size:12.5px}
+.finOpz label.voce{cursor:default}
+@media (min-width:720px){.finOpz{align-items:center}.finOpz .foglio{border-radius:18px;border-bottom:1px solid var(--riga2);max-height:84dvh}}
 /* finestra di testo */
 #finestra{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(2,4,8,.6);padding:16px}
 #finestra form{width:min(420px,100%);border-radius:16px;background:#101724;border:1px solid var(--riga2);padding:16px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
@@ -402,6 +418,8 @@ input[type=checkbox].sp:checked::after{content:"";width:10px;height:5px;border-l
   #barraSel{top:auto;bottom:10px}
 }
 #app.immersivo #fascia,#app.immersivo #navBassa{display:none}
+#app.immersivo{grid-template-rows:auto minmax(0,1fr)}   /* tolta la fascia, il grafico deve prendere tutta l'altezza rimasta (prima finiva in una riga «auto») */
+#app.immersivo #strumenti{display:flex}   /* a schermo intero gli strumenti di disegno e il magnete restano raggiungibili anche su telefono */
 @media (max-width:719px){#app.immersivo #comandi{display:none}#app.immersivo #barra{grid-template-areas:"sim azioni"}}
 @media (min-width:720px) and (pointer:coarse){.seg button{height:var(--tocco);min-width:var(--tocco)}.bt.ico,.ut{width:var(--tocco);height:var(--tocco)}.bt{height:var(--tocco)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

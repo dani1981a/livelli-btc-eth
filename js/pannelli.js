@@ -190,12 +190,14 @@ function pLivelli() {
     const ord = liv.map((L, i) => [L, i]).filter(x => sh[x[0].tf || tfc] !== false).sort((a, b) => b[0].price - a[0].price);
     h += `<div class="gruppo" style="margin-top:10px">` + (ord.length ? ord.map(([L, i]) => { const st = L.strength || (L.manual ? 3 : 1), col = L.col || (L.manual ? '#f2f2f2' : px && L.price > px ? '#ff5d6c' : '#2fd6a0'), nm = L.manual ? (L.name || '') : (L.name && L.name !== '★'.repeat(st) ? L.name : '');
       return `<div class="lv${L.on === false ? ' off' : ''}${lvAperto === i ? ' apri' : ''}"><input type="checkbox" class="sp" data-lv="${i}" data-c="on" ${L.on !== false ? 'checked' : ''} aria-label="Mostra questo livello sul grafico">
-        <div class="pz" style="color:${col}">${fp(L.price)}<small>${'★'.repeat(st)} · ${L.manual ? 'tuo' : 'calcolato'} · ${L.tf || ''}${nm ? ' · ' + esc(nm) : ''}${px ? ' · ' + sg((L.price / px - 1) * 100, 1) + '%' : ''}</small></div>
+        <div class="pz" style="color:${col}">${fp(L.price)}<small>${'★'.repeat(st)} · ${L.manual ? 'tuo' : 'calcolato'} · ${TFNOME[L.tf] || L.tf || ''}${nm ? ' · ' + esc(nm) : ''}${px ? ' · ' + sg((L.price / px - 1) * 100, 1) + '%' : ''}</small></div>
         <button class="pls" data-az="apriLv" data-lv="${i}" aria-expanded="${lvAperto === i}">${lvAperto === i ? 'Chiudi' : 'Modifica'}</button>
         <div class="mod"><label>Etichetta<input class="campo" type="text" maxlength="24" data-lv="${i}" data-c="name" value="${esc(nm)}" placeholder="nome"></label><label>Prezzo<input class="campo num" type="number" step="any" inputmode="decimal" data-lv="${i}" data-c="price" value="${L.price}"></label>
-          <label>Forza<select class="campo" data-lv="${i}" data-c="strength">${[1, 2, 3].map(n => `<option value="${n}"${n === st ? ' selected' : ''}>${'★'.repeat(n)}</option>`).join('')}</select></label><label>Colore<input class="campo" type="color" data-lv="${i}" data-c="col" value="${/^#[0-9a-f]{6}$/i.test(col) ? col : '#f2f2f2'}"></label>
+          <label>Forza<select class="campo" data-lv="${i}" data-c="strength">${[1, 2, 3].map(n => `<option value="${n}"${n === st ? ' selected' : ''}>${'★'.repeat(n)}</option>`).join('')}</select></label><label>Timeframe<select class="campo" data-lv="${i}" data-c="tf">${A.TFC.map(t => `<option value="${t}"${t === L.tf ? ' selected' : ''}>${TFNOME[t]}</option>`).join('')}</select></label><label>Colore<input class="campo" type="color" data-lv="${i}" data-c="col" value="${/^#[0-9a-f]{6}$/i.test(col) ? col : '#f2f2f2'}"></label>
           <div class="az"><button class="pls" data-az="spostaLv" data-lv="${i}">Sposta sul grafico</button><button class="pls per" data-az="eliminaLv" data-lv="${i}">${icon('cestino')}Elimina</button></div></div></div>`; }).join('') : `<div class="vuotoG">I livelli esistono ma sono nascosti dal filtro dei timeframe qui sopra.</div>`) + `</div>`;
   } else h += `<div class="gruppo" style="margin-top:10px"><div class="vuotoG">Non hai ancora livelli. Scrivi un prezzo qui sopra, sceglilo sul grafico, oppure fai il calcolo classico.</div></div>`;
+  if (Liv.chiusi.length) { const dt = t => new Date(t).toLocaleString('it-IT', { day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+    h += `<details class="gruppo" id="storicoLv" style="margin-top:10px"><summary class="voce" style="cursor:pointer">Storico dei livelli (${Liv.chiusi.length})</summary>` + Liv.chiusi.map((L, i) => `<div class="lv off"><div class="pz">${fp(L.price)}<small>${L.name ? esc(L.name) + ' · ' : ''}${L.da != null ? 'dal ' + dt(L.da) + ' · ' : ''}fino al ${dt(L.fino)}</small></div><button class="pls" data-az="ripristinaLv" data-st="${i}">Ripristina</button><button class="pls per" data-az="eliminaStorico" data-st="${i}" aria-label="Elimina per sempre">${icon('cestino')}</button></div>`).join('') + `<p class="nota" style="padding:0 12px 8px">Livelli spostati o chiusi: non sono sul grafico, ma la Prova strategia li rigioca con le loro date.</p></details>`; }
   h += `<div class="fila2"><button class="pls" data-az="ricalcola" ${occupato ? 'disabled' : ''}>${icon('aggiorna')}${occupato ? 'Calcolo in corso…' : 'Ricalcola i livelli classici (' + tfc + ')'}</button></div>
     <div class="fila2"><button class="pls" data-az="salvaCopia">Salva una copia</button><button class="pls" data-az="caricaCopia">Carica una copia</button></div>
     <div class="fila2"><button class="pls per" data-az="soloMiei">Elimina i calcolati</button><button class="pls per" data-az="cancellaTutto">Cancella tutto</button></div>
@@ -287,8 +289,11 @@ corpo.addEventListener('click', e => {
     case 'aggiungi': { const v = +$('lvPrezzo').value; if (v > 0) { Liv.aggiungi(v, 'livello tuo'); $('lvPrezzo').value = ''; rendi(); } else $('lvPrezzo').focus(); break; }
     case 'tocca': if (A.armato()) A.arma(null); else { A.arma(p => { Liv.aggiungi(p, 'livello tuo'); A.avviso('Livello aggiunto a ' + fp(p) + '.', false, 2500); }); if (A.stretto.matches) chiudi(); A.avviso('Tocca il grafico nel punto in cui vuoi il livello.'); } rendi(); break;
     case 'apriLv': lvAperto = lvAperto === +ds.lv ? -1 : +ds.lv; rendi(); break;
-    case 'spostaLv': if (L) { A.arma(p => { L.price = +p.toPrecision(7); Liv.rendiManuale(L); Liv.salva(); A.avviso('Livello spostato a ' + fp(p) + '.', false, 2500); }); if (A.stretto.matches) chiudi(); A.avviso('Tocca il grafico nel punto in cui vuoi spostare il livello.'); } break;
-    case 'eliminaLv': if (L && confirm('Eliminare il livello a ' + fp(L.price) + '?')) { Liv.Z.levels.splice(+ds.lv, 1); lvAperto = -1; Liv.salva(); } break;
+    case 'spostaLv': if (L) { A.arma(p => { Liv.sposta(L, p); A.avviso('Livello spostato a ' + fp(p) + '.', false, 2500); }); if (A.stretto.matches) chiudi(); A.avviso('Tocca il grafico nel punto in cui vuoi spostare il livello.'); } break;
+    case 'ripristinaLv': { const S = Liv.chiusi[+ds.st]; if (S) { Liv.ripristina(S); A.avviso('Livello a ' + fp(S.price) + ' ripristinato.', false, 2500); } break; }
+    case 'eliminaStorico': { const S = Liv.chiusi[+ds.st]; if (S && confirm('Eliminare PER SEMPRE dallo storico il livello a ' + fp(S.price) + '? Non si può annullare.')) { Liv.chiusi.splice(+ds.st, 1); Liv.salva(); } break; }
+    case 'eliminaLv': if (L && L.manual) { if (confirm('Togliere il livello a ' + fp(L.price) + '? Resta nello «Storico dei livelli», da dove puoi ripristinarlo o eliminarlo per sempre.')) { lvAperto = -1; Liv.chiudi(L); } }
+      else if (L && confirm('Eliminare il livello a ' + fp(L.price) + '?')) { Liv.Z.levels.splice(+ds.lv, 1); lvAperto = -1; Liv.salva(); } break;
     case 'ricalcola': ricalcola(); break;
     case 'salvaCopia': copia(true); break; case 'caricaCopia': copia(false); break;
     case 'soloMiei': if (Liv.Z && confirm('Eliminare tutti i livelli calcolati (dei timeframe mostrati) e tenere solo i tuoi?')) { const sh = Liv.tfShow(); Liv.Z.levels = Liv.Z.levels.filter(x => x.manual || sh[x.tf || A.tfClassico()] === false); lvAperto = -1; Liv.salva(); } break;
@@ -300,8 +305,8 @@ corpo.addEventListener('click', e => {
 });
 corpo.addEventListener('change', e => {
   const t = e.target, L = t.dataset.lv != null && Liv.Z ? Liv.Z.levels[+t.dataset.lv] : null; if (!L) return;
-  if (t.dataset.c === 'on') L.on = t.checked; else if (t.dataset.c === 'name') L.name = t.value; else if (t.dataset.c === 'strength') L.strength = +t.value; else if (t.dataset.c === 'col') L.col = t.value;
-  else if (t.dataset.c === 'price') { const v = +t.value; if (!(v > 0)) return; L.price = +v.toPrecision(7); Liv.rendiManuale(L); }
+  if (t.dataset.c === 'on') L.on = t.checked; else if (t.dataset.c === 'name') L.name = t.value; else if (t.dataset.c === 'strength') L.strength = +t.value; else if (t.dataset.c === 'col') L.col = t.value; else if (t.dataset.c === 'tf') L.tf = t.value;
+  else if (t.dataset.c === 'price') { const v = +t.value; if (!(v > 0)) return; Liv.sposta(L, v); return; }
   t.blur(); Liv.salva();
 });
 corpo.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'lvPrezzo') corpo.querySelector('[data-az="aggiungi"]').click(); });
@@ -325,7 +330,7 @@ function mostraScheda(b) {
     h = `${ch}<div class="et ${L.manual ? '' : res ? 'giu' : 'su'}">${L.manual ? 'Livello tuo' : 'Livello calcolato · ' + (res ? 'resistenza' : 'supporto')}${L.tf ? ' · ' + L.tf : ''}</div><h3>${fp(L.price)}</h3>
       <div class="sot">${'★'.repeat(st)}${L.name && L.name !== 'livello tuo' ? ' · ' + esc(L.name) : ''}${px ? ' · a ' + sg((L.price / px - 1) * 100, 2) + '% dal prezzo attuale' : ''}</div>
       ${!L.manual && L.reasons && L.reasons.length ? `<div class="h4">Da dove viene${L.score != null ? ' · ' + L.score + ' punti' : ''}</div><ul>${L.reasons.slice(0, 8).map(r => `<li>${esc(r.name)}${r.n > 1 ? ' × ' + r.n : ''} <span class="tenue">· ${r.pts} pt</span></li>`).join('')}</ul>` : ''}
-      <div class="fila2"><button class="pls" data-az="sposta" data-lv="${i}">Sposta sul grafico</button><button class="pls" data-az="modifica" data-lv="${i}">Modifica</button></div>`; }
+      ${L.manual ? '<p class="nota" style="margin-top:8px">Per spostarlo trascina la sua linea sul grafico: poi confermi o annulli. Con il magnete acceso si aggancia alle candele.</p>' : ''}<div class="fila2"><button class="pls" data-az="sposta" data-lv="${i}">Sposta sul grafico</button><button class="pls" data-az="modifica" data-lv="${i}">Modifica</button></div>`; }
   else if (b.tipo === 'range') { const r = b.r, att = r.stato === 'attivo', larg = (r.max / r.min - 1) * 100, pos = px ? (px - r.min) / (r.max - r.min) * 100 : null, gg = r.durataBarre * (D.TFMS[r.tf] || 0) / 864e5; A.evidenzia('rg' + r.inizioT);
     h = `${ch}<div class="et" style="color:#ecd6a0">Range · ${TFNOME[r.tf] || esc(r.tf)} · ${att ? 'attivo' : r.stato === 'rotto_su' ? 'rotto verso l\'alto' : 'rotto verso il basso'}</div><h3>${fp(r.min)} – ${fp(r.max)}</h3>
       <div class="sot">Largo ${nf(larg, 1)}% · metà a ${fp(r.meta)}${att && pos != null ? ' · prezzo al ' + nf(Math.max(0, Math.min(100, pos)), 0) + '% dal bordo basso' : ''}</div>
@@ -340,7 +345,7 @@ function mostraScheda(b) {
 scheda.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const L = b.dataset.lv != null && Liv.Z ? Liv.Z.levels[+b.dataset.lv] : null;
   if (b.dataset.az === 'chiudi') chiudiScheda();
   else if (b.dataset.az === 'modifica' && L) { chiudiScheda(); lvAperto = +b.dataset.lv; apri('livelli', true); const r = corpo.querySelector('.lv.apri'); if (r) r.scrollIntoView({ block: 'center' }); }
-  else if (b.dataset.az === 'sposta' && L) { chiudiScheda(); A.arma(p => { L.price = +p.toPrecision(7); Liv.rendiManuale(L); Liv.salva(); A.avviso('Livello spostato a ' + fp(p) + '.', false, 2500); }); A.avviso('Tocca il grafico nel punto in cui vuoi spostare il livello.'); } });
+  else if (b.dataset.az === 'sposta' && L) { chiudiScheda(); A.arma(p => { Liv.sposta(L, p); A.avviso('Livello spostato a ' + fp(p) + '.', false, 2500); }); A.avviso('Tocca il grafico nel punto in cui vuoi spostare il livello.'); } });
 A.on('bersaglio', b => { if (b && A.stretto.matches && aperto) chiudi(); mostraScheda(b); });
 A.on('armato', () => { if (!A.armato()) A.nascondiAvviso(); if (aperto === 'livelli') rendi(); });
 
@@ -351,12 +356,13 @@ const STR = dis.STR, barra = $('strumenti'), vent = $('ventaglio');
 const ut = (attr, ic, nome, on, extra) => `<button class="ut${extra || ''}" ${attr} aria-pressed="${!!on}" aria-label="${nome}" title="${nome}">${icon(ic)}</button>`;
 function strumenti() {
   const att = dis.strumentoAttivo(), vis = dis.visibili(); let h = '';
-  if (A.stretto.matches) h += FAM.map(f => f.s.map(s => ut(`data-s="${s}"`, s, STR[s].nome, att === s)).join('')).join('');
+  if (A.stretto.matches) h += ut('data-u="magnete"', 'magnete', 'Magnete: aggancia i punti a massimi e minimi', ui.magnete, ' mag') + `<span class="sep"></span>` + FAM.map(f => f.s.map(s => ut(`data-s="${s}"`, s, STR[s].nome, att === s)).join('')).join('');   /* sul telefono il magnete è il primo pulsante, sempre in vista */
   else { h += ut('data-s=""', 'cursore', 'Cursore: sposta il grafico e seleziona', !att);
     h += FAM.map(f => { const cur = f.s.includes(att) ? att : (f.s.includes(ui.ultimi[f.id]) ? ui.ultimi[f.id] : f.s[0]); return ut(`data-s="${cur}" data-f="${f.id}"`, cur, f.s.length > 1 ? f.n + ': ' + STR[cur].nome : STR[cur].nome, f.s.includes(att), f.s.length > 1 ? ' fam' : ''); }).join(''); }
-  h += `<span class="sep"></span>` + ut('data-u="magnete"', 'magnete', 'Magnete: aggancia i punti a massimi e minimi', ui.magnete) + ut('data-u="occhio"', vis ? 'occhio' : 'occhio-no', vis ? 'Nascondi i disegni' : 'Mostra i disegni', !vis);
+  h += `<span class="sep"></span>` + (A.stretto.matches ? '' : ut('data-u="magnete"', 'magnete', 'Magnete: aggancia i punti a massimi e minimi', ui.magnete, ' mag')) + ut('data-u="occhio"', vis ? 'occhio' : 'occhio-no', vis ? 'Nascondi i disegni' : 'Mostra i disegni', !vis);
   if (A.stretto.matches) h += `<button class="ut" data-u="annulla" aria-label="Annulla" title="Annulla" ${dis.puoAnnullare() ? '' : 'disabled'}>${icon('annulla')}</button><button class="ut" data-u="ripeti" aria-label="Ripeti" title="Ripeti" ${dis.puoRipetere() ? '' : 'disabled'}>${icon('ripeti')}</button>`;
   else h += `<span class="spazio"></span>`;
+  h += ut('data-u="opzioni"', 'opzioni', 'Opzioni dei disegni: etichetta del timeframe, livelli di Fibonacci', false);
   h += `<button class="ut" data-u="cestino" aria-label="Elimina tutti i disegni" title="Elimina tutti i disegni" ${dis.conta() ? '' : 'disabled'}>${icon('cestino')}</button>`;
   if (barra.dataset.h !== h) { barra.innerHTML = h; barra.dataset.h = h; }
   $('bAnn').disabled = !dis.puoAnnullare(); $('bRip').disabled = !dis.puoRipetere();
@@ -366,6 +372,7 @@ function strumenti() {
   if (d && !p) { const col = d.col || (STR[d.type] && STR[d.type].c), liv = dis.livelliDi(d).length;
     bs.innerHTML = COLORI.map(c => `<button class="col" data-col="${c}" aria-pressed="${String(col).toLowerCase() === c}" aria-label="Colore" title="Colore"><i style="background:${c}"></i></button>`).join('') + `<span class="sep"></span>`
       + (d.type === 'testo' ? `<button data-u="testo" aria-label="Cambia il testo" title="Cambia il testo">${icon('testo')}</button>` : '')
+      + `<button data-u="opzioni" aria-label="Opzioni: etichetta e livelli di Fibonacci" title="Opzioni: etichetta${d.type === 'fibr' || d.type === 'fibe' ? ' e livelli di Fibonacci' : ''}">${icon('opzioni')}</button>`
       + (liv ? `<button data-u="livelli" aria-label="Trasforma in livelli tuoi" title="Trasforma in livelli tuoi">${icon('livello')}</button>` : '')
       + `<button data-u="blocca" class="${d.blk ? 'on' : ''}" aria-pressed="${!!d.blk}" aria-label="${d.blk ? 'Sblocca il disegno' : 'Blocca il disegno: non si sposta più'}" title="${d.blk ? 'Sblocca' : 'Blocca'}">${icon(d.blk ? 'lucchetto' : 'aperto')}</button><button data-u="elimina" aria-label="Elimina il disegno" title="Elimina (Canc)">${icon('cestino')}</button>`;
     bs.hidden = false; } else bs.hidden = true;
@@ -382,6 +389,7 @@ function azione(u) {
     case 'annulla': dis.annulla(); break; case 'ripeti': dis.ripeti(); break;
     case 'cestino': if (dis.conta() && confirm('Eliminare tutti i ' + dis.conta() + ' disegni? Puoi tornare indietro con «Annulla».')) dis.eliminaTutti(); break;
     case 'esci': dis.strumento(null); break;
+    case 'opzioni': window.DisegniOpzioni.apri(dis, { fib: dis.strumentoAttivo() === 'fibe' ? 'fibe' : 'fibr' }); break;
     case 'elimina': dis.elimina(); break; case 'blocca': { const d = dis.selezionato(); if (d) dis.blocca(!d.blk); break; }
     case 'testo': dis.testo(); break;
     case 'livelli': { const L = dis.livelliDi(dis.selezionato()); if (L.length && confirm('Aggiungere ' + L.length + (L.length === 1 ? ' livello tuo' : ' livelli tuoi') + ' da questo disegno?')) { L.forEach(x => Liv.aggiungi(x.p, x.n)); A.avviso(L.length + (L.length === 1 ? ' livello aggiunto.' : ' livelli aggiunti.'), false, 2500); } break; }

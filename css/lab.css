@@ -107,3 +107,97 @@ body.lab{overflow:auto;overscroll-behavior:auto;font-size:13.5px;background:radi
 .lab #lvEd .ml{align-items:center}
 .lab #lvEd .alertbox button{margin-top:8px}
 @media (max-width:719px){.lab #lvEd{left:8px!important;right:8px!important;top:auto!important;bottom:64px!important;width:auto!important;max-height:62dvh!important}.lab #play #agg{margin-left:0;flex:1 1 100%;order:-1}}
+/* ---------- fase 5: strumenti di disegno della nuova app, magnete, spostamento dei livelli, schermo intero ---------- */
+.lab #labStr{position:absolute;left:8px;top:8px;z-index:8;display:flex;flex-direction:column;gap:3px;padding:4px;border-radius:13px;background:rgba(10,15,24,.9);border:1px solid var(--riga);max-height:calc(100% - 16px);overflow-y:auto;scrollbar-width:none;backdrop-filter:blur(6px)}
+.lab #labStr::-webkit-scrollbar{display:none}
+.lab #labStr .ut{width:42px;height:42px;min-height:0;padding:0;border:0;background:none;border-radius:10px;color:var(--tx2);display:grid;place-items:center;flex:none}
+.lab #labStr .ut:hover:not(:disabled){background:rgba(255,255,255,.06);color:var(--tx)}
+.lab #labStr .ut[aria-pressed="true"]{background:var(--luce2);color:var(--luce);box-shadow:inset 0 0 0 1px rgba(98,201,255,.35)}
+.lab #labStr .ut.mag[aria-pressed="true"]{background:rgba(245,184,74,.18);color:var(--amb);box-shadow:inset 0 0 0 1px rgba(245,184,74,.55)}
+.lab #labStr .sep{width:24px;height:1px;margin:3px auto;background:var(--riga);flex:none}
+.lab #labSel,.lab #labSug,.lab #labConf{position:absolute;left:50%;transform:translateX(-50%);z-index:9;display:flex;align-items:center;gap:2px;padding:4px;border-radius:13px;background:rgba(14,20,32,.95);border:1px solid var(--riga2);box-shadow:0 12px 34px rgba(0,0,0,.5);max-width:calc(100% - 76px)}
+.lab #labSel[hidden],.lab #labSug[hidden],.lab #labConf[hidden]{display:none}
+.lab #labSel{top:8px}
+.lab #labSel button{width:42px;height:42px;min-height:0;padding:0;border:0;background:none;display:grid;place-items:center;border-radius:9px;color:var(--tx2)}
+.lab #labSel button.on{color:var(--amb)}
+.lab #labSel .col{width:32px}.lab #labSel .col i{width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.2)}
+.lab #labSel .col[aria-pressed="true"] i{border-color:#fff}
+.lab #labSel .sep{width:1px;height:20px;background:var(--riga);margin:0 4px}
+.lab #labSug{top:8px;padding:6px 6px 6px 14px;gap:10px;font-size:13px;white-space:nowrap;overflow:hidden}
+.lab #labSug span{overflow:hidden;text-overflow:ellipsis}
+.lab #labConf{bottom:46px;padding:8px 8px 8px 14px;gap:8px;font-size:13.5px;flex-wrap:wrap;justify-content:center}
+.lab #labConf b{font-family:var(--mono)}
+.lab #hint{left:64px;top:60px;max-width:calc(100% - 150px)}
+.lab #labAngolo{position:absolute;right:86px;bottom:34px;z-index:8;display:flex;gap:6px}
+.lab #labAngolo button{min-height:32px;padding:0 11px;border-radius:999px;background:rgba(14,20,32,.88);border:1px solid var(--riga2);color:var(--tx2);font:600 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.lab #esciPieno,.lab #logPieno{display:none}
+.lab #labCarico{position:absolute;left:64px;bottom:34px;z-index:8;font:600 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--tx2);background:rgba(14,20,32,.88);border:1px solid var(--riga);border-radius:999px;padding:6px 11px}
+/* telefono in verticale: barra strumenti orizzontale in alto, scorrevole */
+@media (max-width:719px) and (orientation:portrait){
+  .lab #labStr{flex-direction:row;right:8px;max-height:none;overflow-x:auto;overflow-y:hidden}
+  .lab #labStr:not(.aperta){right:auto}
+  .lab #labStr .sep{width:1px;height:24px;margin:auto 3px}
+  .lab #labStr .ut{width:44px;height:44px}
+  .lab #labSel,.lab #labSug{top:66px;max-width:calc(100% - 16px)}
+  .lab #hint{left:10px;top:66px;max-width:calc(100% - 90px)}
+  .lab #labAngolo{right:78px}
+}
+/* schermo intero / tutta pagina */
+.lab.pieno{overflow:hidden}
+.lab.pieno #barra,.lab.pieno #navLab,.lab.pieno #panel,.lab.pieno #velo,.lab.pieno #bar,.lab.pieno #eqc,.lab.pieno #res{display:none!important}
+.lab.pieno #app{padding:0}
+.lab.pieno #chartwrap{position:fixed;inset:0;z-index:70;height:auto;min-height:0;border:0;border-radius:0;background:var(--bg);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.lab.pieno #chart{bottom:58px}
+.lab.pieno #esciPieno,.lab.pieno #logPieno{display:inline-block;color:var(--tx)}
+.lab.pieno #labAngolo{bottom:92px}
+.lab.pieno #labConf{bottom:104px}
+.lab.pieno #lvEd{z-index:90!important}
+.lab.pieno #play{position:absolute;left:0;right:0;bottom:0;margin:0;border-radius:0;border:0;border-top:1px solid var(--riga);background:rgba(9,13,21,.96);z-index:9;flex-wrap:nowrap;overflow-x:auto;height:58px;padding:6px 8px}
+.lab.pieno #play[style*="none"]{display:none!important}
+.lab.pieno #chartwrap:has(#play[style*="none"]) #chart{bottom:0}
+.lab.pieno #play #agg{margin-left:0;flex:none;order:0}
+.lab.pieno #play #slider{min-width:90px}
+/* telefono in orizzontale: strumenti su un lato per lasciare altezza al grafico */
+@media (orientation:landscape) and (max-height:520px){
+  .lab #labStr{flex-direction:column;top:6px;bottom:6px;max-height:none}
+  .lab.pieno #chart{bottom:50px;left:0}
+  .lab.pieno #play{height:50px}
+  .lab.pieno #play #slider,.lab.pieno #play #spd{display:none}
+  .lab #chartwrap{height:78vh}
+}
+/* la finestra delle opzioni dei disegni usa lo stile dell'app anche nel laboratorio */
+.lab .finOpz button{min-height:0;border:0;background:none;padding:0;font-weight:inherit}
+.lab .finOpz .pls{min-height:40px;padding:0 13px;border:1px solid var(--riga);background:rgba(255,255,255,.055);font:600 13px var(--sans)}
+.lab .finOpz .pls.pri{background:linear-gradient(180deg,rgba(98,201,255,.26),rgba(98,201,255,.12));border-color:rgba(98,201,255,.45)}
+.lab .finOpz .voce{padding:7px 12px;border-top:1px solid var(--riga);border-radius:0}
+.lab .finOpz .voce:first-child{border-top:0}
+.lab .finOpz .bt.ico{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center}
+.lab .finOpz .tfsel button{height:36px;padding:0 10px;border:1px solid var(--riga);border-radius:9px;color:var(--tx3);font:600 12px var(--mono)}
+.lab .finOpz .tfsel button[aria-pressed="true"]{color:var(--tx);border-color:var(--riga2);background:rgba(255,255,255,.05)}
+.lab .finOpz input.campo,.lab .finOpz select.campo{min-height:40px;font-family:var(--sans)}
+.lab .finOpz input.sp{width:24px;height:24px}
+.lab #finestra button{min-height:40px}
+/* mentre si disegna, o con un disegno o un livello selezionato, il dito sul grafico non fa scorrere la pagina */
+.lab #chart.disegno,.lab #chart.disegno *,.lab #chart.selezione,.lab #chart.selezione *,.lab #chart.livsel,.lab #chart.livsel *{touch-action:none}
+.lab.pieno #chart,.lab.pieno #chart *{touch-action:none}
+/* numeri delle operazioni */
+.lab table.ops td.nop{font-weight:700;color:var(--tx)}
+.lab table.ops tr[data-n]{cursor:pointer}
+.lab table.ops tr.evid td{background:rgba(98,201,255,.12)}
+/* validità dei livelli (piano datato) */
+.lab .ml .val{flex-basis:100%;font:500 11.5px var(--mono);color:var(--tx3);cursor:pointer;padding:2px 0}
+.lab .ml .val::before{content:attr(data-t)}
+.lab .ml .val[data-t=""]::before{content:"vale sempre · tocca per dare una data";opacity:.6}
+.lab .ml .vd::before{content:attr(data-t);font-size:11.5px;color:var(--tx3)}
+.lab .ml input[type=datetime-local]{min-height:34px;font-size:12px}
+.lab .ml.st{opacity:.75}
+.lab details.stor{margin-top:8px}.lab details.stor summary{cursor:pointer;padding:6px 0;color:var(--tx2)}
+/* condizioni in uso in testa ai risultati; suggerimento visibile solo a test avviato */
+.lab #res .cond{font:500 11.5px var(--mono);color:var(--tx3);padding:2px 2px 8px;line-height:1.5}
+.lab #res .cond::before{content:attr(data-t)}
+.lab .soloTest{display:none}.lab.intest .soloTest{display:block}
+/* avviso: livelli non attivi dall'inizio per via della data */
+.lab #labAvviso{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 8px;padding:10px 12px;border-radius:12px;border:1px solid rgba(246,196,83,.45);background:rgba(246,196,83,.08);color:#f6d58a;font-size:13px;line-height:1.4}
+.lab #labAvviso[hidden]{display:none}
+.lab #labAvviso span{flex:1 1 220px}
+.lab #labAvviso button{min-height:40px}

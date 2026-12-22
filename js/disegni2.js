@@ -15,6 +15,20 @@ const STR = {
 };
 const FR = [0, .236, .382, .5, .618, .786, .886, 1], FE = [0, .618, 1, 1.272, 1.618, 2, 2.618];
 const FC = ['#9aa4b2', '#ef5350', '#ff9f6b', '#f6c453', '#26a69a', '#5ad1e6', '#9aa4b2', '#4c8dff'];
+const TFET = { '15m': '15m', '1h': '1h', '4h': '4h', '1d': '1G', '1w': '1S', '1M': '1M' };          // etichetta del timeframe, nello stile dell'app
+/* preferenze degli strumenti (chiave nuova «disegni_opzioni»): etichetta del timeframe, livelli predefiniti dei Fib nuovi, cosa mostrare accanto ai livelli */
+const OPK = 'disegni_opzioni';
+const PREF = { etTf: true, fibr: null, fibe: null, vista: { prezzo: true, valore: true, prolunga: true, sfondo: true } };
+try { const x = JSON.parse(localStorage.getItem(OPK) || '{}') || {}; if (x.etTf === false) PREF.etTf = false; ['fibr', 'fibe'].forEach(k => { if (Array.isArray(x[k]) && x[k].length) PREF[k] = x[k]; }); Object.assign(PREF.vista, x.vista || {}); } catch (e) { console.warn('opzioni dei disegni non leggibili', e); }
+const salvaPref = () => { try { localStorage.setItem(OPK, JSON.stringify(PREF)); } catch (e) { console.warn('opzioni dei disegni non salvate', e); } };
+/* livelli di un Fib: quelli propri del disegno (d.liv) se ci sono; altrimenti i predefiniti ORIGINALI, così i Fib già fatti non cambiano da soli */
+const ORIG = { fibr: FR.map(v => ({ v, on: true })), fibe: FE.map(v => ({ v, on: true })) };
+const STRAT_ORIG = { fibr: [.236, .382, .5, .618, .786, .886], fibe: [.618, 1, 1.272, 1.618] };   // livelli che, senza personalizzazione, valgono come livelli della strategia (come in disegni.js)
+const pulisciLiv = a => { const visti = new Set(), out = []; (a || []).forEach(l => { const v = +(+l.v).toFixed(4); if (!isFinite(v) || visti.has(v)) return; visti.add(v); const o = { v, on: l.on !== false }; if (l.col) o.col = l.col; out.push(o); }); return out.sort((x, y) => x.v - y.v); };
+const livFib = d => (Array.isArray(d.liv) && d.liv.length ? d.liv : ORIG[d.type] || []);
+const nomeNum = v => String(+(+v).toFixed(4));
+const etichettaDi = d => { const e = d.et || {}; if (e.no) return ''; const tf = e.tf !== undefined ? e.tf : d.tf, a = PREF.etTf && tf ? (TFET[tf] || tf) : ''; return [a, e.txt || ''].filter(Boolean).join(' · '); };
+const tfNome = d => { const e = d.et || {}, tf = e.tf !== undefined ? e.tf : d.tf; return tf ? (TFET[tf] || tf) : ''; };
 const MONO = '11px ui-monospace,SFMono-Regular,Menlo,Consolas,"Roboto Mono",monospace';
 
 window.Disegni2 = { STR, crea(o) {
@@ -27,10 +41,11 @@ window.Disegni2 = { STR, crea(o) {
     if (lista.length) { try { localStorage.setItem(CHIAVE, JSON.stringify(lista)); } catch (e) {} }
   }
   const salva = () => { try { localStorage.setItem(CHIAVE, JSON.stringify(lista)); } catch (e) {} };
-  let strumento = null, cur = [], hover = null, sel = null, trasc = null, giu = null, fermo = false, visibili = true, magnete = false, hits = new Map(), richiedi = () => {};
+  let strumento = null, cur = [], hover = null, sel = null, trasc = null, giu = null, fermo = false, visibili = true, magnete = false, hits = new Map(), richiedi = () => {}, segno = null;
+  const GRIGIO = '#6b7280', morto = p => { try { return !!(o.morto && o.morto(p)); } catch (e) { return false; } }, sospeso = () => { try { return !!(o.sospeso && o.sospeso()); } catch (e) { return false; } };
   const pilaA = [], pilaR = [];
   const prima = snap => { pilaA.push(snap || JSON.stringify(lista)); if (pilaA.length > 60) pilaA.shift(); pilaR.length = 0; };
-  const cambia = () => { richiedi(); if (o.onCambia) o.onCambia(); };
+  const cambia = () => { host.classList.toggle('selezione', sel != null); richiedi(); if (o.onCambia) o.onCambia(); };   // «selezione»: la pagina blocca lo scorrimento col dito sul grafico mentre un disegno è selezionato
 
   /* ---- tempo/prezzo <-> pixel (il tempo passa dall'indice delle candele: vale anche sul mensile) ---- */
   function idxDi(t) {
@@ -48,11 +63,17 @@ window.Disegni2 = { STR, crea(o) {
   const Y = p => serie.priceToCoordinate(p);
   const pos = e => { const r = host.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
   const nelPannello = q => q.x >= 0 && q.y >= 0 && q.x < host.clientWidth - chart.priceScale('right').width() && q.y < host.clientHeight - ts.height();
+  /* magnete: aggancia a massimo, minimo, apertura o chiusura della candela sotto il dito (entro 18 px). Restituisce anche dove mettere il segno. */
+  function aggancia(x, y) {
+    const li = ts.coordinateToLogical(x); let p = serie.coordinateToPrice(y); if (li == null || p == null) return null;
+    const i = Math.round(li), r = { i, p, agg: false, x, y };
+    if (magnete) { const k = K()[i]; if (k) { let best = null, bd = 18, by = y; [k.h, k.l, k.o, k.c].forEach(v => { const yy = Y(v); if (yy != null && Math.abs(yy - y) < bd) { bd = Math.abs(yy - y); best = v; by = yy; } }); if (best != null) { r.p = best; r.agg = true; r.y = by; const xc = ts.logicalToCoordinate(i); if (xc != null) r.x = xc; } } }
+    return r;
+  }
   function punto(e) {
-    const q = pos(e), li = ts.coordinateToLogical(q.x); let p = serie.coordinateToPrice(q.y); if (li == null || p == null) return null;
-    const i = Math.round(li);
-    if (magnete) { const k = K()[i]; if (k) { let best = null, bd = 18; [k.h, k.l, k.o, k.c].forEach(v => { const yy = Y(v); if (yy != null && Math.abs(yy - q.y) < bd) { bd = Math.abs(yy - q.y); best = v; } }); if (best != null) p = best; } }
-    return { t: tDi(i), p, x: q.x, y: q.y };
+    const q = pos(e), a = aggancia(q.x, q.y); if (!a) return null;
+    segno = a.agg ? { x: a.x, y: a.y } : null;
+    return { t: tDi(a.i), p: a.p, x: q.x, y: q.y };
   }
 
   /* ---- disegno ---- */
@@ -63,27 +84,31 @@ window.Disegni2 = { STR, crea(o) {
     g.lineWidth = isSel ? 2.5 : 1.5; g.strokeStyle = col; g.fillStyle = col; g.setLineDash(d.tmp ? [5, 4] : []); g.font = MONO; g.globalAlpha = 1;
     const line = (a, b, c, e) => { g.beginPath(); g.moveTo(a, b); g.lineTo(c, e); g.stroke(); segs.push([a, b, c, e]); };
     const tag = (txt, x, y) => { g.setLineDash([]); const w = g.measureText(txt).width + 10; g.fillStyle = 'rgba(7,10,16,.86)'; g.fillRect(x, y - 9, w, 18); g.fillStyle = '#dfe6f1'; g.textAlign = 'left'; g.fillText(txt, x + 5, y + .5); g.fillStyle = col; };
-    const a = P[0], b = P[1], c = P[2];
-    if (d.type === 'trend' && b) line(a.x, a.y, b.x, b.y);
-    else if (d.type === 'ray' && b) { const dx = b.x - a.x, dy = b.y - a.y; if (Math.abs(dx) < 1e-6) line(a.x, a.y, a.x, dy >= 0 ? Hh : 0); else { const xe = dx > 0 ? W + 50 : -50, k = (xe - a.x) / dx; line(a.x, a.y, xe, a.y + dy * k); } }
-    else if (d.type === 'hline') { line(0, a.y, W, a.y); tag(pf(a.p), Math.max(4, W - 78), a.y - 12); }
-    else if (d.type === 'vline') line(a.x, 0, a.x, Hh);
+    const a = P[0], b = P[1], c = P[2], et = d.tmp ? '' : etichettaDi(d), V = PREF.vista;
+    /* piccola etichetta (timeframe di creazione e testo libero): vicino al primo punto, sopra la linea, senza coprire le candele */
+    const etic = (x, y) => { if (!et) return; g.setLineDash([]); g.font = '600 10px ' + MONO.slice(5); const w = g.measureText(et).width + 8, xx = Math.max(2, Math.min(x, W - w - 2)), yy = Math.max(9, Math.min(y, Hh - 9)); g.globalAlpha = 1; g.fillStyle = 'rgba(7,10,16,.8)'; g.fillRect(xx, yy - 8, w, 16); g.fillStyle = col; g.textAlign = 'left'; g.fillText(et, xx + 4, yy + .5); g.font = MONO; g.fillStyle = col; };
+    const testoLiv = (f, p) => [V.valore !== false ? nomeNum(f) : '', V.prezzo !== false ? pf(p) : ''].filter(Boolean).join(' · ');
+    if (d.type === 'trend' && b) { line(a.x, a.y, b.x, b.y); etic(a.x + 6, a.y - 12); }
+    else if (d.type === 'ray' && b) { const dx = b.x - a.x, dy = b.y - a.y; if (Math.abs(dx) < 1e-6) line(a.x, a.y, a.x, dy >= 0 ? Hh : 0); else { const xe = dx > 0 ? W + 50 : -50, k = (xe - a.x) / dx; line(a.x, a.y, xe, a.y + dy * k); } etic(a.x + 6, a.y - 12); }
+    else if (d.type === 'hline') { if (morto(a.p)) { g.strokeStyle = GRIGIO; g.setLineDash([2, 4]); } line(0, a.y, W, a.y); const tp = pf(a.p), xp = Math.max(4, W - 78); tag(tp, xp, a.y - 12); if (et) { g.font = '600 10px ' + MONO.slice(5); const we = g.measureText(et).width + 8; g.font = MONO; etic(xp - we - 4, a.y - 12); } }   // una linea usata come livello e già toccata resta, in grigio
+    else if (d.type === 'vline') { line(a.x, 0, a.x, Hh); etic(a.x + 5, 12); }
     else if (d.type === 'rect' && b) { const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y), w = Math.abs(b.x - a.x), hh = Math.abs(b.y - a.y); g.globalAlpha = .12; g.fillRect(x, y, w, hh); g.globalAlpha = 1;
-      line(x, y, x + w, y); line(x + w, y, x + w, y + hh); line(x + w, y + hh, x, y + hh); line(x, y + hh, x, y); h.area = [x, y, w, hh]; }
+      line(x, y, x + w, y); line(x + w, y, x + w, y + hh); line(x + w, y + hh, x, y + hh); line(x, y + hh, x, y); h.area = [x, y, w, hh]; etic(x + 3, y - 10); }
     else if (d.type === 'canale' && b) {
-      line(a.x, a.y, b.x, b.y);
+      line(a.x, a.y, b.x, b.y); etic(a.x + 6, a.y - 12);
       if (c) { const dx = b.x - a.x, dy = Math.abs(dx) < 1e-6 ? 0 : c.y - (a.y + (b.y - a.y) * (c.x - a.x) / dx), ox = Math.abs(dx) < 1e-6 ? c.x - a.x : 0;
         g.globalAlpha = .09; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.lineTo(b.x + ox, b.y + dy); g.lineTo(a.x + ox, a.y + dy); g.closePath(); g.fill(); g.globalAlpha = 1;
         line(a.x + ox, a.y + dy, b.x + ox, b.y + dy);
         g.setLineDash([4, 4]); g.lineWidth = 1; g.globalAlpha = .7; g.beginPath(); g.moveTo(a.x + ox / 2, a.y + dy / 2); g.lineTo(b.x + ox / 2, b.y + dy / 2); g.stroke(); g.globalAlpha = 1; g.setLineDash([]); }
     }
-    else if (d.type === 'fibr' && b) { const x0 = Math.min(a.x, b.x), lv = FR.map(f => ({ f, p: b.p + (a.p - b.p) * f }));
-      lv.forEach((L, i) => { const y = Y(L.p); if (y == null) return; L.y = y; if (i && lv[i - 1].y != null) { g.globalAlpha = .07; g.fillStyle = FC[i]; g.fillRect(x0, Math.min(y, lv[i - 1].y), W - x0, Math.abs(y - lv[i - 1].y)); g.globalAlpha = 1; } });
-      lv.forEach((L, i) => { if (L.y == null) return; g.strokeStyle = d.col || FC[i]; g.setLineDash([]); g.lineWidth = isSel ? 2 : 1.2; line(x0, L.y, W, L.y); tag(`${L.f} · ${pf(L.p)}`, x0 + 4, L.y - 10); });
-      g.strokeStyle = col; g.setLineDash([4, 4]); g.lineWidth = 1; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); }
+    else if (d.type === 'fibr' && b) { const x0 = Math.min(a.x, b.x), x1 = V.prolunga !== false ? W : Math.max(a.x, b.x), lv = livFib(d).filter(l => l.on !== false).map(l => ({ f: l.v, c: l.col, p: b.p + (a.p - b.p) * l.v }));
+      lv.forEach((L, i) => { const y = Y(L.p); if (y == null) return; L.y = y; if (V.sfondo !== false && i && lv[i - 1].y != null) { g.globalAlpha = .07; g.fillStyle = L.c || FC[i % FC.length]; g.fillRect(x0, Math.min(y, lv[i - 1].y), x1 - x0, Math.abs(y - lv[i - 1].y)); g.globalAlpha = 1; } });
+      lv.forEach((L, i) => { if (L.y == null) return; const m = morto(L.p); g.strokeStyle = m ? GRIGIO : (L.c || d.col || FC[i % FC.length]); g.setLineDash(m ? [2, 4] : []); g.lineWidth = isSel ? 2 : 1.2; line(x0, L.y, x1, L.y); const tl = testoLiv(L.f, L.p); if (tl) tag(tl, x0 + 4, L.y - 10); });
+      g.strokeStyle = col; g.setLineDash([4, 4]); g.lineWidth = 1; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); segs.push([a.x, a.y, b.x, b.y]); etic(a.x + 6, a.y + (a.y <= b.y ? -24 : 24)); }
     else if (d.type === 'fibe' && b) { const pc = c || b, ext = b.p - a.p;
       g.setLineDash([4, 4]); g.lineWidth = 1; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); if (c) g.lineTo(c.x, c.y); g.stroke(); segs.push([a.x, a.y, b.x, b.y]);
-      if (c) { g.setLineDash([]); FE.forEach((f, i) => { const p = pc.p + ext * f, y = Y(p); if (y == null) return; g.strokeStyle = d.col || FC[i % FC.length]; g.lineWidth = isSel ? 2 : 1.2; line(c.x, y, W, y); tag(`${f} · ${pf(p)}`, c.x + 4, y - 10); }); } }
+      if (c) { const x1 = V.prolunga !== false ? W : Math.max(a.x, b.x, c.x) + 60; g.setLineDash([]); livFib(d).filter(l => l.on !== false).forEach((l, i) => { const p = pc.p + ext * l.v, y = Y(p); if (y == null) return; const m = morto(p); g.strokeStyle = m ? GRIGIO : (l.col || d.col || FC[i % FC.length]); g.setLineDash(m ? [2, 4] : []); g.lineWidth = isSel ? 2 : 1.2; line(c.x, y, x1, y); const tl = testoLiv(l.v, p); if (tl) tag(tl, c.x + 4, y - 10); }); }
+      etic(a.x + 6, a.y - 12); }
     else if (d.type === 'misura' && b) { const su = b.p >= a.p, cc = su ? '#2fd6a0' : '#ff5d6c', x = Math.min(a.x, b.x), y = Math.min(a.y, b.y), w = Math.abs(b.x - a.x), hh = Math.abs(b.y - a.y);
       g.fillStyle = cc; g.globalAlpha = .14; g.fillRect(x, y, w, hh); g.globalAlpha = 1; g.strokeStyle = cc;
       line(a.x, a.y, b.x, b.y); g.lineWidth = 1; line(x, y, x + w, y); line(x + w, y, x + w, y + hh); line(x + w, y + hh, x, y + hh); line(x, y + hh, x, y); h.area = [x, y, w, hh];
@@ -100,9 +125,10 @@ window.Disegni2 = { STR, crea(o) {
   function disegna(g, W, Hh) {
     hits = new Map(); if (!K().length) return;
     const tutti = visibili ? lista.slice() : []; if (strumento && cur.length) tutti.push({ id: 'tmp', type: strumento, pts: hover ? cur.concat([{ t: hover.t, p: hover.p }]) : cur, tmp: true });
-    if (!tutti.length) return;
+    if (!tutti.length && !segno) return;
     g.save(); g.lineJoin = 'round'; g.lineCap = 'round'; g.textBaseline = 'middle';
     for (const d of tutti) { try { uno(g, d, W, Hh); } catch (e) {} }
+    if (segno) { g.setLineDash([]); g.globalAlpha = 1; g.strokeStyle = '#f5b84a'; g.lineWidth = 2; g.beginPath(); g.arc(segno.x, segno.y, 8, 0, 6.3); g.stroke(); g.fillStyle = '#f5b84a'; g.beginPath(); g.arc(segno.x, segno.y, 2.2, 0, 6.3); g.fill(); }   // segno del magnete sul punto agganciato
     g.restore();
   }
   const vista = { zOrder: () => 'top', renderer: () => ({ draw(target) { target.useMediaCoordinateSpace(s => disegna(s.context, s.mediaSize.width, s.mediaSize.height)); } }) };
@@ -122,7 +148,7 @@ window.Disegni2 = { STR, crea(o) {
     ferma(e); try { host.setPointerCapture(e.pointerId); } catch (_) {} chart.applyOptions({ handleScroll: false, handleScale: false });
   }
   host.addEventListener('pointerdown', e => {
-    if (e.button > 0 || !e.isPrimary) return; const q = pos(e); if (!nelPannello(q)) { giu = null; return; }
+    if (e.button > 0 || !e.isPrimary) return; const q = pos(e); if (!nelPannello(q) || sospeso()) { giu = null; return; }
     giu = { x: e.clientX, y: e.clientY, t: Date.now() };
     if (strumento) { ferma(e); try { host.setPointerCapture(e.pointerId); } catch (_) {} const pt = punto(e); giu.strum = true; if (pt) { if (!cur.length) { cur = [{ t: pt.t, p: pt.p }]; giu.primo = true; } hover = pt; } richiedi(); return; }
     if (!visibili || !lista.length) return;
@@ -143,7 +169,7 @@ window.Disegni2 = { STR, crea(o) {
     if (e.pointerType === 'mouse' && visibili && lista.length && !e.buttons) { const q = pos(e); host.style.cursor = nelPannello(q) && trova(q, 6, false) != null ? 'pointer' : ''; }
   }, true);
   function fine(e) {
-    const g0 = giu; giu = null; setTimeout(() => { fermo = false; }, 0);
+    const g0 = giu; giu = null; setTimeout(() => { fermo = false; }, 0); if (segno) { segno = null; richiedi(); }
     if (strumento && g0 && g0.strum) {
       try { host.releasePointerCapture(e.pointerId); } catch (_) {}
       if (e.type === 'pointercancel') { if (g0.primo) { cur = []; hover = null; } richiedi(); return; }
@@ -165,6 +191,9 @@ window.Disegni2 = { STR, crea(o) {
   host.addEventListener('pointerup', fine, true); host.addEventListener('pointercancel', fine, true);
   function concludi() {
     const d = { id: Date.now(), type: strumento, pts: cur.slice(0, STR[strumento].n) }, snap = JSON.stringify(lista);
+    try { const tfc = o.tfCorrente && o.tfCorrente(); if (tfc) d.tf = tfc; } catch (e) { console.warn(e); }
+    try { d.da = o.adesso ? o.adesso() : Date.now(); } catch (e) { console.warn(e); }   // da quando vale come livello (laboratorio: ultima candela visibile)
+    if (PREF[d.type]) d.liv = pulisciLiv(PREF[d.type]);
     cur = []; hover = null; const eraTesto = d.type === 'testo'; setStrumento(null, true);
     if (eraTesto) { if (o.chiediTesto) o.chiediTesto('', txt => { if (!txt) { cambia(); return; } d.txt = String(txt).slice(0, 200); prima(snap); lista.push(d); sel = d.id; salva(); cambia(); }); return; }
     prima(snap); lista.push(d); sel = d.id; salva(); cambia();
@@ -175,9 +204,10 @@ window.Disegni2 = { STR, crea(o) {
     if (!zitto) cambia();
   }
   const selD = () => sel == null ? null : lista.find(x => x.id === sel) || null;
-  function livelliDi(d) { if (!d) return []; const P = d.pts; if (d.type === 'hline') return [{ p: P[0].p, n: 'linea' }];
-    if (d.type === 'fibr' && P[1]) return [.236, .382, .5, .618, .786, .886].map(f => ({ p: P[1].p + (P[0].p - P[1].p) * f, n: 'fib ' + f }));
-    if (d.type === 'fibe' && P[2]) return [.618, 1, 1.272, 1.618].map(f => ({ p: P[2].p + (P[1].p - P[0].p) * f, n: 'ext ' + f })); return []; }
+  function livelliDi(d) { if (!d) return []; const P = d.pts, tf = tfNome(d), suff = tf ? ' ' + tf : '', propri = Array.isArray(d.liv) && d.liv.length;
+    if (d.type === 'hline') return [{ p: P[0].p, n: 'linea' + suff }];
+    if (d.type === 'fibr' && P[1]) return (propri ? d.liv.filter(l => l.on !== false).map(l => l.v) : STRAT_ORIG.fibr).map(f => ({ p: P[1].p + (P[0].p - P[1].p) * f, n: 'fib ' + nomeNum(f) + suff }));
+    if (d.type === 'fibe' && P[2]) return (propri ? d.liv.filter(l => l.on !== false).map(l => l.v) : STRAT_ORIG.fibe).map(f => ({ p: P[2].p + (P[1].p - P[0].p) * f, n: 'ext ' + nomeNum(f) + suff })); return []; }
   function ripristina(da, a) { if (!da.length) return; a.push(JSON.stringify(lista)); try { lista = JSON.parse(da.pop()); } catch (e) { return; } if (!lista.some(x => x.id === sel)) sel = null; salva(); cambia(); }
 
   return {
@@ -191,7 +221,12 @@ window.Disegni2 = { STR, crea(o) {
     testo(cb) { const d = selD(); if (!d || d.type !== 'testo' || !o.chiediTesto) return; o.chiediTesto(d.txt || '', txt => { if (!txt) return; prima(); d.txt = String(txt).slice(0, 200); salva(); cambia(); }); },
     annulla: () => ripristina(pilaA, pilaR), ripeti: () => ripristina(pilaR, pilaA), puoAnnullare: () => pilaA.length > 0, puoRipetere: () => pilaR.length > 0,
     magnete(v) { if (v != null) magnete = !!v; return magnete; }, visibili(v) { if (v != null) { visibili = !!v; if (!visibili) sel = null; cambia(); } return visibili; },
-    livelliDi, ridisegna: () => richiedi(), occupato: () => !!(strumento || trasc)
+    /* opzioni: etichetta, livelli dei Fib, visualizzazione */
+    TFET, preferenze: () => PREF, impostaPreferenze(fn) { fn(PREF); ['fibr', 'fibe'].forEach(k => { if (PREF[k]) { PREF[k] = pulisciLiv(PREF[k]); if (!PREF[k].length) PREF[k] = null; } }); salvaPref(); cambia(); },
+    modifica(fn) { const d = selD(); if (!d) return; prima(); fn(d); if (d.liv) { d.liv = pulisciLiv(d.liv); if (!d.liv.length) delete d.liv; } if (d.et && !Object.keys(d.et).length) delete d.et; salva(); cambia(); },
+    livelliFib: d => livFib(d).map(l => Object.assign({}, l)), originaliFib: t => ORIG[t].map(l => Object.assign({}, l)), etichettaDi, pulisciLiv,
+    livelliDi, livelli: () => lista.reduce((a, d) => { try { return a.concat(livelliDi(d).map(x => Object.assign(x, { da: d.da }))); } catch (e) { return a; } }, []), aggancia, segno(p) { segno = p || null; richiedi(); },
+    ridisegna: () => richiedi(), occupato: () => !!(strumento || trasc)
   };
 } };
 })();
