@@ -1,6 +1,6 @@
 {
  "versioneSchema": 1,
- "aggiornato": "2026-12-24T17:50:31Z",
+ "aggiornato": "2026-12-25T23:04:36Z",
  "avvioRegistro": "2026-12-21T10:04:36Z",
  "prossimoGiudizio": "2027-12-21T10:04:36Z",
  "controlli": {
@@ -10,7 +10,7 @@
    "risultato = lordo − costi − funding su ogni riga: ok",
    "nessuna operazione con ingresso prima dell'avvio: ok",
    "premio Coinbase: aperte + da contabilizzare + chiuse = ingressi: ok — 0+0+0 = 0",
-   "premio Coinbase: nessun buco nelle ore elaborate: ok — 1159 ore fino a 2026-12-24T16:00:00Z",
+   "premio Coinbase: nessun buco nelle ore elaborate: ok — 1189 ore fino a 2026-12-25T22:00:00Z",
    "h3_premio_coinbase: curva = capitale composto dalle operazioni chiuse: ok — 100.0000",
    "els_folla_contro: somma delle operazioni = somma delle righe giornaliere delle settimane chiuse: ok — +0.000000 punti, 0 settimane con posizioni",
    "els_folla_contro_69: somma delle operazioni = somma delle righe giornaliere delle settimane chiuse: ok — +0.000000 punti, 0 settimane con posizioni",
@@ -26,12 +26,12 @@
  "fonti": {
   "premioTempoReale": {
    "fonte": "api.exchange.coinbase.com BTC-USD 1h + www.okx.com BTC-USDT 1h",
-   "fino": "2026-12-24T17:00:00Z",
+   "fino": "2026-12-25T23:00:00Z",
    "ritardo": "meno di un'ora"
   },
   "premioBinanceAPosteriori": {
    "fonte": "data.binance.vision spot BTCUSDT 1h",
-   "fino": "2026-12-23",
+   "fino": "2026-12-24",
    "ritardo": "un giorno"
   },
   "follaContro": {
@@ -41,7 +41,7 @@
   },
   "conIlBordo": {
    "fonte": "data.binance.vision spot 1h (13 mercati)",
-   "fino": "2026-12-24T00:00:00Z",
+   "fino": "2026-12-25T00:00:00Z",
    "ritardo": "un giorno"
   }
  },
@@ -56,12 +56,12 @@
    "stato": "in attesa",
    "indicatore": {
     "nome": "z del premio Coinbase (30 giorni)",
-    "valore": 0.822052640618715,
+    "valore": 0.5833118780044582,
     "soglie": [
      -2.0,
      2.0
     ],
-    "t": "2026-12-24T17:00:00Z"
+    "t": "2026-12-25T23:00:00Z"
    },
    "ordiniInAttesa": [],
    "posizioniAperte": [],
@@ -74,7 +74,7 @@
     "rendimentoMedioPerc": null,
     "rendimentoCumulatoPerc": 0.0,
     "perditaMassimaPerc": 0.0,
-    "giorniDiRegistro": 3,
+    "giorniDiRegistro": 4,
     "operazioniMancantiAlGiudizio": 60,
     "periodiChiusi": null,
     "fundingProvvisorio": 0
@@ -86,12 +86,12 @@
    },
    "ultimeOperazioni": [],
    "confrontoBinance": {
-    "oreConfrontate": 62,
+    "oreConfrontate": 86,
     "oreConSegnaleOkx": 0,
     "oreConSegnaleBinance": 0,
     "oreDiscordi": 0,
-    "scartoMedioAssolutoZ": 0.11889432885458097,
-    "fino": "2026-12-23"
+    "scartoMedioAssolutoZ": 0.1236816796864356,
+    "fino": "2026-12-24"
    }
   },
   {
@@ -119,7 +119,7 @@
     "rendimentoMedioPerc": null,
     "rendimentoCumulatoPerc": 0.0,
     "perditaMassimaPerc": 0.0,
-    "giorniDiRegistro": 3,
+    "giorniDiRegistro": 4,
     "operazioniMancantiAlGiudizio": null,
     "periodiChiusi": 0,
     "fundingProvvisorio": 0
@@ -157,7 +157,7 @@
     "rendimentoMedioPerc": null,
     "rendimentoCumulatoPerc": 0.0,
     "perditaMassimaPerc": 0.0,
-    "giorniDiRegistro": 3,
+    "giorniDiRegistro": 4,
     "operazioniMancantiAlGiudizio": null,
     "periodiChiusi": 0,
     "fundingProvvisorio": 0
@@ -182,7 +182,7 @@
     "nome": "range attivi su 13 mercati",
     "valore": 0,
     "soglie": [],
-    "t": "2026-12-24T00:00:00Z"
+    "t": "2026-12-25T00:00:00Z"
    },
    "ordiniInAttesa": [],
    "posizioniAperte": [],
@@ -195,7 +195,7 @@
     "rendimentoMedioPerc": null,
     "rendimentoCumulatoPerc": 0.0,
     "perditaMassimaPerc": 0.0,
-    "giorniDiRegistro": 3,
+    "giorniDiRegistro": 4,
     "operazioniMancantiAlGiudizio": 60,
     "periodiChiusi": null,
     "fundingProvvisorio": 0
@@ -218,21 +218,11 @@
    "stato": "ordine in attesa",
    "indicatore": {
     "nome": "range attivi su 13 mercati",
-    "valore": 2,
+    "valore": 1,
     "soglie": [],
-    "t": "2026-12-24T00:00:00Z"
+    "t": "2026-12-25T00:00:00Z"
    },
    "ordiniInAttesa": [
-    {
-     "mercato": "TRXUSDT",
-     "lato": "short",
-     "livello": 0.277095,
-     "stop": 0.28035,
-     "obiettivo": 0.27384,
-     "rangeMin": 0.2757,
-     "rangeMax": 0.285,
-     "nascitaT": "2026-12-23T12:00:00Z"
-    },
     {
      "mercato": "BCHUSDT",
      "lato": "short",
@@ -264,7 +254,7 @@
     "rendimentoMedioPerc": -4.026153846153847,
     "rendimentoCumulatoPerc": -1.0468000000000046,
     "perditaMassimaPerc": -1.0468000000000033,
-    "giorniDiRegistro": 3,
+    "giorniDiRegistro": 4,
     "operazioniMancantiAlGiudizio": null,
     "periodiChiusi": null,
     "fundingProvvisorio": 1
