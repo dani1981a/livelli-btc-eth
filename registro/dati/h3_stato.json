@@ -1,15 +1,15 @@
 {
  "ultimoZ": {
-  "z": 0.6253309884479407,
-  "t": 1798315200000,
-  "premio": -0.0007731078856195728
+  "z": 0.36321781360463784,
+  "t": 1798329600000,
+  "premio": -0.000878266649374182
  },
  "posizione": null,
  "ingressiContabili": 0,
- "ultimaOra": 1798311600000,
- "okxUltimo": 49501.5,
+ "ultimaOra": 1798326000000,
+ "okxUltimo": 49347.2,
  "primaOra": 1793959200000,
- "oreElaborate": 1210,
+ "oreElaborate": 1214,
  "daContabilizzare": [],
  "binUltimo": 49907.12,
  "binFino": 1798156800000,
