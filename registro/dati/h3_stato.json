@@ -1,24 +1,24 @@
 {
  "ultimoZ": {
-  "z": 0.6131783314814379,
-  "t": 1798419600000,
-  "premio": -0.0007564397956820734
+  "z": 0.09696482370181916,
+  "t": 1798448400000,
+  "premio": -0.0009663939610745631
  },
  "posizione": null,
  "ingressiContabili": 0,
- "ultimaOra": 1798416000000,
- "okxUltimo": 49217.4,
+ "ultimaOra": 1798444800000,
+ "okxUltimo": 48220.5,
  "primaOra": 1793959200000,
- "oreElaborate": 1239,
+ "oreElaborate": 1247,
  "daContabilizzare": [],
- "binUltimo": 49345.75,
- "binFino": 1798243200000,
+ "binUltimo": 49282.2,
+ "binFino": 1798329600000,
  "confronto": {
-  "ore": 134,
+  "ore": 158,
   "segnaliOkx": 0,
   "segnaliBinance": 0,
   "oreDiscordi": 0,
-  "sommaScartoZ": 17.621341429830736,
-  "oreConZ": 134
+  "sommaScartoZ": 19.904496654588154,
+  "oreConZ": 158
  }
 }
