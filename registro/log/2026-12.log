@@ -185,3 +185,23 @@
 2026-12-28T09:59:34Z Esecuzione conclusa: 0 operazioni nuove, 1 totali; file di dati cambiati: 4; controlli ok; richieste di rete 30
 2026-12-28T20:55:57Z H3 elaborate 11 ore (2026-12-28T09:00:00Z → 2026-12-28T19:00:00Z), fonte Coinbase+OKX
 2026-12-28T20:55:57Z Esecuzione conclusa: 0 operazioni nuove, 1 totali; file di dati cambiati: 2; controlli ok; richieste di rete 2
+2026-12-29T03:47:22Z H3 elaborate 7 ore (2026-12-28T20:00:00Z → 2026-12-29T02:00:00Z), fonte Coinbase+OKX
+2026-12-29T03:47:22Z H3 confronto Binance: aggiunti 1 giorni fino a 2026-12-28 (spot BTCUSDT 1h, dump)
+2026-12-29T03:47:22Z S5 BTCUSDT: elaborate 24 ore fino a 2026-12-28T23:00:00Z (spot Binance 1h, dump con sha256); operazioni chiuse 0
+2026-12-29T03:47:22Z S5 ETHUSDT nascita range alla barra 2026-12-28T12:00:00Z: min 1446.31 max 1625.73
+2026-12-29T03:47:22Z S5 ETHUSDT: elaborate 24 ore fino a 2026-12-28T23:00:00Z (spot Binance 1h, dump con sha256); operazioni chiuse 0
+2026-12-29T03:47:22Z S5 BNBUSDT: elaborate 24 ore fino a 2026-12-28T23:00:00Z (spot Binance 1h, dump con sha256); operazioni chiuse 0
+2026-12-29T03:47:22Z S5 XRPUSDT: elaborate 24 ore fino a 2026-12-28T23:00:00Z (spot Binance 1h, dump con sha256); operazioni chiuse 0
+2026-12-29T03:47:22Z S5 SOLUSDT nascita range alla barra 2026-12-28T12:00:00Z: min 55.96 max 62.69
+2026-12-29T03:47:22Z S5 SOLUSDT: elaborate 24 ore fino a 2026-12-28T23:00:00Z (spot Binance 1h, dump con sha256); operazioni chiuse 0
+2026-12-29T03:47:22Z S5 DOGEUSDT: elaborate 24 ore fino a 2026-12-28T23:00:00Z (spot Binance 1h, dump con sha256); operazioni chiuse 0
+2026-12-29T03:47:22Z S5 ADAUSDT: elaborate 24 ore fino a 2026-12-28T23:00:00Z (spot Binance 1h, dump con sha256); operazioni chiuse 0
+2026-12-29T03:47:22Z S5 LTCUSDT: elaborate 24 ore fino a 2026-12-28T23:00:00Z (spot Binance 1h, dump con sha256); operazioni chiuse 0
+2026-12-29T03:47:22Z S5 LINKUSDT ingresso short nell'ora 2026-12-28T07:00:00Z a 7.4795 (stop 7.742, obiettivo 7.217)
+2026-12-29T03:47:22Z S5 LINKUSDT: elaborate 24 ore fino a 2026-12-28T23:00:00Z (spot Binance 1h, dump con sha256); operazioni chiuse 0
+2026-12-29T03:47:22Z S5 TRXUSDT: elaborate 24 ore fino a 2026-12-28T23:00:00Z (spot Binance 1h, dump con sha256); operazioni chiuse 0
+2026-12-29T03:47:22Z S5 BCHUSDT: elaborate 24 ore fino a 2026-12-28T23:00:00Z (spot Binance 1h, dump con sha256); operazioni chiuse 1
+2026-12-29T03:47:22Z S5 AVAXUSDT ingresso short nell'ora 2026-12-28T02:00:00Z a 5.6423 (stop 5.881, obiettivo 5.4036)
+2026-12-29T03:47:22Z S5 AVAXUSDT: elaborate 24 ore fino a 2026-12-28T23:00:00Z (spot Binance 1h, dump con sha256); operazioni chiuse 0
+2026-12-29T03:47:22Z S5 DOTUSDT: elaborate 24 ore fino a 2026-12-28T23:00:00Z (spot Binance 1h, dump con sha256); operazioni chiuse 0
+2026-12-29T03:47:22Z Esecuzione conclusa: 1 operazioni nuove, 2 totali; file di dati cambiati: 5; controlli ok; richieste di rete 30
