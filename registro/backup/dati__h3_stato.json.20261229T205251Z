@@ -1,0 +1,24 @@
+{
+ "ultimoZ": {
+  "z": -0.060466036752551196,
+  "t": 1798545600000,
+  "premio": -0.001035794025906256
+ },
+ "posizione": null,
+ "ingressiContabili": 0,
+ "ultimaOra": 1798542000000,
+ "okxUltimo": 48281.8,
+ "primaOra": 1793959200000,
+ "oreElaborate": 1274,
+ "daContabilizzare": [],
+ "binUltimo": 49024.35,
+ "binFino": 1798416000000,
+ "confronto": {
+  "ore": 182,
+  "segnaliOkx": 0,
+  "segnaliBinance": 0,
+  "oreDiscordi": 0,
+  "sommaScartoZ": 24.09963870101926,
+  "oreConZ": 182
+ }
+}

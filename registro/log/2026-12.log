@@ -209,3 +209,5 @@
 2026-12-29T12:52:11Z els_folla_contro paniere 2026-12-28: universo 30, con rapporto 30, long ['ANTUSDT', 'EDENUSDT', 'NEARUSDT', 'QQQUSDT', 'STRKUSDT', 'ZECUSDT'], short ['CLUSDT', 'EVAAUSDT', 'KORUUSDT', 'NVDAUSDT', 'SKHYNIXUSDT', 'XAGUSDT']
 2026-12-29T12:52:11Z els_folla_contro_69 paniere 2026-12-28: universo 30, con rapporto 20, long ['BTCUSDT', 'EDENUSDT', 'NEARUSDT', 'ZECUSDT'], short ['CLUSDT', 'SKHYNIXUSDT', 'SOXLUSDT', 'XAGUSDT']
 2026-12-29T12:52:11Z Esecuzione conclusa: 0 operazioni nuove, 2 totali; file di dati cambiati: 6; controlli ok; richieste di rete 25162
+2026-12-29T20:52:51Z H3 elaborate 8 ore (2026-12-29T12:00:00Z → 2026-12-29T19:00:00Z), fonte Coinbase+OKX
+2026-12-29T20:52:51Z Esecuzione conclusa: 0 operazioni nuove, 2 totali; file di dati cambiati: 2; controlli ok; richieste di rete 2
