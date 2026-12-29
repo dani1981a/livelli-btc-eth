@@ -1,0 +1,280 @@
+{
+ "lunedi": "2026-12-28",
+ "determinatoT": "2026-12-29T12:52:11Z",
+ "universo": [
+  {
+   "simbolo": "BTCUSDT",
+   "volume30": 15627077468.853567
+  },
+  {
+   "simbolo": "ETHUSDT",
+   "volume30": 7928943095.622502
+  },
+  {
+   "simbolo": "SOXLUSDT",
+   "volume30": 2953008310.9249234
+  },
+  {
+   "simbolo": "XAUUSDT",
+   "volume30": 1670009979.205894
+  },
+  {
+   "simbolo": "ZECUSDT",
+   "volume30": 1581132373.1644979
+  },
+  {
+   "simbolo": "SOLUSDT",
+   "volume30": 1444954953.5667834
+  },
+  {
+   "simbolo": "SNDKUSDT",
+   "volume30": 1133670906.3136666
+  },
+  {
+   "simbolo": "NVDAUSDT",
+   "volume30": 1042195428.3947433
+  },
+  {
+   "simbolo": "ANTUSDT",
+   "volume30": 1026860792.2521733
+  },
+  {
+   "simbolo": "SKHYNIXUSDT",
+   "volume30": 904298347.0771934
+  },
+  {
+   "simbolo": "SOXSUSDT",
+   "volume30": 744232206.9377934
+  },
+  {
+   "simbolo": "XAGUSDT",
+   "volume30": 625715896.1735669
+  },
+  {
+   "simbolo": "MUUSDT",
+   "volume30": 610789802.76483
+  },
+  {
+   "simbolo": "XRPUSDT",
+   "volume30": 568889308.5410154
+  },
+  {
+   "simbolo": "HYPEUSDT",
+   "volume30": 557921092.2208143
+  },
+  {
+   "simbolo": "EVAAUSDT",
+   "volume30": 504209519.29894704
+  },
+  {
+   "simbolo": "KORUUSDT",
+   "volume30": 487559480.500927
+  },
+  {
+   "simbolo": "QQQUSDT",
+   "volume30": 335142911.37630665
+  },
+  {
+   "simbolo": "SPCXUSDT",
+   "volume30": 301679676.3732067
+  },
+  {
+   "simbolo": "NEARUSDT",
+   "volume30": 285313050.61036664
+  },
+  {
+   "simbolo": "BNBUSDT",
+   "volume30": 281972631.8303934
+  },
+  {
+   "simbolo": "BTWUSDT",
+   "volume30": 279693749.9649533
+  },
+  {
+   "simbolo": "DOGEUSDT",
+   "volume30": 273506235.43938565
+  },
+  {
+   "simbolo": "SKHYUSDT",
+   "volume30": 270503396.1372333
+  },
+  {
+   "simbolo": "BZUSDT",
+   "volume30": 230245678.92104334
+  },
+  {
+   "simbolo": "MSTRUSDT",
+   "volume30": 225353439.8936
+  },
+  {
+   "simbolo": "1000PEPEUSDT",
+   "volume30": 220491095.23816457
+  },
+  {
+   "simbolo": "CLUSDT",
+   "volume30": 217630578.28655
+  },
+  {
+   "simbolo": "STRKUSDT",
+   "volume30": 217177265.82737485
+  },
+  {
+   "simbolo": "EDENUSDT",
+   "volume30": 205079334.855886
+  }
+ ],
+ "scartatiPerStoria": [],
+ "rapporti": {
+  "BTCUSDT": {
+   "ls": 1.39176393,
+   "rilevazione": "2026-12-27 00:00:00"
+  },
+  "ETHUSDT": {
+   "ls": 1.4704586,
+   "rilevazione": "2026-12-27 00:00:00"
+  },
+  "SOXLUSDT": {
+   "ls": 2.87607269,
+   "rilevazione": "2026-12-27 00:00:00"
+  },
+  "XAUUSDT": {
+   "ls": 2.21917004,
+   "rilevazione": "2026-12-27 23:15:00"
+  },
+  "ZECUSDT": {
+   "ls": 0.72705118,
+   "rilevazione": "2026-12-27 00:00:00"
+  },
+  "SOLUSDT": {
+   "ls": 2.79465503,
+   "rilevazione": "2026-12-27 00:00:00"
+  },
+  "SNDKUSDT": {
+   "ls": 2.66265406,
+   "rilevazione": "2026-12-27 00:00:00"
+  },
+  "NVDAUSDT": {
+   "ls": 2.9739738,
+   "rilevazione": "2026-12-27 00:00:00"
+  },
+  "ANTUSDT": {
+   "ls": 0.16858528,
+   "rilevazione": "2026-12-27 00:00:00"
+  },
+  "SKHYNIXUSDT": {
+   "ls": 2.91768632,
+   "rilevazione": "2026-12-27 00:00:00"
+  },
+  "SOXSUSDT": {
+   "ls": 1.58454718,
+   "rilevazione": "2026-12-27 22:10:00"
+  },
+  "XAGUSDT": {
+   "ls": 4.10778224,
+   "rilevazione": "2026-12-27 00:00:00"
+  },
+  "MUUSDT": {
+   "ls": 2.0617214,
+   "rilevazione": "2026-12-27 00:00:00"
+  },
+  "XRPUSDT": {
+   "ls": 2.15000405,
+   "rilevazione": "2026-12-27 00:00:00"
+  },
+  "HYPEUSDT": {
+   "ls": 1.78375396,
+   "rilevazione": "2026-12-27 00:00:00"
+  },
+  "EVAAUSDT": {
+   "ls": 3.19491525,
+   "rilevazione": "2026-12-27 00:00:00"
+  },
+  "KORUUSDT": {
+   "ls": 3.39331307,
+   "rilevazione": "2026-12-27 00:00:00"
+  },
+  "QQQUSDT": {
+   "ls": 1.32751338,
+   "rilevazione": "2026-12-27 00:00:00"
+  },
+  "SPCXUSDT": {
+   "ls": 1.39603745,
+   "rilevazione": "2026-12-27 00:00:00"
+  },
+  "NEARUSDT": {
+   "ls": 1.18503119,
+   "rilevazione": "2026-12-27 00:00:00"
+  },
+  "BNBUSDT": {
+   "ls": 2.35429177,
+   "rilevazione": "2026-12-27 00:00:00"
+  },
+  "BTWUSDT": {
+   "ls": 1.80134303,
+   "rilevazione": "2026-12-27 00:00:00"
+  },
+  "DOGEUSDT": {
+   "ls": 1.93265306,
+   "rilevazione": "2026-12-27 00:00:00"
+  },
+  "SKHYUSDT": {
+   "ls": 1.90948276,
+   "rilevazione": "2026-12-27 00:00:00"
+  },
+  "BZUSDT": {
+   "ls": 1.55247085,
+   "rilevazione": "2026-12-27 00:00:00"
+  },
+  "MSTRUSDT": {
+   "ls": 2.41618911,
+   "rilevazione": "2026-12-27 00:00:00"
+  },
+  "1000PEPEUSDT": {
+   "ls": 2.56658986,
+   "rilevazione": "2026-12-27 00:00:00"
+  },
+  "CLUSDT": {
+   "ls": 3.44679871,
+   "rilevazione": "2026-12-27 00:00:00"
+  },
+  "STRKUSDT": {
+   "ls": 0.95468354,
+   "rilevazione": "2026-12-27 00:00:00"
+  },
+  "EDENUSDT": {
+   "ls": 0.85168539,
+   "rilevazione": "2026-12-27 00:00:00"
+  }
+ },
+ "long": [
+  "ANTUSDT",
+  "EDENUSDT",
+  "NEARUSDT",
+  "QQQUSDT",
+  "STRKUSDT",
+  "ZECUSDT"
+ ],
+ "short": [
+  "CLUSDT",
+  "EVAAUSDT",
+  "KORUUSDT",
+  "NVDAUSDT",
+  "SKHYNIXUSDT",
+  "XAGUSDT"
+ ],
+ "pesi": {
+  "ANTUSDT": 0.08333333333333333,
+  "EDENUSDT": 0.08333333333333333,
+  "NEARUSDT": 0.08333333333333333,
+  "QQQUSDT": 0.08333333333333333,
+  "STRKUSDT": 0.08333333333333333,
+  "ZECUSDT": 0.08333333333333333,
+  "CLUSDT": -0.08333333333333333,
+  "EVAAUSDT": -0.08333333333333333,
+  "KORUUSDT": -0.08333333333333333,
+  "NVDAUSDT": -0.08333333333333333,
+  "SKHYNIXUSDT": -0.08333333333333333,
+  "XAGUSDT": -0.08333333333333333
+ },
+ "fonte": "candele 1d perpetual (dump, 941 simboli USDT, 859 quotati il 2026-12-28); metrics 2026-12-27 (sha256), ultima riga del file"
+}
