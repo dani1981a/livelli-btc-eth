@@ -234,3 +234,5 @@
 2026-12-30T22:18:14Z els_folla_contro contabilizzati 1 giorni fino a 2026-12-28 (12 righe moneta-giorno), fonte dump Binance 1d
 2026-12-30T22:18:14Z els_folla_contro_69 contabilizzati 1 giorni fino a 2026-12-28 (8 righe moneta-giorno), fonte dump Binance 1d
 2026-12-30T22:18:14Z Esecuzione conclusa: 0 operazioni nuove, 3 totali; file di dati cambiati: 6; controlli ok; richieste di rete 86
+2026-12-30T23:50:15Z H3 elaborate 1 ore (2026-12-30T22:00:00Z → 2026-12-30T22:00:00Z), fonte Coinbase+OKX
+2026-12-30T23:50:15Z Esecuzione conclusa: 0 operazioni nuove, 3 totali; file di dati cambiati: 2; controlli ok; richieste di rete 2
