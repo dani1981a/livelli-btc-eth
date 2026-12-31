@@ -1,47 +1,49 @@
 {
  "versioneSchema": 1,
- "aggiornato": "2026-12-30T01:59:06Z",
+ "aggiornato": "2026-12-31T15:30:25Z",
  "avvioRegistro": "2026-12-21T10:04:36Z",
  "prossimoGiudizio": "2027-12-21T10:04:36Z",
  "controlli": {
   "esito": "ok",
   "dettagli": [
-   "nessuna operazione duplicata: ok — 2 righe",
+   "nessuna operazione duplicata: ok — 3 righe",
    "risultato = lordo − costi − funding su ogni riga: ok",
    "nessuna operazione con ingresso prima dell'avvio: ok",
    "premio Coinbase: aperte + da contabilizzare + chiuse = ingressi: ok — 0+0+0 = 0",
-   "premio Coinbase: nessun buco nelle ore elaborate: ok — 1287 ore fino a 2026-12-30T00:00:00Z",
+   "premio Coinbase: nessun buco nelle ore elaborate: ok — 1325 ore fino a 2026-12-31T14:00:00Z",
    "h3_premio_coinbase: curva = capitale composto dalle operazioni chiuse: ok — 100.0000",
    "els_folla_contro: somma delle operazioni = somma delle righe giornaliere delle settimane chiuse: ok — +0.000000 punti, 0 settimane con posizioni",
+   "els_folla_contro: giorni contabilizzati in sequenza: ok — fino al 2026-12-29",
    "els_folla_contro_69: somma delle operazioni = somma delle righe giornaliere delle settimane chiuse: ok — +0.000000 punti, 0 settimane con posizioni",
+   "els_folla_contro_69: giorni contabilizzati in sequenza: ok — fino al 2026-12-29",
    "s5a_1d_con_il_bordo: aperte + chiuse = ingressi: ok — 0+0 = 0",
    "s5a_1d_con_il_bordo: curva = capitale composto dalle operazioni chiuse: ok — 100.0000",
-   "s5a_4h_controllo: aperte + chiuse = ingressi: ok — 2+2 = 4",
-   "s5a_4h_controllo: curva = capitale composto dalle operazioni chiuse: ok — 97.8993"
+   "s5a_4h_controllo: aperte + chiuse = ingressi: ok — 3+3 = 6",
+   "s5a_4h_controllo: curva = capitale composto dalle operazioni chiuse: ok — 96.8813"
   ]
  },
  "avvisi": [
-  "Funding ancora provvisorio su 2 righe: Binance pubblica il dump mensile all'inizio del mese dopo; le righe vengono ricalcolate allora."
+  "Funding ancora provvisorio su 43 righe: Binance pubblica il dump mensile all'inizio del mese dopo; le righe vengono ricalcolate allora."
  ],
  "fonti": {
   "premioTempoReale": {
    "fonte": "api.exchange.coinbase.com BTC-USD 1h + www.okx.com BTC-USDT 1h",
-   "fino": "2026-12-30T01:00:00Z",
+   "fino": "2026-12-31T15:00:00Z",
    "ritardo": "meno di un'ora"
   },
   "premioBinanceAPosteriori": {
    "fonte": "data.binance.vision spot BTCUSDT 1h",
-   "fino": "2026-12-28",
+   "fino": "2026-12-30",
    "ritardo": "un giorno"
   },
   "follaContro": {
    "fonte": "data.binance.vision futures um 1d + metrics + fundingRate",
-   "fino": null,
+   "fino": "2026-12-29",
    "ritardo": "paniere il martedì, risultati due giorni dopo"
   },
   "conIlBordo": {
    "fonte": "data.binance.vision spot 1h (13 mercati)",
-   "fino": "2026-12-29T00:00:00Z",
+   "fino": "2026-12-31T00:00:00Z",
    "ritardo": "un giorno"
   }
  },
@@ -56,12 +58,12 @@
    "stato": "in attesa",
    "indicatore": {
     "nome": "z del premio Coinbase (30 giorni)",
-    "valore": -0.09315449908933011,
+    "valore": -0.6273420856730785,
     "soglie": [
      -2.0,
      2.0
     ],
-    "t": "2026-12-30T01:00:00Z"
+    "t": "2026-12-31T15:00:00Z"
    },
    "ordiniInAttesa": [],
    "posizioniAperte": [],
@@ -74,7 +76,7 @@
     "rendimentoMedioPerc": null,
     "rendimentoCumulatoPerc": 0.0,
     "perditaMassimaPerc": 0.0,
-    "giorniDiRegistro": 8,
+    "giorniDiRegistro": 10,
     "operazioniMancantiAlGiudizio": 60,
     "periodiChiusi": null,
     "fundingProvvisorio": 0
@@ -86,12 +88,12 @@
    },
    "ultimeOperazioni": [],
    "confrontoBinance": {
-    "oreConfrontate": 182,
+    "oreConfrontate": 230,
     "oreConSegnaleOkx": 0,
     "oreConSegnaleBinance": 0,
     "oreDiscordi": 0,
-    "scartoMedioAssolutoZ": 0.1324155972583476,
-    "fino": "2026-12-28"
+    "scartoMedioAssolutoZ": 0.13532286600336108,
+    "fino": "2026-12-30"
    }
   },
   {
@@ -114,169 +116,169 @@
      "mercato": "ANTUSDT",
      "lato": "long",
      "ingressoT": "2026-12-28T00:00:00Z",
-     "ingressoPrezzo": null,
+     "ingressoPrezzo": 156.11,
      "stop": null,
      "obiettivo": null,
      "scadenzaT": "2027-01-04T00:00:00Z",
      "risultatoCorrenteR": null,
-     "risultatoCorrentePerc": null,
+     "risultatoCorrentePerc": -0.2624276685243329,
      "peso": 0.08333333333333333,
      "prezzoProvvisorio": false,
-     "nota": "paniere determinato; prezzi e risultati arrivano con i dump dei giorni successivi"
+     "nota": "contributo in punti % di capitale, contabilizzato fino al 2026-12-29"
     },
     {
      "mercato": "CLUSDT",
      "lato": "short",
      "ingressoT": "2026-12-28T00:00:00Z",
-     "ingressoPrezzo": null,
+     "ingressoPrezzo": 80.37,
      "stop": null,
      "obiettivo": null,
      "scadenzaT": "2027-01-04T00:00:00Z",
      "risultatoCorrenteR": null,
-     "risultatoCorrentePerc": null,
+     "risultatoCorrentePerc": 0.1668978889303632,
      "peso": -0.08333333333333333,
      "prezzoProvvisorio": false,
-     "nota": "paniere determinato; prezzi e risultati arrivano con i dump dei giorni successivi"
+     "nota": "contributo in punti % di capitale, contabilizzato fino al 2026-12-29"
     },
     {
      "mercato": "EDENUSDT",
      "lato": "long",
      "ingressoT": "2026-12-28T00:00:00Z",
-     "ingressoPrezzo": null,
+     "ingressoPrezzo": 0.04926,
      "stop": null,
      "obiettivo": null,
      "scadenzaT": "2027-01-04T00:00:00Z",
      "risultatoCorrenteR": null,
-     "risultatoCorrentePerc": null,
+     "risultatoCorrentePerc": 0.2961733658140492,
      "peso": 0.08333333333333333,
      "prezzoProvvisorio": false,
-     "nota": "paniere determinato; prezzi e risultati arrivano con i dump dei giorni successivi"
+     "nota": "contributo in punti % di capitale, contabilizzato fino al 2026-12-29"
     },
     {
      "mercato": "EVAAUSDT",
      "lato": "short",
      "ingressoT": "2026-12-28T00:00:00Z",
-     "ingressoPrezzo": null,
+     "ingressoPrezzo": 0.4624,
      "stop": null,
      "obiettivo": null,
      "scadenzaT": "2027-01-04T00:00:00Z",
      "risultatoCorrenteR": null,
-     "risultatoCorrentePerc": null,
+     "risultatoCorrentePerc": 0.8206747404844281,
      "peso": -0.08333333333333333,
      "prezzoProvvisorio": false,
-     "nota": "paniere determinato; prezzi e risultati arrivano con i dump dei giorni successivi"
+     "nota": "contributo in punti % di capitale, contabilizzato fino al 2026-12-29"
     },
     {
      "mercato": "KORUUSDT",
      "lato": "short",
      "ingressoT": "2026-12-28T00:00:00Z",
-     "ingressoPrezzo": null,
+     "ingressoPrezzo": 6.378,
      "stop": null,
      "obiettivo": null,
      "scadenzaT": "2027-01-04T00:00:00Z",
      "risultatoCorrenteR": null,
-     "risultatoCorrentePerc": null,
+     "risultatoCorrentePerc": 0.4359020591617006,
      "peso": -0.08333333333333333,
      "prezzoProvvisorio": false,
-     "nota": "paniere determinato; prezzi e risultati arrivano con i dump dei giorni successivi"
+     "nota": "contributo in punti % di capitale, contabilizzato fino al 2026-12-29"
     },
     {
      "mercato": "NEARUSDT",
      "lato": "long",
      "ingressoT": "2026-12-28T00:00:00Z",
-     "ingressoPrezzo": null,
+     "ingressoPrezzo": 2.197,
      "stop": null,
      "obiettivo": null,
      "scadenzaT": "2027-01-04T00:00:00Z",
      "risultatoCorrenteR": null,
-     "risultatoCorrentePerc": null,
+     "risultatoCorrentePerc": 0.3064899104839915,
      "peso": 0.08333333333333333,
      "prezzoProvvisorio": false,
-     "nota": "paniere determinato; prezzi e risultati arrivano con i dump dei giorni successivi"
+     "nota": "contributo in punti % di capitale, contabilizzato fino al 2026-12-29"
     },
     {
      "mercato": "NVDAUSDT",
      "lato": "short",
      "ingressoT": "2026-12-28T00:00:00Z",
-     "ingressoPrezzo": null,
+     "ingressoPrezzo": 142.08,
      "stop": null,
      "obiettivo": null,
      "scadenzaT": "2027-01-04T00:00:00Z",
      "risultatoCorrenteR": null,
-     "risultatoCorrentePerc": null,
+     "risultatoCorrentePerc": 0.11483671171171382,
      "peso": -0.08333333333333333,
      "prezzoProvvisorio": false,
-     "nota": "paniere determinato; prezzi e risultati arrivano con i dump dei giorni successivi"
+     "nota": "contributo in punti % di capitale, contabilizzato fino al 2026-12-29"
     },
     {
      "mercato": "QQQUSDT",
      "lato": "long",
      "ingressoT": "2026-12-28T00:00:00Z",
-     "ingressoPrezzo": null,
+     "ingressoPrezzo": 678.15,
      "stop": null,
      "obiettivo": null,
      "scadenzaT": "2027-01-04T00:00:00Z",
      "risultatoCorrenteR": null,
-     "risultatoCorrentePerc": null,
+     "risultatoCorrentePerc": -0.04532121703654573,
      "peso": 0.08333333333333333,
      "prezzoProvvisorio": false,
-     "nota": "paniere determinato; prezzi e risultati arrivano con i dump dei giorni successivi"
+     "nota": "contributo in punti % di capitale, contabilizzato fino al 2026-12-29"
     },
     {
      "mercato": "SKHYNIXUSDT",
      "lato": "short",
      "ingressoT": "2026-12-28T00:00:00Z",
-     "ingressoPrezzo": null,
+     "ingressoPrezzo": 863.36,
      "stop": null,
      "obiettivo": null,
      "scadenzaT": "2027-01-04T00:00:00Z",
      "risultatoCorrenteR": null,
-     "risultatoCorrentePerc": null,
+     "risultatoCorrentePerc": 0.15324468742278186,
      "peso": -0.08333333333333333,
      "prezzoProvvisorio": false,
-     "nota": "paniere determinato; prezzi e risultati arrivano con i dump dei giorni successivi"
+     "nota": "contributo in punti % di capitale, contabilizzato fino al 2026-12-29"
     },
     {
      "mercato": "STRKUSDT",
      "lato": "long",
      "ingressoT": "2026-12-28T00:00:00Z",
-     "ingressoPrezzo": null,
+     "ingressoPrezzo": 0.05865,
      "stop": null,
      "obiettivo": null,
      "scadenzaT": "2027-01-04T00:00:00Z",
      "risultatoCorrenteR": null,
-     "risultatoCorrentePerc": null,
+     "risultatoCorrentePerc": -0.014016766126739903,
      "peso": 0.08333333333333333,
      "prezzoProvvisorio": false,
-     "nota": "paniere determinato; prezzi e risultati arrivano con i dump dei giorni successivi"
+     "nota": "contributo in punti % di capitale, contabilizzato fino al 2026-12-29"
     },
     {
      "mercato": "XAGUSDT",
      "lato": "short",
      "ingressoT": "2026-12-28T00:00:00Z",
-     "ingressoPrezzo": null,
+     "ingressoPrezzo": 42.55,
      "stop": null,
      "obiettivo": null,
      "scadenzaT": "2027-01-04T00:00:00Z",
      "risultatoCorrenteR": null,
-     "risultatoCorrentePerc": null,
+     "risultatoCorrentePerc": 0.2560614962788864,
      "peso": -0.08333333333333333,
      "prezzoProvvisorio": false,
-     "nota": "paniere determinato; prezzi e risultati arrivano con i dump dei giorni successivi"
+     "nota": "contributo in punti % di capitale, contabilizzato fino al 2026-12-29"
     },
     {
      "mercato": "ZECUSDT",
      "lato": "long",
      "ingressoT": "2026-12-28T00:00:00Z",
-     "ingressoPrezzo": null,
+     "ingressoPrezzo": 795.22,
      "stop": null,
      "obiettivo": null,
      "scadenzaT": "2027-01-04T00:00:00Z",
      "risultatoCorrenteR": null,
-     "risultatoCorrentePerc": null,
+     "risultatoCorrentePerc": 0.7234348146844047,
      "peso": 0.08333333333333333,
      "prezzoProvvisorio": false,
-     "nota": "paniere determinato; prezzi e risultati arrivano con i dump dei giorni successivi"
+     "nota": "contributo in punti % di capitale, contabilizzato fino al 2026-12-29"
     }
    ],
    "daContabilizzare": 0,
@@ -286,9 +288,9 @@
     "percVincenti": null,
     "rNettoMedio": null,
     "rendimentoMedioPerc": null,
-    "rendimentoCumulatoPerc": 0.0,
-    "perditaMassimaPerc": 0.0,
-    "giorniDiRegistro": 8,
+    "rendimentoCumulatoPerc": 2.936573999999993,
+    "perditaMassimaPerc": -0.45174700000000234,
+    "giorniDiRegistro": 10,
     "operazioniMancantiAlGiudizio": null,
     "periodiChiusi": 0,
     "fundingProvvisorio": 0
@@ -321,113 +323,113 @@
      "mercato": "BTCUSDT",
      "lato": "long",
      "ingressoT": "2026-12-28T00:00:00Z",
-     "ingressoPrezzo": null,
+     "ingressoPrezzo": 49252.2,
      "stop": null,
      "obiettivo": null,
      "scadenzaT": "2027-01-04T00:00:00Z",
      "risultatoCorrenteR": null,
-     "risultatoCorrentePerc": null,
+     "risultatoCorrentePerc": -0.3132541642809856,
      "peso": 0.125,
      "prezzoProvvisorio": false,
-     "nota": "paniere determinato; prezzi e risultati arrivano con i dump dei giorni successivi"
+     "nota": "contributo in punti % di capitale, contabilizzato fino al 2026-12-29"
     },
     {
      "mercato": "CLUSDT",
      "lato": "short",
      "ingressoT": "2026-12-28T00:00:00Z",
-     "ingressoPrezzo": null,
+     "ingressoPrezzo": 80.37,
      "stop": null,
      "obiettivo": null,
      "scadenzaT": "2027-01-04T00:00:00Z",
      "risultatoCorrenteR": null,
-     "risultatoCorrentePerc": null,
+     "risultatoCorrentePerc": 0.2503468333955448,
      "peso": -0.125,
      "prezzoProvvisorio": false,
-     "nota": "paniere determinato; prezzi e risultati arrivano con i dump dei giorni successivi"
+     "nota": "contributo in punti % di capitale, contabilizzato fino al 2026-12-29"
     },
     {
      "mercato": "EDENUSDT",
      "lato": "long",
      "ingressoT": "2026-12-28T00:00:00Z",
-     "ingressoPrezzo": null,
+     "ingressoPrezzo": 0.04926,
      "stop": null,
      "obiettivo": null,
      "scadenzaT": "2027-01-04T00:00:00Z",
      "risultatoCorrenteR": null,
-     "risultatoCorrentePerc": null,
+     "risultatoCorrentePerc": 0.44426004872107383,
      "peso": 0.125,
      "prezzoProvvisorio": false,
-     "nota": "paniere determinato; prezzi e risultati arrivano con i dump dei giorni successivi"
+     "nota": "contributo in punti % di capitale, contabilizzato fino al 2026-12-29"
     },
     {
      "mercato": "NEARUSDT",
      "lato": "long",
      "ingressoT": "2026-12-28T00:00:00Z",
-     "ingressoPrezzo": null,
+     "ingressoPrezzo": 2.197,
      "stop": null,
      "obiettivo": null,
      "scadenzaT": "2027-01-04T00:00:00Z",
      "risultatoCorrenteR": null,
-     "risultatoCorrentePerc": null,
+     "risultatoCorrentePerc": 0.45973486572598715,
      "peso": 0.125,
      "prezzoProvvisorio": false,
-     "nota": "paniere determinato; prezzi e risultati arrivano con i dump dei giorni successivi"
+     "nota": "contributo in punti % di capitale, contabilizzato fino al 2026-12-29"
     },
     {
      "mercato": "SKHYNIXUSDT",
      "lato": "short",
      "ingressoT": "2026-12-28T00:00:00Z",
-     "ingressoPrezzo": null,
+     "ingressoPrezzo": 863.36,
      "stop": null,
      "obiettivo": null,
      "scadenzaT": "2027-01-04T00:00:00Z",
      "risultatoCorrenteR": null,
-     "risultatoCorrentePerc": null,
+     "risultatoCorrentePerc": 0.22986703113417276,
      "peso": -0.125,
      "prezzoProvvisorio": false,
-     "nota": "paniere determinato; prezzi e risultati arrivano con i dump dei giorni successivi"
+     "nota": "contributo in punti % di capitale, contabilizzato fino al 2026-12-29"
     },
     {
      "mercato": "SOXLUSDT",
      "lato": "short",
      "ingressoT": "2026-12-28T00:00:00Z",
-     "ingressoPrezzo": null,
+     "ingressoPrezzo": 38.07,
      "stop": null,
      "obiettivo": null,
      "scadenzaT": "2027-01-04T00:00:00Z",
      "risultatoCorrenteR": null,
-     "risultatoCorrentePerc": null,
+     "risultatoCorrentePerc": 0.31255910165484746,
      "peso": -0.125,
      "prezzoProvvisorio": false,
-     "nota": "paniere determinato; prezzi e risultati arrivano con i dump dei giorni successivi"
+     "nota": "contributo in punti % di capitale, contabilizzato fino al 2026-12-29"
     },
     {
      "mercato": "XAGUSDT",
      "lato": "short",
      "ingressoT": "2026-12-28T00:00:00Z",
-     "ingressoPrezzo": null,
+     "ingressoPrezzo": 42.55,
      "stop": null,
      "obiettivo": null,
      "scadenzaT": "2027-01-04T00:00:00Z",
      "risultatoCorrenteR": null,
-     "risultatoCorrentePerc": null,
+     "risultatoCorrentePerc": 0.3840922444183296,
      "peso": -0.125,
      "prezzoProvvisorio": false,
-     "nota": "paniere determinato; prezzi e risultati arrivano con i dump dei giorni successivi"
+     "nota": "contributo in punti % di capitale, contabilizzato fino al 2026-12-29"
     },
     {
      "mercato": "ZECUSDT",
      "lato": "long",
      "ingressoT": "2026-12-28T00:00:00Z",
-     "ingressoPrezzo": null,
+     "ingressoPrezzo": 795.22,
      "stop": null,
      "obiettivo": null,
      "scadenzaT": "2027-01-04T00:00:00Z",
      "risultatoCorrenteR": null,
-     "risultatoCorrentePerc": null,
+     "risultatoCorrentePerc": 1.0851522220266072,
      "peso": 0.125,
      "prezzoProvvisorio": false,
-     "nota": "paniere determinato; prezzi e risultati arrivano con i dump dei giorni successivi"
+     "nota": "contributo in punti % di capitale, contabilizzato fino al 2026-12-29"
     }
    ],
    "daContabilizzare": 0,
@@ -437,9 +439,9 @@
     "percVincenti": null,
     "rNettoMedio": null,
     "rendimentoMedioPerc": null,
-    "rendimentoCumulatoPerc": 0.0,
-    "perditaMassimaPerc": 0.0,
-    "giorniDiRegistro": 8,
+    "rendimentoCumulatoPerc": 2.802111999999994,
+    "perditaMassimaPerc": -1.2380550000000046,
+    "giorniDiRegistro": 10,
     "operazioniMancantiAlGiudizio": null,
     "periodiChiusi": 0,
     "fundingProvvisorio": 0
@@ -464,7 +466,7 @@
     "nome": "range attivi su 13 mercati",
     "valore": 0,
     "soglie": [],
-    "t": "2026-12-29T00:00:00Z"
+    "t": "2026-12-31T00:00:00Z"
    },
    "ordiniInAttesa": [],
    "posizioniAperte": [],
@@ -477,7 +479,7 @@
     "rendimentoMedioPerc": null,
     "rendimentoCumulatoPerc": 0.0,
     "perditaMassimaPerc": 0.0,
-    "giorniDiRegistro": 8,
+    "giorniDiRegistro": 10,
     "operazioniMancantiAlGiudizio": 60,
     "periodiChiusi": null,
     "fundingProvvisorio": 0
@@ -502,7 +504,7 @@
     "nome": "range attivi su 13 mercati",
     "valore": 5,
     "soglie": [],
-    "t": "2026-12-29T00:00:00Z"
+    "t": "2026-12-31T00:00:00Z"
    },
    "ordiniInAttesa": [
     {
@@ -511,16 +513,6 @@
      "livello": 1473.223,
      "stop": 1536.02,
      "obiettivo": 1410.426,
-     "rangeMin": 1446.31,
-     "rangeMax": 1625.73,
-     "nascitaT": "2026-12-28T12:00:00Z"
-    },
-    {
-     "mercato": "ETHUSDT",
-     "lato": "long",
-     "livello": 1598.817,
-     "stop": 1536.02,
-     "obiettivo": 1661.614,
      "rangeMin": 1446.31,
      "rangeMax": 1625.73,
      "nascitaT": "2026-12-28T12:00:00Z"
@@ -576,30 +568,44 @@
      "nascitaT": "2026-12-21T16:00:00Z"
     },
     {
-     "mercato": "AVAXUSDT",
+     "mercato": "DOTUSDT",
      "lato": "long",
-     "livello": 6.1197,
-     "stop": 5.881,
-     "obiettivo": 6.3584,
-     "rangeMin": 5.54,
-     "rangeMax": 6.222,
-     "nascitaT": "2026-12-26T16:00:00Z"
+     "livello": 0.5812499999999999,
+     "stop": 0.5515,
+     "obiettivo": 0.6109999999999999,
+     "rangeMin": 0.509,
+     "rangeMax": 0.594,
+     "nascitaT": "2026-12-30T12:00:00Z"
     }
    ],
    "posizioniAperte": [
     {
-     "mercato": "LINKUSDT",
-     "lato": "short",
-     "ingressoT": "2026-12-28T07:00:00Z",
-     "ingressoPrezzo": 7.4795,
-     "stop": 7.742,
-     "obiettivo": 7.217,
-     "scadenzaT": "2027-01-07T08:00:00Z",
-     "risultatoCorrenteR": -0.40952380952380896,
+     "mercato": "ETHUSDT",
+     "lato": "long",
+     "ingressoT": "2026-12-30T23:00:00Z",
+     "ingressoPrezzo": 1598.817,
+     "stop": 1536.02,
+     "obiettivo": 1661.614,
+     "scadenzaT": "2027-01-10T00:00:00Z",
+     "risultatoCorrenteR": -0.04199245186871893,
      "risultatoCorrentePerc": null,
      "peso": null,
      "prezzoProvvisorio": false,
-     "nota": "range 7.367–8.117; valutata fino a 2026-12-29T00:00:00Z"
+     "nota": "range 1446.31–1625.73; valutata fino a 2026-12-31T00:00:00Z"
+    },
+    {
+     "mercato": "LINKUSDT",
+     "lato": "short",
+     "ingressoT": "2026-12-29T15:00:00Z",
+     "ingressoPrezzo": 7.4795,
+     "stop": 7.742,
+     "obiettivo": 7.217,
+     "scadenzaT": "2027-01-08T16:00:00Z",
+     "risultatoCorrenteR": -0.5961904761904769,
+     "risultatoCorrentePerc": null,
+     "peso": null,
+     "prezzoProvvisorio": false,
+     "nota": "range 7.367–8.117; valutata fino a 2026-12-31T00:00:00Z"
     },
     {
      "mercato": "AVAXUSDT",
@@ -609,26 +615,26 @@
      "stop": 5.881,
      "obiettivo": 5.403600000000001,
      "scadenzaT": "2027-01-07T03:00:00Z",
-     "risultatoCorrenteR": 0.005446166736491515,
+     "risultatoCorrenteR": 0.05152911604524784,
      "risultatoCorrentePerc": null,
      "peso": null,
      "prezzoProvvisorio": false,
-     "nota": "range 5.54–6.222; valutata fino a 2026-12-29T00:00:00Z"
+     "nota": "range 5.54–6.222; valutata fino a 2026-12-31T00:00:00Z"
     }
    ],
    "daContabilizzare": 0,
    "statistiche": {
-    "operazioniChiuse": 2,
+    "operazioniChiuse": 3,
     "vincenti": 0,
     "percVincenti": 0.0,
-    "rNettoMedio": -1.0559,
-    "rendimentoMedioPerc": -4.0611538461538474,
-    "rendimentoCumulatoPerc": -2.1006519999999966,
-    "perditaMassimaPerc": -2.1006519999999917,
-    "giorniDiRegistro": 8,
+    "rNettoMedio": -1.0505635555555557,
+    "rendimentoMedioPerc": -3.92396685984426,
+    "rendimentoCumulatoPerc": -3.118697999999995,
+    "perditaMassimaPerc": -3.1186979999999975,
+    "giorniDiRegistro": 10,
     "operazioniMancantiAlGiudizio": null,
     "periodiChiusi": null,
-    "fundingProvvisorio": 2
+    "fundingProvvisorio": 3
    },
    "giudizio": {
     "stato": "in corso",
@@ -636,6 +642,32 @@
     "dataMinima": null
    },
    "ultimeOperazioni": [
+    {
+     "id": "s5a_4h_controllo|LINKUSDT|2026-12-28T07:00:00Z|short",
+     "strategia": "s5a_4h_controllo",
+     "mercato": "LINKUSDT",
+     "lato": "short",
+     "gruppo": "range 2026-12-27",
+     "ingressoT": "2026-12-28T07:00:00Z",
+     "ingressoPrezzo": 7.4795,
+     "uscitaT": "2026-12-29T05:00:00Z",
+     "uscitaPrezzo": 7.742,
+     "tipoUscita": "stop",
+     "stop": 7.742,
+     "obiettivo": 7.217,
+     "peso": null,
+     "rischioPerc": 3.5095928872250846,
+     "lordoPerc": -3.5095928872250846,
+     "costiPerc": 0.17,
+     "fundingPerc": -0.030000000000000002,
+     "fundingStato": "provvisorio",
+     "risultatoPerc": -3.6495928872250847,
+     "risultatoR": -1.0398906666666667,
+     "effettoCapitalePerc": -1.0398906666666667,
+     "determinatoT": "2026-12-30T09:37:46Z",
+     "nota": "range 7.367–8.117 nato 2026-12-27; ingresso dentro l'ora indicata",
+     "esito": "stop"
+    },
     {
      "id": "s5a_4h_controllo|BCHUSDT|2026-12-25T09:00:00Z|long",
      "strategia": "s5a_4h_controllo",
