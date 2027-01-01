@@ -1,6 +1,6 @@
 {
  "versioneSchema": 1,
- "aggiornato": "2026-12-31T21:59:19Z",
+ "aggiornato": "2027-01-01T02:55:48Z",
  "avvioRegistro": "2026-12-21T10:04:36Z",
  "prossimoGiudizio": "2027-12-21T10:04:36Z",
  "controlli": {
@@ -10,7 +10,7 @@
    "risultato = lordo − costi − funding su ogni riga: ok",
    "nessuna operazione con ingresso prima dell'avvio: ok",
    "premio Coinbase: aperte + da contabilizzare + chiuse = ingressi: ok — 0+0+0 = 0",
-   "premio Coinbase: nessun buco nelle ore elaborate: ok — 1331 ore fino a 2026-12-31T20:00:00Z",
+   "premio Coinbase: nessun buco nelle ore elaborate: ok — 1336 ore fino a 2027-01-01T01:00:00Z",
    "h3_premio_coinbase: curva = capitale composto dalle operazioni chiuse: ok — 100.0000",
    "els_folla_contro: somma delle operazioni = somma delle righe giornaliere delle settimane chiuse: ok — +0.000000 punti, 0 settimane con posizioni",
    "els_folla_contro: giorni contabilizzati in sequenza: ok — fino al 2026-12-29",
@@ -28,7 +28,7 @@
  "fonti": {
   "premioTempoReale": {
    "fonte": "api.exchange.coinbase.com BTC-USD 1h + www.okx.com BTC-USDT 1h",
-   "fino": "2026-12-31T21:00:00Z",
+   "fino": "2027-01-01T02:00:00Z",
    "ritardo": "meno di un'ora"
   },
   "premioBinanceAPosteriori": {
@@ -58,12 +58,12 @@
    "stato": "in attesa",
    "indicatore": {
     "nome": "z del premio Coinbase (30 giorni)",
-    "valore": -1.176911283503782,
+    "valore": -0.8194613412030038,
     "soglie": [
      -2.0,
      2.0
     ],
-    "t": "2026-12-31T21:00:00Z"
+    "t": "2027-01-01T02:00:00Z"
    },
    "ordiniInAttesa": [],
    "posizioniAperte": [],
