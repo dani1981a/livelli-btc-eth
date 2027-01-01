@@ -1,2 +1,28 @@
 2027-01-01T02:55:48Z H3 elaborate 5 ore (2026-12-31T21:00:00Z → 2027-01-01T01:00:00Z), fonte Coinbase+OKX
 2027-01-01T02:55:48Z Esecuzione conclusa: 0 operazioni nuove, 3 totali; file di dati cambiati: 3; controlli ok; richieste di rete 2
+2027-01-01T11:30:15Z H3 elaborate 9 ore (2027-01-01T02:00:00Z → 2027-01-01T10:00:00Z), fonte Coinbase+OKX
+2027-01-01T11:30:15Z H3 confronto Binance: aggiunti 1 giorni fino a 2026-12-31 (spot BTCUSDT 1h, dump)
+2027-01-01T11:30:15Z els_folla_contro contabilizzati 1 giorni fino a 2026-12-30 (12 righe moneta-giorno), fonte dump Binance 1d
+2027-01-01T11:30:15Z els_folla_contro_69 contabilizzati 1 giorni fino a 2026-12-30 (8 righe moneta-giorno), fonte dump Binance 1d
+2027-01-01T11:30:15Z S5 BTCUSDT: elaborate 24 ore fino a 2026-12-31T23:00:00Z (spot Binance 1h, dump con sha256); operazioni chiuse 0
+2027-01-01T11:30:15Z S5 ETHUSDT fine range alla barra 2026-12-31T00:00:00Z: min 1446.31 max 1625.73
+2027-01-01T11:30:15Z S5 ETHUSDT: elaborate 24 ore fino a 2026-12-31T23:00:00Z (spot Binance 1h, dump con sha256); operazioni chiuse 0
+2027-01-01T11:30:15Z S5 BNBUSDT: elaborate 24 ore fino a 2026-12-31T23:00:00Z (spot Binance 1h, dump con sha256); operazioni chiuse 0
+2027-01-01T11:30:15Z S5 XRPUSDT: elaborate 24 ore fino a 2026-12-31T23:00:00Z (spot Binance 1h, dump con sha256); operazioni chiuse 0
+2027-01-01T11:30:15Z S5 SOLUSDT ingresso long nell'ora 2026-12-31T01:00:00Z a 61.6805 (stop 59.325, obiettivo 64.036)
+2027-01-01T11:30:15Z S5 SOLUSDT: elaborate 24 ore fino a 2026-12-31T23:00:00Z (spot Binance 1h, dump con sha256); operazioni chiuse 1
+2027-01-01T11:30:15Z S5 DOGEUSDT: elaborate 24 ore fino a 2026-12-31T23:00:00Z (spot Binance 1h, dump con sha256); operazioni chiuse 0
+2027-01-01T11:30:15Z S5 ADAUSDT: elaborate 24 ore fino a 2026-12-31T23:00:00Z (spot Binance 1h, dump con sha256); operazioni chiuse 0
+2027-01-01T11:30:15Z S5 LTCUSDT: elaborate 24 ore fino a 2026-12-31T23:00:00Z (spot Binance 1h, dump con sha256); operazioni chiuse 0
+2027-01-01T11:30:15Z S5 LINKUSDT ingresso short nell'ora 2026-12-31T15:00:00Z a 7.4795 (stop 7.742, obiettivo 7.217)
+2027-01-01T11:30:15Z S5 LINKUSDT: elaborate 24 ore fino a 2026-12-31T23:00:00Z (spot Binance 1h, dump con sha256); operazioni chiuse 1
+2027-01-01T11:30:15Z S5 TRXUSDT: elaborate 24 ore fino a 2026-12-31T23:00:00Z (spot Binance 1h, dump con sha256); operazioni chiuse 0
+2027-01-01T11:30:15Z S5 BCHUSDT ingresso long nell'ora 2026-12-31T00:00:00Z a 189.28 (stop 182, obiettivo 196.56)
+2027-01-01T11:30:15Z S5 BCHUSDT: elaborate 24 ore fino a 2026-12-31T23:00:00Z (spot Binance 1h, dump con sha256); operazioni chiuse 1
+2027-01-01T11:30:15Z S5 AVAXUSDT: elaborate 24 ore fino a 2026-12-31T23:00:00Z (spot Binance 1h, dump con sha256); operazioni chiuse 0
+2027-01-01T11:30:15Z S5 DOTUSDT ingresso short nell'ora 2026-12-31T16:00:00Z a 0.52175 (stop 0.5515, obiettivo 0.492)
+2027-01-01T11:30:15Z S5 DOTUSDT: elaborate 24 ore fino a 2026-12-31T23:00:00Z (spot Binance 1h, dump con sha256); operazioni chiuse 0
+2027-01-01T11:30:15Z Funding consolidato su 3 operazioni già registrate (dump mensile Binance pubblicato)
+2027-01-01T11:30:15Z els_folla_contro funding consolidato su 24 righe moneta-giorno (dump mensile Binance pubblicato)
+2027-01-01T11:30:15Z els_folla_contro_69 funding consolidato su 16 righe moneta-giorno (dump mensile Binance pubblicato)
+2027-01-01T11:30:15Z Esecuzione conclusa: 3 operazioni nuove, 6 totali; file di dati cambiati: 9; controlli ok; richieste di rete 148
