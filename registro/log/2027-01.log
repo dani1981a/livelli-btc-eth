@@ -50,3 +50,7 @@
 2027-01-02T08:02:18Z S5 AVAXUSDT: elaborate 24 ore fino a 2027-01-01T23:00:00Z (spot Binance 1h, dump con sha256); operazioni chiuse 1
 2027-01-02T08:02:18Z S5 DOTUSDT: elaborate 24 ore fino a 2027-01-01T23:00:00Z (spot Binance 1h, dump con sha256); operazioni chiuse 0
 2027-01-02T08:02:18Z Esecuzione conclusa: 2 operazioni nuove, 8 totali; file di dati cambiati: 5; controlli ok; richieste di rete 34
+2027-01-02T15:33:57Z H3 elaborate 7 ore (2027-01-02T08:00:00Z → 2027-01-02T14:00:00Z), fonte Coinbase+OKX
+2027-01-02T15:33:57Z els_folla_contro contabilizzati 1 giorni fino a 2026-12-31 (12 righe moneta-giorno), fonte dump Binance 1d
+2027-01-02T15:33:57Z els_folla_contro_69 contabilizzati 1 giorni fino a 2026-12-31 (8 righe moneta-giorno), fonte dump Binance 1d
+2027-01-02T15:33:57Z Esecuzione conclusa: 0 operazioni nuove, 8 totali; file di dati cambiati: 6; controlli ok; richieste di rete 118
